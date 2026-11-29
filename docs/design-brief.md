@@ -127,7 +127,7 @@ Kong Konnect Context Mesh を使い、AIエージェントのLLMトークン量�
 
 `poc-env` の既存プロファイル（main `c7f4ec6`）に合わせ、Kubernetes、Kong Operator、既存の Weather・Insurance MCP を使う。UI と BFF は `chat-ui/`、Kubernetes の設定は `deploy/chat-ui/chat-ui.yaml`。既存の配置を採用し、新規の生成基盤を追加する必要はない。
 
-Chat UI は `@ai-sdk/openai-compatible` で Chat Completions に接続できる。サーバーの環境変数で接続先とモデルを選び、Secret が認証情報を供給する。互換 API が使用量だけを含む SSE イベントを送った場合は、SDK が取り込める形へ補う。既存の Google Gemini 接続は既定として利用できる。
+Chat UI は `@ai-sdk/openai-compatible` で Chat Completions に接続できる。サーバーの環境変数で接続先とモデルを選び、Secret が認証情報を供給する。互換 API が使用量だけを含む SSE イベントを送った場合は、SDK が取り込める形へ補う。Mac 用の `chat-ui/.env.example` は Claude Opus 4.6 と Weather・Insurance の両ルートを選択する。プロバイダーを省略した既存の環境では Google Gemini を使う。
 
 利用手順は [deploy/README.md](../deploy/README.md) を参照。切り替え前に [World Weather](../TEST_WORLD_WEATHER.md) と [Insurance](../TEST_INSURANCE.md) の集計値を確認する。管理者は `kubectl` で Chat UI の Deployment と専用 Secret を管理し、必要に応じて直前のリビジョンへ戻す。Gateway と MCP の既存設定は各資源の管理者が扱う。
 

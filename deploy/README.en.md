@@ -105,6 +105,12 @@ The Chat UI lets you use the demo's AI agent role in a browser. It **connects di
 
 **About Next.js `basePath: '/chat-ui'`**: Chat UI (Next.js) uses multiple paths such as `/_next/*` (static assets) and `/api/chat` (API route), not just `/`. Therefore, it does not work well with a path-prefix rewrite using `strip_path: true` like mock-api (the rewrite prevents absolute application paths such as `/chat-ui/_next/...` from reaching Kong, resulting in 404s). Instead, set `basePath: '/chat-ui'` in `chat-ui/next.config.js` so the Next.js app routes with the prefix included (`KongRoute` uses `strip_path: false`). This value is embedded in the client bundle at build time, so changes require rebuilding the image. Also update the `api` path passed to `DefaultChatTransport` in `useChat` in `chat-ui/app/page.tsx`.
 
+### Run Weather and Insurance from your Mac
+
+Start `minikube tunnel` with both MCP routes deployed. From `chat-ui/`, run `(umask 077; cp -n .env.example .env.local)`. If the file already exists, update it with the two MCP URLs, provider and model from the [example](../chat-ui/.env.example).
+
+Set `OPENAI_COMPATIBLE_BASE_URL` to your gateway base URL. For header-based authentication, set `OPENAI_COMPATIBLE_HEADERS_JSON` using the header names and routing values from your gateway administrator and leave the Bearer token field empty. For Bearer authentication, set `OPENAI_COMPATIBLE_API_KEY`. With Node.js 22 installed, run `npm ci` and `npm run dev`, then open `http://localhost:3000/chat-ui`. Check [World Weather](../TEST_WORLD_WEATHER.en.md) and [Insurance I-1](../TEST_INSURANCE.en.md) to exercise both MCP routes.
+
 ### 1. Find the internal Kong DP Service name and set MCP_WEATHER_URL and MCP_INSURANCE_URL
 
 ```bash
@@ -134,7 +140,8 @@ For Google Gemini, set `GEMINI_API_KEY` in an access-restricted env file and cre
 
 ```bash
 kubectl -n demo create secret generic chat-ui-secrets \
-  --from-env-file=/path/to/google-chat-ui.env
+  --from-env-file=/path/to/google-chat-ui.env --dry-run=client -o yaml |
+  kubectl -n demo apply -f -
 ```
 
 For an OpenAI-compatible Chat Completions API, save the settings below in a separate env file and create `chat-ui-openai-compatible-secrets`. The server reads credentials from this Secret at startup.
@@ -142,7 +149,7 @@ For an OpenAI-compatible Chat Completions API, save the settings below in a sepa
 ```dotenv
 LLM_PROVIDER=openai-compatible
 OPENAI_COMPATIBLE_BASE_URL=https://api.example.com/v1
-OPENAI_COMPATIBLE_MODEL=YOUR_MODEL_ID
+OPENAI_COMPATIBLE_MODEL=claude-opus-4-6
 OPENAI_COMPATIBLE_API_KEY=YOUR_BEARER_TOKEN
 OPENAI_COMPATIBLE_INCLUDE_USAGE=true
 ```
@@ -151,8 +158,11 @@ The SDK appends `/chat/completions` to the base URL. Set `OPENAI_COMPATIBLE_HEAD
 
 ```bash
 kubectl -n demo create secret generic chat-ui-openai-compatible-secrets \
-  --from-env-file=/path/to/openai-compatible-chat-ui.env
+  --from-env-file=/path/to/openai-compatible-chat-ui.env --dry-run=client -o yaml |
+  kubectl -n demo apply -f -
 ```
+
+Use a separate, access-restricted file containing only the provider settings. In a `kubectl --from-env-file` input, supply the actual header JSON on one line. Shell variable references and surrounding shell quotes are read literally. Run the same command to update an existing Secret.
 
 ### 4. Deploy
 
@@ -160,6 +170,16 @@ kubectl -n demo create secret generic chat-ui-openai-compatible-secrets \
 kubectl apply -f deploy/chat-ui/chat-ui.yaml
 kubectl -n demo rollout status deploy/chat-ui
 ```
+
+After updating a Secret on an existing deployment, restart the Pods so their environment picks up the new settings. For the Opus profile, confirm the provider and model in the replacement Pod.
+
+```bash
+kubectl -n demo rollout restart deployment/chat-ui
+kubectl -n demo rollout status deployment/chat-ui --timeout=120s
+kubectl -n demo exec deployment/chat-ui -- printenv LLM_PROVIDER OPENAI_COMPATIBLE_MODEL
+```
+
+The Opus profile prints `openai-compatible` and `claude-opus-4-6` on separate lines.
 
 ### 5. Make it reachable from Mac through Kong DP
 
