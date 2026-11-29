@@ -19,7 +19,7 @@ function estimateTokens(value: unknown): number {
 export default function ChatPage() {
   // basePath（next.config.jsの'/chat-ui'）はnext/linkと違いfetch呼び出し先には
   // 自動で付与されないため、APIパスを明示的に揃える
-  const { messages, sendMessage, status } = useChat({
+  const { messages, sendMessage, status, error } = useChat({
     transport: new DefaultChatTransport({ api: '/chat-ui/api/chat' }),
   })
   const [input, setInput] = useState('')
@@ -96,6 +96,12 @@ export default function ChatPage() {
           </div>
         ))}
       </div>
+
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-red-700">
+          チャットの応答を取得できませんでした。
+        </p>
+      )}
 
       <form onSubmit={onSubmit} className="mt-4 flex gap-2">
         <input

@@ -122,20 +122,36 @@ MCP_INSURANCE_URL=http://<service名>.default.svc.cluster.local/mcp/kong-insuran
 
 ```bash
 eval $(minikube docker-env)
-docker build -t chat-ui:0.2.0 chat-ui/
+docker build -t chat-ui:0.4.0 chat-ui/
 eval $(minikube docker-env -u)
 ```
 
 Because of `imagePullPolicy: IfNotPresent`, rebuilding with the same tag can leave Pods starting from the old image. When you change the Chat UI, bump the tag in `version` of `chat-ui/package.json` and `image` of `deploy/chat-ui/chat-ui.yaml` before building (0.2.0 added simultaneous connection to the two MCP Servers).
 
-### 3. Register Gemini API key as a Secret
+### 3. Register model connection settings as a Secret
 
-**Do not share the key value in a Claude Code conversation.** The user should write one line `GEMINI_API_KEY=...` in `chat-ui/.env.local` (already in `.gitignore`), then create a Secret using only the file path:
+For Google Gemini, set `GEMINI_API_KEY` in an access-restricted env file and create `chat-ui-secrets`. The default for `LLM_PROVIDER` is `google`.
 
 ```bash
-kubectl create secret generic chat-ui-secrets \
-  --from-env-file=chat-ui/.env.local \
-  -n demo
+kubectl -n demo create secret generic chat-ui-secrets \
+  --from-env-file=/path/to/google-chat-ui.env
+```
+
+For an OpenAI-compatible Chat Completions API, save the settings below in a separate env file and create `chat-ui-openai-compatible-secrets`. The server reads credentials from this Secret at startup.
+
+```dotenv
+LLM_PROVIDER=openai-compatible
+OPENAI_COMPATIBLE_BASE_URL=https://api.example.com/v1
+OPENAI_COMPATIBLE_MODEL=YOUR_MODEL_ID
+OPENAI_COMPATIBLE_API_KEY=YOUR_BEARER_TOKEN
+OPENAI_COMPATIBLE_INCLUDE_USAGE=true
+```
+
+The SDK appends `/chat/completions` to the base URL. Set `OPENAI_COMPATIBLE_HEADERS_JSON` to a JSON object with string values if your API requires custom headers. Omit `OPENAI_COMPATIBLE_INCLUDE_USAGE` if your API does not accept `stream_options.include_usage`.
+
+```bash
+kubectl -n demo create secret generic chat-ui-openai-compatible-secrets \
+  --from-env-file=/path/to/openai-compatible-chat-ui.env
 ```
 
 ### 4. Deploy
@@ -160,5 +176,5 @@ Open `http://localhost/chat-ui` in a browser and submit a query such as “過�
 ```bash
 kubectl delete -f deploy/chat-ui/chat-ui.yaml
 kubectl delete -f deploy/kong/chat-ui-kong.yaml
-kubectl -n demo delete secret chat-ui-secrets
+kubectl -n demo delete secret chat-ui-secrets chat-ui-openai-compatible-secrets --ignore-not-found
 ```
