@@ -1,8 +1,7 @@
 # Chat UI（Next.js + Vercel AI SDK + MCP client）を Minikube にデプロイするマニフェスト。
 # Namespace は mock-api と同じ demo（deploy/mock-api/mock-api.yaml で作成済み）を使う。
-# MCP_WEATHER_URL / MCP_INSURANCE_URL / GEMINI_MODEL は Deployment に直接、GEMINI_API_KEY は
-# 手動作成した Secret（chat-ui-secrets）から envFrom で注入する
-# （deploy/README.md「Chat UI」節の手順を先に実施すること）。
+# モデルの認証情報は kubectl で作成した Secret から envFrom で注入する。
+# 対応する変数と Secret は deploy/README.md「Chat UI」節を参照。
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -22,7 +21,7 @@ spec:
     spec:
       containers:
         - name: chat-ui
-          image: chat-ui:0.2.0
+          image: chat-ui:0.4.0
           # minikube にローカルビルド/ロードしたイメージを使う（外部レジストリ不要）
           imagePullPolicy: IfNotPresent
           ports:
@@ -40,6 +39,10 @@ spec:
           envFrom:
             - secretRef:
                 name: chat-ui-secrets
+                optional: true
+            - secretRef:
+                name: chat-ui-openai-compatible-secrets
+                optional: true
           readinessProbe:
             # next.config.js の basePath: '/chat-ui' により、アプリは "/" を持たない
             # （404になる）ため、プローブも "/chat-ui" を叩く

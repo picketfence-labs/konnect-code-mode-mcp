@@ -138,6 +138,12 @@ Next.jsアプリ自身がこのプレフィックス込みでルーティング�
 埋め込まれるため、変更する場合はイメージの再ビルドが必要（`chat-ui/app/page.tsx`の
 `useChat`に渡す`DefaultChatTransport`の`api`パスも合わせて変更すること）。
 
+### Mac で Weather と Insurance を起動する
+
+両方の MCP ルートをデプロイし、`minikube tunnel` を起動する。`chat-ui/` で `(umask 077; cp -n .env.example .env.local)` を実行する。既にファイルがある場合は、[設定例](../chat-ui/.env.example)の2つの MCP URL、プロバイダー、モデルを既存ファイルに反映する。
+
+`OPENAI_COMPATIBLE_BASE_URL` にゲートウェイのベース URL を設定する。ヘッダー認証では、管理者が指定するヘッダー名・ルーティング値を `OPENAI_COMPATIBLE_HEADERS_JSON` に設定し、Bearer トークン欄は空にする。Bearer 認証では `OPENAI_COMPATIBLE_API_KEY` を設定する。Node.js 22 で `npm ci` と `npm run dev` を実行し、`http://localhost:3000/chat-ui` を開く。[World Weather](../TEST_WORLD_WEATHER.md) と [Insurance I-1](../TEST_INSURANCE.md) の質問で両方の接続を確認する。
+
 ### 1. Kong DP の内部Service名を確認し、MCP_WEATHER_URLとMCP_INSURANCE_URLを埋める
 
 ```bash
@@ -157,23 +163,41 @@ MCP_INSURANCE_URL=http://<service名>.default.svc.cluster.local/mcp/kong-insuran
 
 ```bash
 eval $(minikube docker-env)
-docker build -t chat-ui:0.2.0 chat-ui/
+docker build -t chat-ui:0.4.0 chat-ui/
 eval $(minikube docker-env -u)
 ```
 
 `imagePullPolicy: IfNotPresent`のため、同じタグで再ビルドしても、既に動いているPodは古いイメージのまま起動し直すことがある。Chat UIを変更したら、`chat-ui/package.json`の`version`と`deploy/chat-ui/chat-ui.yaml`の`image`のタグを上げてからビルドする（0.2.0で2つのMCP Serverへの同時接続に対応）。
 
-### 3. Gemini APIキーを Secret として登録
+### 3. モデルの接続設定を Secret に登録
 
-**キー値をClaude Codeとの対話には出さない**こと。利用者自身が`chat-ui/.env.local`
-（`.gitignore`済み）に`GEMINI_API_KEY=...`の1行を書いてから、ファイルパスだけを使って
-Secretを作成する:
+Google Gemini を使う場合は、アクセス制限付きの env ファイルに `GEMINI_API_KEY` を設定し、`chat-ui-secrets` を作成する。`LLM_PROVIDER` の既定は `google`。
 
 ```bash
-kubectl create secret generic chat-ui-secrets \
-  --from-env-file=chat-ui/.env.local \
-  -n demo
+kubectl -n demo create secret generic chat-ui-secrets \
+  --from-env-file=/path/to/google-chat-ui.env --dry-run=client -o yaml |
+  kubectl -n demo apply -f -
 ```
+
+OpenAI 互換の Chat Completions API を使う場合は、別の env ファイルに次の設定を保存し、`chat-ui-openai-compatible-secrets` を作成する。認証情報はサーバーの起動時に Secret から渡す。
+
+```dotenv
+LLM_PROVIDER=openai-compatible
+OPENAI_COMPATIBLE_BASE_URL=https://api.example.com/v1
+OPENAI_COMPATIBLE_MODEL=claude-opus-4-6
+OPENAI_COMPATIBLE_API_KEY=YOUR_BEARER_TOKEN
+OPENAI_COMPATIBLE_INCLUDE_USAGE=true
+```
+
+上の URL には SDK が `/chat/completions` を付ける。API が独自ヘッダーを求める場合は `OPENAI_COMPATIBLE_HEADERS_JSON` にヘッダー名と文字列値の JSON オブジェクトを設定する。`stream_options.include_usage` を受け付けない API では `OPENAI_COMPATIBLE_INCLUDE_USAGE` を省略する。
+
+```bash
+kubectl -n demo create secret generic chat-ui-openai-compatible-secrets \
+  --from-env-file=/path/to/openai-compatible-chat-ui.env --dry-run=client -o yaml |
+  kubectl -n demo apply -f -
+```
+
+Secret 用にはプロバイダー設定だけを含む、アクセスを制限したファイルを用意する。`kubectl --from-env-file` はシェル変数や外側の引用符をそのまま読み取るため、ヘッダー JSON は展開済みの値を1行で記入する。既存 Secret の更新にも同じコマンドを使う。
 
 ### 4. デプロイ
 
@@ -181,6 +205,16 @@ kubectl create secret generic chat-ui-secrets \
 kubectl apply -f deploy/chat-ui/chat-ui.yaml
 kubectl -n demo rollout status deploy/chat-ui
 ```
+
+稼働中の Deployment の Secret を更新した場合は、Pod を再起動して新しい環境変数を読み込ませる。Opus を選んだ場合は、再起動後の Pod でプロバイダーとモデルを確認する。
+
+```bash
+kubectl -n demo rollout restart deployment/chat-ui
+kubectl -n demo rollout status deployment/chat-ui --timeout=120s
+kubectl -n demo exec deployment/chat-ui -- printenv LLM_PROVIDER OPENAI_COMPATIBLE_MODEL
+```
+
+Opus の設定では `openai-compatible` と `claude-opus-4-6` が順に表示される。
 
 ### 5. Kong DP経由でMacから到達可能にする
 
@@ -199,5 +233,5 @@ kubectl apply -f deploy/kong/chat-ui-kong.yaml
 ```bash
 kubectl delete -f deploy/chat-ui/chat-ui.yaml
 kubectl delete -f deploy/kong/chat-ui-kong.yaml
-kubectl -n demo delete secret chat-ui-secrets
+kubectl -n demo delete secret chat-ui-secrets chat-ui-openai-compatible-secrets --ignore-not-found
 ```

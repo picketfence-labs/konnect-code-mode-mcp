@@ -1,7 +1,9 @@
 import { createGoogleGenerativeAI } from '@ai-sdk/google'
 import { createMCPClient } from '@ai-sdk/mcp'
-import { convertToModelMessages, stepCountIs, streamText, type UIMessage } from 'ai'
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
+import { APICallError, RetryError, convertToModelMessages, stepCountIs, streamText, type UIMessage } from 'ai'
 import { MCP_SERVERS, type MCPServerId } from '../../mcp-servers'
+import { fetchChatCompletions } from './normalize-chat-stream'
 
 export const maxDuration = 60
 
@@ -25,11 +27,14 @@ execute内のPythonでは、標準ライブラリの一部（collections、stati
 
 const WEATHER_PROMPT = `World Weatherの質問にはweather_で始まるmeta-toolを使います。
 World WeatherのAPI Tool名はlistCities / getCity / getTemperaturesなどのcamelCaseで、descriptionは日本語です。searchでは当たりにくいので、weather_list_toolsで一覧を見る方が確実です。
-例えば「過去10年の3月の平均気温Top5」では、listCitiesで全都市IDを取得し、各都市についてgetTemperaturesをループ呼び出しして3月の気温を集計し、平均値の高い（または低い）上位5件だけをexecute内で算出してreturnしてください。12,000件の生データをコンテキストに載せないでください。`
+WeatherのAPIでは、execute内で await call_tool(...) が返す辞書の results がレコードの配列です。listCities の各レコードは id と city、getTemperatures の各レコードは year、month、temp を持ちます。気温ツールの引数は整数の city_id と、特定の月に絞る場合は整数の month です。
+「過去10年の3月の平均気温Top5」では、listCities の results をループし、各都市について getTemperatures を {"city_id": city["id"], "month": 3} で呼びます。返された results の temp を使い、用意された10年分の記録で平均を計算してください。現在年に基づく再フィルターは不要です。
+都市名と平均値で構成した上位5件だけをexecuteからreturnしてください。12,000件の生データをコンテキストに載せないでください。`
 
 const INSURANCE_PROMPT = `Insuranceの質問にはinsurance_で始まるmeta-toolを使います。
 InsuranceのAPI Tool名は<Source名>_<operationId>のsnake_caseで、descriptionは英語です。searchではlist applications、paid claims、policies、premium simulationのように、操作と対象を表す英単語で探してください。insuranceやpropertyはすべてのToolに含まれるので、絞り込みには役立ちません。Tool名はsearchやlist_toolsの結果から正確に写してください。
 list系の結果は{"total": N, "items": [...]}です。skipとlimitでページングし、limitは最大100です。申込300件や契約200件の集計では、execute内でループして全ページを取得してから集計してください。
+成立率の集計では申込と契約をそれぞれ product_id で数え、商品APIの product_name と結びつけます。支払済請求では status が「支払済」の請求を選び、policy_id で契約の商品IDを引いて claim_amount_paid（null は0）を合計します。
 デモで使ってよい操作はGET系と、データを変更しない保険料の試算（operationIdがsimulate_simulations_postのTool）だけです。それ以外のPOST / PUT / DELETEなどの書き込み操作は呼ばないでください。
 顧客データは架空でも、マイナンバーに似た値、氏名、住所、電話番号などを含みます。個別の顧客の行や個人を特定できる項目を回答に出さず、集計値だけを返してください。
 「商品ごとの申込から契約への成立率」「支払済みの保険金請求額の商品別合計」はInsuranceへの質問です。`
@@ -51,8 +56,70 @@ function buildSystemPrompt(connectedIds: MCPServerId[]): string {
   ].join('\n\n')
 }
 
+function getChatModel() {
+  const provider = process.env.LLM_PROVIDER ?? 'google'
+  if (provider === 'google') {
+    const google = createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY })
+    return { model: google(process.env.GEMINI_MODEL ?? 'gemini-3.5-flash') }
+  }
+
+  if (provider !== 'openai-compatible') {
+    return { error: 'LLM_PROVIDER には google または openai-compatible を指定してください' }
+  }
+
+  const baseURL = process.env.OPENAI_COMPATIBLE_BASE_URL?.trim()
+  const model = process.env.OPENAI_COMPATIBLE_MODEL?.trim()
+  if (!baseURL || !model) {
+    return { error: 'OpenAI 互換の接続先とモデルを設定してください' }
+  }
+
+  try {
+    const url = new URL(baseURL)
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+      return { error: 'OPENAI_COMPATIBLE_BASE_URL に認証情報・クエリを含まない HTTP(S) URL を指定してください' }
+    }
+  } catch {
+    return { error: 'OPENAI_COMPATIBLE_BASE_URL が有効な URL ではありません' }
+  }
+
+  let headers: Record<string, string> | undefined
+  const headersJson = process.env.OPENAI_COMPATIBLE_HEADERS_JSON?.trim()
+  if (headersJson) {
+    try {
+      const parsed: unknown = JSON.parse(headersJson)
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return { error: 'OPENAI_COMPATIBLE_HEADERS_JSON にはヘッダー名と文字列値のオブジェクトを指定してください' }
+      }
+      const validated = new Headers()
+      for (const [name, value] of Object.entries(parsed)) {
+        if (typeof value !== 'string') {
+          return { error: 'OPENAI_COMPATIBLE_HEADERS_JSON にはヘッダー名と文字列値のオブジェクトを指定してください' }
+        }
+        validated.set(name, value)
+      }
+      headers = Object.fromEntries(validated)
+    } catch {
+      return { error: 'OPENAI_COMPATIBLE_HEADERS_JSON が有効なヘッダー設定ではありません' }
+    }
+  }
+
+  const compatible = createOpenAICompatible({
+    name: 'openai-compatible',
+    baseURL: baseURL.replace(/\/+$/, ''),
+    apiKey: process.env.OPENAI_COMPATIBLE_API_KEY?.trim() || undefined,
+    headers,
+    includeUsage: process.env.OPENAI_COMPATIBLE_INCLUDE_USAGE === 'true',
+    fetch: fetchChatCompletions,
+  })
+  return { model: compatible.chatModel(model) }
+}
+
 export async function POST(req: Request) {
   const { messages }: { messages: UIMessage[] } = await req.json()
+  const { model, error: modelConfigError } = getChatModel()
+  if (!model) {
+    return new Response(modelConfigError, { status: 500 })
+  }
 
   const serverUrls: Record<MCPServerId, string | undefined> = {
     weather: process.env.MCP_WEATHER_URL ?? process.env.MCP_SERVER_URL,
@@ -120,16 +187,24 @@ export async function POST(req: Request) {
       }
     }
 
-    const google = createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY })
     const mcpServers = connected.map(({ server }) => server.id)
 
     const result = streamText({
-      model: google(process.env.GEMINI_MODEL ?? 'gemini-3.5-flash'),
+      model,
       system: buildSystemPrompt(mcpServers),
       messages: await convertToModelMessages(messages),
       tools,
       // meta-toolの探索から実行まで、複数ステップの処理を許す。
       stopWhen: stepCountIs(10),
+      onError: ({ error }) => {
+        const cause = RetryError.isInstance(error) ? error.lastError : error
+        console.error(JSON.stringify({
+          event: 'chat_failed',
+          provider: model.provider,
+          model: model.modelId,
+          upstreamStatus: APICallError.isInstance(cause) ? cause.statusCode : undefined,
+        }))
+      },
       onEnd: async (event) => {
         console.log(
           JSON.stringify({
@@ -148,7 +223,9 @@ export async function POST(req: Request) {
       },
     })
 
-    const response = result.toUIMessageStreamResponse()
+    const response = result.toUIMessageStreamResponse({
+      onError: () => 'モデルから応答を取得できませんでした',
+    })
     if (!response.body) {
       await closeClients()
       return response
