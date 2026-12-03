@@ -6,7 +6,7 @@
     "quality_profile": "showcase",
     "viewBox": [
       1030,
-      580
+      590
     ]
   },
   "components": [
@@ -14,14 +14,14 @@
       "id": "ai-registry",
       "type": "cloud",
       "label": "Konnect Agent / MCP登録",
-      "sublabel": "Insurance Guide / Weather Guide",
+      "sublabel": "Agent登録2件 / MCP登録2件",
       "pos": [
         20,
-        30
+        26.417910447761194
       ],
       "size": [
         280,
-        90
+        79.25373134328358
       ],
       "tag": "両Guideはa2a / MCPはConversion"
     },
@@ -32,11 +32,11 @@
       "sublabel": "API Source×7 / MCP Source×1",
       "pos": [
         680,
-        20
+        17.611940298507463
       ],
       "size": [
         300,
-        90
+        79.25373134328358
       ],
       "tag": "Interface×3 / 新混在を含む"
     },
@@ -47,28 +47,13 @@
       "sublabel": "2.3.2 / Docker / localhost:17443",
       "pos": [
         20,
-        260
+        228.955223880597
       ],
       "size": [
         280,
-        100
+        88.05970149253731
       ],
       "tag": "専用K8s DPとは別の既存環境"
-    },
-    {
-      "id": "guide-upstream",
-      "type": "external",
-      "label": "Insurance / Weather Guide",
-      "sublabel": "業務Agent本体 / 未起動",
-      "pos": [
-        20,
-        460
-      ],
-      "size": [
-        280,
-        80
-      ],
-      "tag": "目標はKubernetesへ配置"
     },
     {
       "id": "standard-gateway",
@@ -77,11 +62,11 @@
       "sublabel": "MCP / API Routes",
       "pos": [
         370,
-        270
+        237.76119402985074
       ],
       "size": [
         200,
-        100
+        88.05970149253731
       ],
       "tag": "Minikube"
     },
@@ -92,11 +77,11 @@
       "sublabel": "Weather / Insurance / Mixed",
       "pos": [
         680,
-        250
+        220.1492537313433
       ],
       "size": [
         300,
-        130
+        114.4776119402985
       ],
       "tag": "FastMCP / 4 meta-tool"
     },
@@ -107,11 +92,11 @@
       "sublabel": "Weather + Insurance 6 API",
       "pos": [
         680,
-        460
+        405.07462686567163
       ],
       "size": [
         300,
-        80
+        70.44776119402985
       ],
       "tag": "業務データとhealthを提供"
     },
@@ -122,11 +107,11 @@
       "sublabel": "Next.js内の対話処理",
       "pos": [
         370,
-        460
+        405.07462686567163
       ],
       "size": [
         200,
-        80
+        70.44776119402985
       ],
       "tag": "別のAgent登録ではない"
     },
@@ -137,11 +122,11 @@
       "sublabel": "Kongが配置 / OTelでSDK検証",
       "pos": [
         680,
-        150
+        132.08955223880596
       ],
       "size": [
         300,
-        60
+        52.83582089552239
       ],
       "tag": "生成codeを手編集しない"
     },
@@ -152,13 +137,43 @@
       "sublabel": "Podログを収集・確認",
       "pos": [
         370,
-        150
+        132.08955223880596
       ],
       "size": [
         200,
-        60
+        52.83582089552239
       ],
       "tag": "Tempo/全hop本文は未実装"
+    },
+    {
+      "id": "insurance-guide",
+      "type": "external",
+      "label": "Insurance Guide",
+      "pos": [
+        20,
+        396.2686567164179
+      ],
+      "size": [
+        280,
+        61.64179104477612
+      ],
+      "sublabel": "保険Agent本体 / 未起動",
+      "tag": "目標はKubernetes"
+    },
+    {
+      "id": "weather-guide",
+      "type": "external",
+      "label": "Weather Guide",
+      "pos": [
+        20,
+        488.7313432835821
+      ],
+      "size": [
+        280,
+        61.64179104477612
+      ],
+      "sublabel": "気象Agent本体 / 未起動",
+      "tag": "目標はKubernetes"
     }
   ],
   "connections": [
@@ -170,18 +185,7 @@
       "variant": "dashed",
       "labelAt": [
         160,
-        190
-      ]
-    },
-    {
-      "id": "shared-ai-guide-upstream",
-      "from": "shared-ai",
-      "to": "guide-upstream",
-      "label": "A2A転送先",
-      "variant": "dashed",
-      "labelAt": [
-        160,
-        410
+        167.3134328358209
       ]
     },
     {
@@ -213,7 +217,7 @@
       "variant": "emphasis",
       "labelAt": [
         830,
-        420
+        369.85074626865674
       ]
     },
     {
@@ -231,7 +235,7 @@
       "variant": "dashed",
       "labelAt": [
         830,
-        132
+        116.23880597014926
       ]
     },
     {
@@ -242,8 +246,27 @@
       "variant": "dashed",
       "labelAt": [
         830,
-        232
+        204.29850746268656
       ]
+    },
+    {
+      "id": "shared-insurance",
+      "from": "shared-ai",
+      "to": "insurance-guide",
+      "label": "A2A転送先",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 33.46268656716418
+    },
+    {
+      "id": "shared-weather",
+      "from": "shared-ai",
+      "to": "weather-guide",
+      "label": "A2A転送先",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "right"
     }
   ],
   "boundaries": [

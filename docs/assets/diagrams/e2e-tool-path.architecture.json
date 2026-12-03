@@ -6,7 +6,7 @@
     "quality_profile": "showcase",
     "viewBox": [
       1250,
-      630
+      710
     ]
   },
   "components": [
@@ -17,11 +17,11 @@
       "sublabel": "Mac / Chat UI画面",
       "pos": [
         40,
-        65
+        59.166666666666664
       ],
       "size": [
         170,
-        84
+        76.46153846153847
       ],
       "tag": "画面の入口"
     },
@@ -32,28 +32,13 @@
       "sublabel": "サーバー側 / 対話と委譲",
       "pos": [
         300,
-        65
+        59.166666666666664
       ],
       "size": [
         200,
-        84
+        76.46153846153847
       ],
       "tag": "Minikube / demo"
-    },
-    {
-      "id": "agent-b",
-      "type": "backend",
-      "label": "業務Guide ×2",
-      "sublabel": "Insurance Guide / Weather Guide",
-      "pos": [
-        900,
-        65
-      ],
-      "size": [
-        230,
-        84
-      ],
-      "tag": "Kubernetes / ghcr image"
     },
     {
       "id": "mesh-dp",
@@ -62,11 +47,11 @@
       "sublabel": "Context MeshのMCP入口",
       "pos": [
         900,
-        215
+        332.2435897435897
       ],
       "size": [
         230,
-        84
+        76.46153846153847
       ],
       "tag": "DP1 / 既存DPを利用"
     },
@@ -77,11 +62,11 @@
       "sublabel": "FastMCP / Code Mode",
       "pos": [
         485,
-        215
+        332.2435897435897
       ],
       "size": [
         230,
-        84
+        76.46153846153847
       ],
       "tag": "実登録・読取往復済み"
     },
@@ -92,11 +77,11 @@
       "sublabel": "商品・申込・契約・請求等",
       "pos": [
         70,
-        215
+        332.2435897435897
       ],
       "size": [
         230,
-        84
+        76.46153846153847
       ],
       "tag": "既存合成API"
     },
@@ -107,11 +92,11 @@
       "sublabel": "通常ai-mcp-proxy",
       "pos": [
         485,
-        365
+        468.78205128205127
       ],
       "size": [
         230,
-        84
+        76.46153846153847
       ],
       "tag": "DP1上の論理Route"
     },
@@ -122,11 +107,11 @@
       "sublabel": "FastMCP / Code Mode",
       "pos": [
         900,
-        365
+        468.78205128205127
       ],
       "size": [
         230,
-        84
+        76.46153846153847
       ],
       "tag": "既存Server"
     },
@@ -137,28 +122,58 @@
       "sublabel": "100都市 / 12,000件",
       "pos": [
         900,
-        515
+        605.3205128205128
       ],
       "size": [
         230,
-        84
+        76.46153846153847
       ],
       "tag": "既存合成API"
     },
     {
       "id": "a2a-proxy",
-      "type": "security",
+      "type": "cloud",
       "label": "DP2 / AI Gateway 2.3.3",
       "sublabel": "A2AのAgent入口",
       "pos": [
         600,
-        65
+        59.166666666666664
       ],
       "size": [
         200,
-        84
+        76.46153846153847
       ],
       "tag": "DP2 / Kubernetes"
+    },
+    {
+      "id": "insurance-guide",
+      "type": "backend",
+      "label": "Insurance Guide",
+      "pos": [
+        900,
+        59.166666666666664
+      ],
+      "size": [
+        230,
+        76.46153846153847
+      ],
+      "sublabel": "保険の業務Agent",
+      "tag": "Kubernetes / ghcr image"
+    },
+    {
+      "id": "weather-guide",
+      "type": "backend",
+      "label": "Weather Guide",
+      "pos": [
+        900,
+        195.7051282051282
+      ],
+      "size": [
+        230,
+        76.46153846153847
+      ],
+      "sublabel": "気象の業務Agent",
+      "tag": "Kubernetes / ghcr image"
     }
   ],
   "connections": [
@@ -175,14 +190,6 @@
       "to": "a2a-proxy",
       "label": "A2A",
       "variant": "emphasis"
-    },
-    {
-      "id": "agent-b-mesh-dp",
-      "from": "agent-b",
-      "to": "mesh-dp",
-      "label": "MCP / HTTP",
-      "variant": "default",
-      "labelDy": 65
     },
     {
       "id": "mesh-dp-mixed-mcp",
@@ -204,7 +211,7 @@
       "to": "weather-proxy",
       "label": "remote MCP",
       "variant": "default",
-      "labelDy": 65
+      "labelDy": 59.166666666666664
     },
     {
       "id": "weather-proxy-weather-mcp",
@@ -219,14 +226,42 @@
       "to": "weather-api",
       "label": "HTTP API",
       "variant": "default",
-      "labelDy": 65
+      "labelDy": 59.166666666666664
     },
     {
-      "id": "a2a-proxy-guide",
+      "id": "a2a-insurance",
       "from": "a2a-proxy",
-      "to": "agent-b",
+      "to": "insurance-guide",
       "label": "A2A",
       "variant": "emphasis"
+    },
+    {
+      "id": "a2a-weather",
+      "from": "a2a-proxy",
+      "to": "weather-guide",
+      "label": "A2A",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "insurance-mcp",
+      "from": "insurance-guide",
+      "to": "mesh-dp",
+      "label": "MCP",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "right"
+    },
+    {
+      "id": "weather-mcp-entry",
+      "from": "weather-guide",
+      "to": "mesh-dp",
+      "label": "MCP",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 34.58974358974359
     }
   ],
   "cards": []

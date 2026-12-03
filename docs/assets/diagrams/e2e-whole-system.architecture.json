@@ -5,8 +5,8 @@
     "title": "承認構成：2DPを同じKubernetesへ",
     "quality_profile": "showcase",
     "viewBox": [
-      1390,
-      805
+      1385,
+      795
     ]
   },
   "components": [
@@ -16,12 +16,12 @@
       "label": "利用者",
       "sublabel": "ブラウザ / 一つの会話",
       "pos": [
-        6.7,
-        330
+        6.68,
+        132.5
       ],
       "size": [
-        154.07,
-        70
+        153.52,
+        59.84
       ],
       "tag": "画面で依頼と結果を確認"
     },
@@ -31,44 +31,29 @@
       "label": "Chat UI",
       "sublabel": "対話・委譲 / Next.js",
       "pos": [
-        234.45,
-        275
+        229.17,
+        123.95
       ],
       "size": [
-        227.75,
-        90
+        226.93,
+        76.94
       ],
       "tag": "Kubernetes / demo"
     },
     {
       "id": "ai-gateway",
-      "type": "security",
+      "type": "cloud",
       "label": "DP2 / AI Gateway 2.3.3",
       "sublabel": "A2A入口 / LLM保護・切替",
       "pos": [
-        569.38,
-        145
+        617.77,
+        123.95
       ],
       "size": [
-        301.44,
-        105
+        300.35,
+        89.76
       ],
       "tag": "DP2 / 専用Deployment"
-    },
-    {
-      "id": "guides",
-      "type": "backend",
-      "label": "業務Guide ×2",
-      "sublabel": "Insurance Guide / Weather Guide",
-      "pos": [
-        569.38,
-        320
-      ],
-      "size": [
-        301.44,
-        110
-      ],
-      "tag": "別Deployment / ghcr digest固定"
     },
     {
       "id": "standard",
@@ -76,12 +61,12 @@
       "label": "DP1 / Kong Gateway 3.15",
       "sublabel": "Context MeshのMCP入口",
       "pos": [
-        1018.18,
-        320
+        667.59,
+        427.42
       ],
       "size": [
-        301.44,
-        110
+        300.35,
+        94.03
       ],
       "tag": "DP1 / Operator管理"
     },
@@ -91,12 +76,12 @@
       "label": "Context Mesh生成MCP",
       "sublabel": "FastMCP / Code Mode",
       "pos": [
-        1018.18,
-        500
+        667.59,
+        555.65
       ],
       "size": [
-        301.44,
-        100
+        300.35,
+        85.48
       ],
       "tag": "標準Gatewayとは別Pod"
     },
@@ -106,12 +91,12 @@
       "label": "Insurance APIs",
       "sublabel": "商品・申込・契約・請求等",
       "pos": [
-        669.86,
-        680
+        348.74,
+        683.87
       ],
       "size": [
-        288.04,
-        70
+        287.0,
+        59.84
       ],
       "tag": "既存6 API / HTTP"
     },
@@ -121,12 +106,12 @@
       "label": "Weather",
       "sublabel": "MCP Proxy → MCP → API",
       "pos": [
-        1018.18,
-        680
+        1016.33,
+        683.87
       ],
       "size": [
-        301.44,
-        70
+        300.35,
+        59.84
       ],
       "tag": "Proxyは標準Gateway上"
     },
@@ -136,12 +121,12 @@
       "label": "KongAI Models",
       "sublabel": "Gemini ⇄ Claude Opus",
       "pos": [
-        569.38,
-        20
+        617.77,
+        17.1
       ],
       "size": [
-        301.44,
-        70
+        300.35,
+        59.84
       ],
       "tag": "外部モデル供給"
     },
@@ -151,12 +136,12 @@
       "label": "Lakera",
       "sublabel": "保護済み内容の評価",
       "pos": [
-        6.7,
-        150
+        6.68,
+        17.1
       ],
       "size": [
-        187.56,
-        70
+        186.88,
+        59.84
       ],
       "tag": "外部SaaS"
     },
@@ -166,12 +151,12 @@
       "label": "Konnect",
       "sublabel": "設定・生成 / Model・費用",
       "pos": [
-        1018.18,
-        20
+        1014.52,
+        17.1
       ],
       "size": [
-        301.44,
-        70
+        300.35,
+        59.84
       ],
       "tag": "SaaS管理面"
     },
@@ -179,16 +164,46 @@
       "id": "observation",
       "type": "database",
       "label": "観測基盤",
-      "sublabel": "Alloy → Loki / Tempo → Grafana",
+      "sublabel": "Loki / Tempo / Grafana",
       "pos": [
-        234.45,
-        680
+        69.75,
+        683.87
       ],
       "size": [
-        361.72,
-        70
+        239.13,
+        59.84
       ],
       "tag": "各runtimeがlog / spanを送信"
+    },
+    {
+      "id": "insurance-guide",
+      "type": "backend",
+      "label": "Insurance Guide",
+      "pos": [
+        278.99,
+        299.19
+      ],
+      "size": [
+        249.1,
+        85.48
+      ],
+      "sublabel": "保険の業務Agent",
+      "tag": "別Deployment / ghcr digest固定"
+    },
+    {
+      "id": "weather-guide",
+      "type": "backend",
+      "label": "Weather Guide",
+      "pos": [
+        1016.33,
+        299.19
+      ],
+      "size": [
+        298.92,
+        85.48
+      ],
+      "sublabel": "気象の業務Agent",
+      "tag": "別Deployment / ghcr digest固定"
     }
   ],
   "connections": [
@@ -204,38 +219,7 @@
       "to": "ai-gateway",
       "label": "A2A / LLM",
       "variant": "emphasis",
-      "fromSide": "top",
-      "toSide": "left",
       "from": "conversation"
-    },
-    {
-      "id": "ai-guide",
-      "to": "guides",
-      "label": "A2A委譲",
-      "variant": "emphasis",
-      "fromSide": "bottom",
-      "toSide": "top",
-      "from": "ai-gateway",
-      "labelAt": [
-        720.77,
-        285
-      ]
-    },
-    {
-      "id": "guide-ai",
-      "to": "ai-gateway",
-      "label": "LLM呼出し",
-      "variant": "emphasis",
-      "fromSide": "left",
-      "toSide": "left",
-      "from": "guides"
-    },
-    {
-      "id": "guide-standard",
-      "to": "standard",
-      "label": "MCP / HTTP",
-      "variant": "emphasis",
-      "from": "guides"
     },
     {
       "id": "standard-mesh",
@@ -244,8 +228,8 @@
       "variant": "emphasis",
       "from": "standard",
       "labelAt": [
-        1169.57,
-        465
+        817.05,
+        538.55
       ]
     },
     {
@@ -266,8 +250,8 @@
       "toSide": "top",
       "from": "mesh",
       "labelAt": [
-        1239.23,
-        660
+        1056.19,
+        662.5
       ]
     },
     {
@@ -275,14 +259,17 @@
       "to": "models",
       "label": "OpenAI互換",
       "variant": "default",
-      "from": "ai-gateway"
+      "from": "ai-gateway",
+      "labelDx": 49.82
     },
     {
       "id": "ai-lakera",
       "to": "lakera",
       "label": "guard評価",
       "variant": "security",
-      "from": "ai-gateway"
+      "from": "ai-gateway",
+      "fromSide": "top",
+      "toSide": "bottom"
     },
     {
       "id": "konnect-ai",
@@ -299,19 +286,73 @@
       "label": "定義 / Operator",
       "variant": "dashed",
       "from": "konnect",
-      "labelAt": [
-        1169.57,
-        205
+      "fromSide": "right",
+      "toSide": "right",
+      "via": [
+        [
+          1355.11,
+          47.02
+        ],
+        [
+          1355.11,
+          474.435
+        ]
       ]
     },
     {
+      "id": "ai-insurance",
+      "from": "ai-gateway",
+      "to": "insurance-guide",
+      "label": "A2A委譲",
+      "variant": "emphasis",
+      "labelDx": -41.85
+    },
+    {
+      "id": "ai-weather",
+      "from": "ai-gateway",
+      "to": "weather-guide",
+      "label": "A2A委譲",
+      "variant": "emphasis",
+      "labelDx": -41.85
+    },
+    {
+      "id": "insurance-llm",
+      "from": "insurance-guide",
+      "to": "ai-gateway",
+      "label": "LLM",
+      "variant": "emphasis",
+      "labelDx": 41.85
+    },
+    {
+      "id": "weather-llm",
+      "from": "weather-guide",
+      "to": "ai-gateway",
+      "label": "LLM",
+      "variant": "emphasis",
+      "labelDx": 41.85
+    },
+    {
+      "id": "insurance-mcp",
+      "from": "insurance-guide",
+      "to": "standard",
+      "label": "MCP",
+      "variant": "emphasis"
+    },
+    {
+      "id": "weather-mcp",
+      "from": "weather-guide",
+      "to": "standard",
+      "label": "MCP",
+      "variant": "emphasis"
+    },
+    {
       "id": "runtime-observation",
+      "from": "mesh",
       "to": "observation",
-      "label": "各hop log / span",
+      "label": "各hop log / span（代表）",
       "variant": "dashed",
-      "fromSide": "bottom",
-      "toSide": "top",
-      "from": "guides"
+      "fromSide": "left",
+      "toSide": "top"
     }
   ],
   "boundaries": [
@@ -321,12 +362,13 @@
       "wraps": [
         "conversation",
         "ai-gateway",
-        "guides",
         "standard",
         "mesh",
         "insurance",
         "weather",
-        "observation"
+        "observation",
+        "insurance-guide",
+        "weather-guide"
       ],
       "pad": 30
     }

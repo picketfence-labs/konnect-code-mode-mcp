@@ -62,9 +62,9 @@ Separate Guide registration from its runtime and Conversion Listeners from Conte
 
 Select the image to open its interactive Archify diagram.
 
-Read left to right from the user to the Chat UI conversation logic and domain Guides. The “two domain Guides” box aggregates two separate Agents, Insurance Guide and Weather Guide. The Guide required by the question uses the LLM path above and tool path on the right; telemetry below helps inspect the run. Konnect is the SaaS management plane for configuration, generation, and cost analytics. The boundary is one Minikube cluster. Standard Gateway, dedicated AI Gateway, Chat UI, both Guides, generated MCP, APIs, and telemetry all run in Kubernetes. The user browser and Konnect/KongAI/Lakera remain outside.
+Read left to right from the user to the Chat UI conversation logic and domain Guides. Insurance Guide and Weather Guide are individual Agent components. Each receives A2A delegation and calls LLMs through DP2, and uses MCP through DP1. Both Gateways share a color; DP1/DP2 labels identify their responsibilities. Konnect is the SaaS management plane for configuration, generation, and cost analytics. The boundary is one Minikube cluster. Standard Gateway, dedicated AI Gateway, Chat UI, both Guides, generated MCP, APIs, and telemetry all run in Kubernetes. The user browser and Konnect/KongAI/Lakera remain outside.
 
-The Guide-side arrow represents the shared LLM path used by Chat UI conversation logic and both Guides; one representative arrow summarizes telemetry from all runtimes. The A2A arrow includes the Gateway Agent proxy as a logical path; runtime destinations are fixed during deployment. Kong Operator and OTel Operator are separate controllers: Kong handles Konnect synchronization; OTel handles Python SDK injection.
+Each Guide has its own A2A, LLM, and MCP connections. One representative arrow summarizes telemetry; each runtime emits directly. The A2A arrow includes the Gateway Agent proxy as a logical path; runtime destinations are fixed during deployment. Kong Operator and OTel Operator are separate controllers: Kong handles Konnect synchronization; OTel handles Python SDK injection.
 
 ## Existing and added components
 

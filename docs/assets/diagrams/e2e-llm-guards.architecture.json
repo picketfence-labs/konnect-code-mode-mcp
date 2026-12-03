@@ -6,25 +6,10 @@
     "quality_profile": "showcase",
     "viewBox": [
       1250,
-      630
+      710
     ]
   },
   "components": [
-    {
-      "id": "agents",
-      "type": "backend",
-      "label": "対話処理 / 業務Guide",
-      "sublabel": "Chat UI / Insurance / Weather",
-      "pos": [
-        70,
-        65
-      ],
-      "size": [
-        230,
-        84
-      ],
-      "tag": "Kubernetes / UIと業務Guide"
-    },
     {
       "id": "input-guard",
       "type": "security",
@@ -32,11 +17,11 @@
       "sublabel": "要求PIIを先に除去",
       "pos": [
         485,
-        65
+        223.51851851851853
       ],
       "size": [
         230,
-        84
+        73.62962962962963
       ],
       "tag": "DP2 / AI Gateway 2.3.3"
     },
@@ -47,11 +32,11 @@
       "sublabel": "入力・出力を評価",
       "pos": [
         900,
-        65
+        56.97530864197531
       ],
       "size": [
         230,
-        84
+        73.62962962962963
       ],
       "tag": "DP2 / AI Gateway 2.3.3"
     },
@@ -62,11 +47,11 @@
       "sublabel": "応答PIIを先に除去",
       "pos": [
         900,
-        255
+        223.51851851851853
       ],
       "size": [
         230,
-        84
+        73.62962962962963
       ],
       "tag": "DP2 / AI Gateway 2.3.3"
     },
@@ -77,11 +62,11 @@
       "sublabel": "Gemini ⇄ Claude Opus",
       "pos": [
         485,
-        255
+        569.7530864197531
       ],
       "size": [
         230,
-        84
+        73.62962962962963
       ],
       "tag": "外部モデル供給"
     },
@@ -92,23 +77,61 @@
       "sublabel": "外部guard評価サービス",
       "pos": [
         900,
-        465
+        407.5925925925926
       ],
       "size": [
         230,
-        84
+        73.62962962962963
       ],
       "tag": "実SaaSは未検証"
+    },
+    {
+      "id": "chat-ui",
+      "type": "frontend",
+      "label": "Chat UI",
+      "pos": [
+        70,
+        56.97530864197531
+      ],
+      "size": [
+        230,
+        73.62962962962963
+      ],
+      "sublabel": "対話・委譲の処理",
+      "tag": "Kubernetes / demo"
+    },
+    {
+      "id": "insurance-guide",
+      "type": "backend",
+      "label": "Insurance Guide",
+      "pos": [
+        70,
+        223.51851851851853
+      ],
+      "size": [
+        230,
+        73.62962962962963
+      ],
+      "sublabel": "保険の業務Agent",
+      "tag": "Kubernetes / ghcr image"
+    },
+    {
+      "id": "weather-guide",
+      "type": "backend",
+      "label": "Weather Guide",
+      "pos": [
+        70,
+        407.5925925925926
+      ],
+      "size": [
+        230,
+        73.62962962962963
+      ],
+      "sublabel": "気象の業務Agent",
+      "tag": "Kubernetes / ghcr image"
     }
   ],
   "connections": [
-    {
-      "id": "agents-input-guard",
-      "from": "agents",
-      "to": "input-guard",
-      "label": "OpenAI互換",
-      "variant": "emphasis"
-    },
     {
       "id": "input-guard-lakera-guard",
       "from": "input-guard",
@@ -122,7 +145,7 @@
       "to": "output-guard",
       "label": "local hop",
       "variant": "security",
-      "labelDy": 65
+      "labelDy": 56.97530864197531
     },
     {
       "id": "output-guard-kongai",
@@ -142,13 +165,38 @@
       "via": [
         [
           1190,
-          107
+          93.79012345679013
         ],
         [
           1190,
-          507
+          444.4074074074074
         ]
       ]
+    },
+    {
+      "id": "ui-llm",
+      "from": "chat-ui",
+      "to": "input-guard",
+      "label": "OpenAI互換",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "top"
+    },
+    {
+      "id": "insurance-llm",
+      "from": "insurance-guide",
+      "to": "input-guard",
+      "label": "OpenAI互換",
+      "variant": "emphasis"
+    },
+    {
+      "id": "weather-llm",
+      "from": "weather-guide",
+      "to": "input-guard",
+      "label": "OpenAI互換",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "bottom"
     }
   ],
   "cards": []

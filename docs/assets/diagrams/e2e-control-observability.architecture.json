@@ -43,8 +43,8 @@
     {
       "id": "workloads",
       "type": "backend",
-      "label": "UI・2 Gateway・Guide・MCP・API",
-      "sublabel": "すべてMinikube内のworkload",
+      "label": "各runtimeの観測出力",
+      "sublabel": "UI / 両DP / 両Guide / MCP / API",
       "pos": [
         900,
         65
@@ -53,7 +53,7 @@
         230,
         84
       ],
-      "tag": "DP1: MCP / DP2: A2A・LLM"
+      "tag": "各runtimeから独立送信"
     },
     {
       "id": "otel-op",

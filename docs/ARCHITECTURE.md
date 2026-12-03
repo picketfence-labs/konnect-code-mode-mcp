@@ -62,9 +62,9 @@ Guide登録と実行体、Conversion ListenerとContext Mesh生成MCPを分け�
 
 画像をクリックするとArchifyのインタラクティブ図を開きます。
 
-左から利用者、Chat UIの対話処理、業務Guideへ進みます。「業務Guide ×2」の箱はInsurance GuideとWeather Guideという2つの別Agentを集約した表示です。質問に必要なGuideが上のLLM経路と右のTool経路を使い、下の観測基盤で実行を確認します。Konnectは設定・生成・費用分析を担うSaaSの管理面です。囲みは同じMinikubeクラスタです。標準Gateway、専用AI Gateway、Chat UI、両Guide、生成MCP、API、観測をすべてKubernetesへ配置します。クラスタ外は利用者のブラウザとKonnect/KongAI/Lakeraです。
+左から利用者、Chat UIの対話処理、業務Guideへ進みます。Insurance Guide（保険）とWeather Guide（気象）は個別のAgentコンポーネントです。それぞれがDP2経由のA2A委譲・LLMと、DP1経由のMCPを使います。両Gatewayは同色とし、役割はDP1/DP2のラベルで区別します。Konnectは設定・生成・費用分析を担うSaaSの管理面です。囲みは同じMinikubeクラスタです。標準Gateway、専用AI Gateway、Chat UI、両Guide、生成MCP、API、観測をすべてKubernetesへ配置します。クラスタ外は利用者のブラウザとKonnect/KongAI/Lakeraです。
 
-図はChat UIの対話処理と両Guideの共用LLMをGuide側の代表矢印で、全hopの観測を一本の代表矢印で示します。各runtimeが観測を出力します。A2A矢印はGatewayのAgent転送入口を含む論理経路で、Guide本体との接続先は配備時に確定します。Kong OperatorとOTel Operatorは独立したcontrollerです。Konnect同期はKong側、Python SDK注入はOTel側の役割です。
+図は各GuideのA2A・LLM・MCPを個別に示します。全hopの観測は一本の代表矢印で示し、各runtimeが直接出力します。A2A矢印はGatewayのAgent転送入口を含む論理経路で、Guide本体との接続先は配備時に確定します。Kong OperatorとOTel Operatorは独立したcontrollerです。Konnect同期はKong側、Python SDK注入はOTel側の役割です。
 
 ## 現在と追加構成
 
