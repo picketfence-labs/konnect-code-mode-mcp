@@ -8,6 +8,8 @@ See the [architecture guide (Japanese)](../ARCHITECTURE.md) for the adopted desi
 
 2026-12-03 role correction: distinguish Chat UI conversation/delegation logic from its A2A targets, Insurance Guide and Weather Guide. Replace generic A/B labels with names and roles. The user clarified that UI changes and additional Agents are expected when needed. Acceptance prioritizes architecture, smooth UX, suitable protocols, observability, and a working demonstration. This revision changes docs and diagrams.
 
+2026-12-03 placement fixed: deploy dedicated AI Gateway2.3.3 and Insurance/Weather Guide in the same Minikube cluster; use ghcr for custom Agent images. Standard Gateway3.15 remains required and is explicit in the overview. The [Kubernetes deployment contract](kubernetes-target.en.md) defines writers, images, phases, and pending deployment.
+
 ## 2026-12-01: Agent MCP End-to-End work begins
 
 The user accepted Project Plan v1.0 and authorized P0/P1 on `feat/agent-mcp-e2e-demo`.

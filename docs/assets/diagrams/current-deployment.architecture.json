@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "現在の実配置とKonnect登録",
+    "title": "移行前の実配置：共有GatewayはDocker",
     "quality_profile": "showcase",
     "viewBox": [
       1030,
@@ -43,8 +43,8 @@
     {
       "id": "shared-ai",
       "type": "cloud",
-      "label": "共有AI Gateway 2.3.2",
-      "sublabel": "Docker / localhost:17443",
+      "label": "共有開発用AI Gateway",
+      "sublabel": "2.3.2 / Docker / localhost:17443",
       "pos": [
         20,
         260
@@ -53,7 +53,7 @@
         280,
         100
       ],
-      "tag": "MCP: conversion-listener"
+      "tag": "専用K8s DPとは別の既存環境"
     },
     {
       "id": "guide-upstream",
@@ -68,7 +68,7 @@
         280,
         80
       ],
-      "tag": "登録と稼働を区別"
+      "tag": "目標はKubernetesへ配置"
     },
     {
       "id": "standard-gateway",

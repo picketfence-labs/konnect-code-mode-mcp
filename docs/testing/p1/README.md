@@ -6,6 +6,8 @@
 
 役割の現行説明は[構成の対応表](../../ARCHITECTURE.md#役割とkonnect登録名の対応)を参照します。Chat UIが対話・委譲、Insurance Guide／Weather Guideが業務別の委譲先です。必要なUI改変・Agent追加は許容し、UX・通信方式・観測・実演で受け入れます。
 
+P2/P4の目標配置は[Kubernetes配備契約](../../development/kubernetes-target.md)へ固定しました。標準Gateway3.15とAI Gateway2.3.3、両Guideは同じMinikube内、自作Guide imageはghcrを使います。P1成功と本配置済みを混同しません。
+
 ## 拡張の契約
 
 UI Agentから別プロセスAgentへA2Aで委譲し、Context MeshのAPI＋remote MCP Sourceを使います。標準GatewayのWeather Proxy、AI Gateway2.3.3の方向別3段guard、KongAI供給モデル、Loki/Tempo/Alloy、固定Agentでのkongctlモデル切替を対象にします。既存Weather/Insuranceと他writer差分を保持します。

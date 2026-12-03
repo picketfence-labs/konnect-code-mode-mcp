@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "対話処理と両GuideのLLM保護",
+    "title": "Kubernetes内のAI Gateway：3つの保護段",
     "quality_profile": "showcase",
     "viewBox": [
       1250,
@@ -23,7 +23,7 @@
         230,
         84
       ],
-      "tag": "固定endpoint・論理Model"
+      "tag": "Kubernetes / UIと業務Guide"
     },
     {
       "id": "input-guard",

@@ -4,6 +4,8 @@
 
 基準日: 2026-12-03。版・稼働metadataはこの日に保存した観測です。新しいcloneでの再構築や、この文書を開いた時点の稼働を保証するものではありません。
 
+目標配置（12/3本人指定）: 専用AI Gateway 2.3.3とInsurance/Weather Guideは同じMinikube内。自作Guideはghcr imageをdigest固定する。これは配備方針の確定であり、image build/push・専用DP/Guide本体の配置済みを表さない。
+
 ## 試せるものと開発中のもの
 
 | 機能 | 状態 | 確認範囲 |

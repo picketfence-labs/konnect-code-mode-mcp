@@ -8,6 +8,8 @@
 
 2026-12-03対応関係の修正: Chat UIの対話・委譲処理と、A2A委譲先Insurance Guide／Weather Guideを区別する。旧A/B表記は実名と役割表へ置換。本人の訂正は『想定内』であり、必要なUI改変・Agent追加は許容する。全体構成、滑らかなUX、経路に合う通信方式、観測可能性、実演の成立を受入基準とする。今回の作業は文書/図の修正。
 
+2026-12-03配置確定: 専用AI Gateway2.3.3とInsurance/Weather Guideは同一Minikubeへ配置し、自作Agent imageはghcrを利用する。標準Gateway3.15も必要であり全体図へ明示する。[Kubernetes配備契約](kubernetes-target.md)にwriter/image/段階/未配備を定義。
+
 ## 2026-12-01: Agent MCP End-to-Endの着手
 
 Project計画v1.0を本人が合意し、`feat/agent-mcp-e2e-demo`でP0/P1に着手した。

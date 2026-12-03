@@ -11,3 +11,5 @@
 - [障害/検証履歴](../testing/troubleshooting-log.md): 成功だけでなく失敗と回復も保存します。
 
 rootのCLAUDE.md/AGENTS.mdとchat-ui配下の同名ファイルは、ツールが自動発見する入口です。利用者向け説明文書とは分けて残します。
+
+- [Kubernetes配置・image契約](kubernetes-target.md): 2 Gatewayと両Guideの配置、ghcr、writer、P2/P4の配備条件。

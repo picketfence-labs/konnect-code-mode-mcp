@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Chat UIからInsurance・Weather Guideへ",
+    "title": "Kubernetes内のA2A入口とContext Mesh経路",
     "quality_profile": "showcase",
     "viewBox": [
       1250,
@@ -16,11 +16,11 @@
       "label": "利用者のブラウザ",
       "sublabel": "Mac / Chat UI画面",
       "pos": [
-        70,
+        40,
         65
       ],
       "size": [
-        230,
+        170,
         84
       ],
       "tag": "画面の入口"
@@ -31,14 +31,14 @@
       "label": "Chat UI",
       "sublabel": "サーバー側 / 対話と委譲",
       "pos": [
-        485,
+        300,
         65
       ],
       "size": [
-        230,
+        200,
         84
       ],
-      "tag": "既存UIを必要に応じ改変"
+      "tag": "Minikube / demo"
     },
     {
       "id": "agent-b",
@@ -53,7 +53,7 @@
         230,
         84
       ],
-      "tag": "A2A登録済み / 本体未起動"
+      "tag": "Kubernetes / ghcr image"
     },
     {
       "id": "mesh-dp",
@@ -144,6 +144,21 @@
         84
       ],
       "tag": "既存合成API"
+    },
+    {
+      "id": "a2a-proxy",
+      "type": "security",
+      "label": "AI Gateway 2.3.3",
+      "sublabel": "A2AのAgent入口",
+      "pos": [
+        600,
+        65
+      ],
+      "size": [
+        200,
+        84
+      ],
+      "tag": "Kubernetes / 専用DP"
     }
   ],
   "connections": [
@@ -155,9 +170,9 @@
       "variant": "default"
     },
     {
-      "id": "agent-a-agent-b",
+      "id": "ui-a2a-proxy",
       "from": "agent-a",
-      "to": "agent-b",
+      "to": "a2a-proxy",
       "label": "A2A",
       "variant": "emphasis"
     },
@@ -205,6 +220,13 @@
       "label": "HTTP API",
       "variant": "default",
       "labelDy": 65
+    },
+    {
+      "id": "a2a-proxy-guide",
+      "from": "a2a-proxy",
+      "to": "agent-b",
+      "label": "A2A",
+      "variant": "emphasis"
     }
   ],
   "cards": []

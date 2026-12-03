@@ -24,6 +24,8 @@ Select the image to open its interactive Archify diagram.
 
 In the target dedicated E2E path, the existing Chat UI server handles the conversation and delegates to Insurance Guide and/or Weather Guide over A2A according to the question. The overview above shows current registrations and runtime, distinct from the [adopted design](docs/ARCHITECTURE.en.md). The task agent uses API/MCP tools through Context Mesh and LLMs through AI Gateway. Konnect is the management plane; local runtimes centered on Minikube run the workloads. The existing Chat UI currently connects directly to two MCP servers without a separate task agent.
 
+The target places standard Gateway 3.15, dedicated AI Gateway 2.3.3, Chat UI, and Insurance/Weather Guide in the same Minikube cluster. Custom Guide images use ghcr. See [why two Gateways and where they run](docs/ARCHITECTURE.en.md#two-gateways-and-kubernetes-placement). The existing shared Docker Gateway is the pre-migration environment.
+
 ## Registered names and roles
 
 Konnect `local-ai-gateway` registers **Insurance Guide (demo)** and **Weather Guide (demo)** as A2A Agents. Both are domain-specific Guide registrations, separate from the UI conversational/orchestrator role. The earlier “Agent A” meant the Chat UI conversation/delegation logic; “Agent B” grouped two delegation targets, Insurance Guide and Weather Guide. This guide now uses their names. UI changes and additional Agents are allowed when needed; acceptance depends on the overall architecture, smooth UX, suitable protocols, observability, and a working demonstration.

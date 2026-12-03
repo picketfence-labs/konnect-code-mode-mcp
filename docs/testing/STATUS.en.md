@@ -4,6 +4,8 @@
 
 As of 2026-12-03. Versions and workload metadata refer to observations saved on that date. They do not prove a clean-clone rebuild or the live state when you read this page.
 
+Target placement (user instruction, 12/3): dedicated AI Gateway 2.3.3 and Insurance/Weather Guide run in the same Minikube cluster. Custom Guide images use ghcr with pinned digests. This fixes the deployment target; image build/push and dedicated DP/Guide deployment are still pending.
+
 ## What you can try and what is in progress
 
 | Feature | Status | Evidence boundary |

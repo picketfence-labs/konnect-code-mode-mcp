@@ -18,6 +18,27 @@ UI changes and additional Agents are allowed when needed. Acceptance prioritizes
 
 Shared `local-ai-gateway` currently hosts both Guide registrations and both Conversion Listeners. This repo owns the two MCP management namespaces, while hosting and old URLs remain. This is separate from standard Gateway/Context Mesh-generated MCP. The [README environment table](../README.en.md#current-environments-and-access) lists actual entry points and authentication.
 
+## Two Gateways and Kubernetes placement
+
+The adopted target uses **standard Kong Gateway 3.15 and dedicated AI Gateway 2.3.3 in the same Minikube cluster**. The overview shows both as separate data planes.
+
+| Component | Target placement and responsibility | Status |
+|---|---|---|
+| Standard Kong Gateway 3.15 | Kubernetes, existing `default`; Context Mesh MCP entry, Weather MCP Proxy, and UI/API HTTP entry | Existing DP; bounded MCP/Proxy validation passed |
+| Dedicated AI Gateway 2.3.3 | Kubernetes, dedicated `agent-mcp-e2e-demo`; A2A Agent entry, LLM protection/model switching, and cost attribution | Target placement fixed; deployment pending |
+| Chat UI conversation logic | Extend the existing Kubernetes `demo` Deployment; delegate from one screen | Existing UI deployed; A2A integration pending |
+| Insurance Guide / Weather Guide | Separate Deployments/Services in the dedicated Kubernetes namespace; custom images in ghcr, pinned by verified digest | Registrations only; image build/push and runtime deployment pending |
+| Generated Context Mesh MCP / business APIs / telemetry | Kubernetes; Kong Operator manages generated MCP, repo manifests own business/telemetry resources | Distinguish existing workloads from planned additions |
+| Konnect / KongAI / Lakera | External management SaaS, model supply, and guard evaluation | Existing authentication, transmission, and cost acceptance conditions apply |
+
+Official Context Mesh limitations restrict deployment to Kong Gateway control planes with Kong Operator installed. Standalone AI Gateway 2.x AI MCP Servers are different resources and do not provide Code Mode. **Do not replace the Context Mesh DP directly with AI Gateway 2.3.x**. Forwarding HTTP/MCP traffic is distinct from Context Mesh management, code generation, and deployment support.
+
+A single-DP alternative can use AI plugins on Kong Gateway 3.x. That changes the adopted product configuration and requires revalidating equivalence for AI Gateway 2.x entities/Policies, model management, and Cost Management. This demo retains the requested 2.3 series and feature requirements, placing both DPs in one cluster while keeping one UI.
+
+We checked the original [Context Mesh constraints and AI MCP comparison](https://developer.konghq.com/context-mesh/) and [AI Gateway Kubernetes deployment](https://developer.konghq.com/operator/get-started/ai-gateway/deploy/). The latter documents Kong Operator 2.3+/AI Gateway 2.0+ for Konnect-connected deployment. This does not select the on-prem control-plane Tech Preview. Preserve kongctl as the AI entity writer; do not apply the same resources from both Operator and kongctl.
+
+See the [placement/image/writer contract](development/kubernetes-target.en.md) for ghcr and staged deployment conditions. The current-deployment figure below records the pre-migration state; the shared Docker Gateway does not prove deployment of the dedicated Kubernetes DP.
+
 ## Current deployment
 
 [![Current deployment and registrations](assets/diagrams/current-deployment.png)](https://picketfence-labs.github.io/diagrams/9117547914a2/)
@@ -30,7 +51,7 @@ Separate Guide registration from its runtime and Conversion Listeners from Conte
 
 Select the image to open its interactive Archify diagram.
 
-Read left to right from the user to the Chat UI conversation logic and domain Guides. The “two domain Guides” box aggregates two separate Agents, Insurance Guide and Weather Guide. The Guide required by the question uses the LLM path above and tool path on the right; telemetry below helps inspect the run. Konnect is the SaaS management plane for configuration, generation, and cost analytics. The boundary represents local execution on a Mac, centered on Minikube. The dedicated AI Gateway Pod/container placement is not fixed yet.
+Read left to right from the user to the Chat UI conversation logic and domain Guides. The “two domain Guides” box aggregates two separate Agents, Insurance Guide and Weather Guide. The Guide required by the question uses the LLM path above and tool path on the right; telemetry below helps inspect the run. Konnect is the SaaS management plane for configuration, generation, and cost analytics. The boundary is one Minikube cluster. Standard Gateway, dedicated AI Gateway, Chat UI, both Guides, generated MCP, APIs, and telemetry all run in Kubernetes. The user browser and Konnect/KongAI/Lakera remain outside.
 
 The Guide-side arrow represents the shared LLM path used by Chat UI conversation logic and both Guides; one representative arrow summarizes telemetry from all runtimes. The A2A arrow includes the Gateway Agent proxy as a logical path; runtime destinations are fixed during deployment. Kong Operator and OTel Operator are separate controllers: Kong handles Konnect synchronization; OTel handles Python SDK injection.
 
@@ -39,12 +60,12 @@ The Guide-side arrow represents the shared LLM path used by Chat UI conversation
 | Component | Role and location | Status |
 |---|---|---|
 | Chat UI | Minikube `demo`, or a local Next.js server. The browser displays UI; the server calls LLM/MCP | Existing |
-| Insurance Guide / Weather Guide | Separate Agents receiving insurance/weather tasks over A2A | Registered; upstream runtimes and A2A integration pending |
+| Insurance Guide / Weather Guide | Separate Kubernetes Deployments with ghcr images; receive insurance/weather tasks over A2A | Registered; upstream runtimes and A2A integration pending |
 | Standard Kong Gateway | Minikube `default`; MCP entry and regular MCP Proxy | Existing, plus a bounded Proxy check |
 | Generated MCP servers | Konnect generates FastMCP code; a runner starts it with Code Mode | Existing Weather/Insurance; mixed server registered and read-only round trip verified |
 | Weather API | Minikube `demo`; synthetic cities and temperatures | Existing |
 | Insurance APIs | Minikube `insurance`; six business APIs | Existing |
-| AI Gateway | Shared LLM entry, three guard stages, model switching | Real plugins tested with stubs; permanent deployment pending |
+| AI Gateway | Dedicated Kubernetes DP for conversation/Guide LLM calls, A2A forwarding, three guard stages, and model switching | Real plugins tested with stubs; permanent deployment pending |
 | KongAI / Lakera | External model supply and guard evaluation | Live calls in the new design not accepted yet |
 | Kong / OTel Operator | Minikube controllers for DP/MCP resources and selected SDK injection | Existing Kong; additional OTel installed |
 | Observability | Bodies in Loki, spans in Tempo, linked in Grafana, collected by Alloy | Legacy Loki/Promtail/Grafana exist; new path pending |
@@ -84,7 +105,7 @@ Use Models labeled `labels.source=kongai`. The planned sequence is Gemini, then 
 | Chat UI conversation logic and each Guide to AI Gateway to KongAI | OpenAI-compatible HTTP | Model/usage/cost, protected LLM bodies, and spans | Three-stage guard tested with buffered stubs; real Models and incremental SSE pending |
 | Each runtime to telemetry | Log collection and OTLP | Run/trace/request/agent links, missing data, and truncation | MCP/API/OTLP validated; full-hop Loki/Tempo integration is later |
 
-Use A2A to delegate Agent tasks, MCP to discover and run tools, and HTTP APIs for business operations. The overview A2A arrow aggregates the Gateway proxy entry. Fix the final hosting Gateway and Guide runtimes during implementation; a registration alone does not prove live communication.
+Use A2A to delegate Agent tasks, MCP to discover and run tools, and HTTP APIs for business operations. The overview A2A arrow aggregates the Gateway proxy entry. The dedicated AI Gateway and Guide runtimes are fixed to Kubernetes. Verify images/digests, authentication, readiness, and parent-linked traces; registrations alone do not prove live communication.
 
 ## Demo UX and acceptance
 

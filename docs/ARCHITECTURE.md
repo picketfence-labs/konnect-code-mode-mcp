@@ -18,6 +18,27 @@
 
 現在の2 Guide登録とConversion Listener2件は共有 `local-ai-gateway` に収容されています。MCP2件の管理namespaceは本repoへ移管済みですが、収容先・旧URLは残ります。標準Gateway/Context Mesh生成MCPとは別の経路です。[READMEの環境表](../README.md#現在の環境とアクセス先)に実入口と認証方式をまとめています。
 
+## 2つのGatewayとKubernetesの配置
+
+今回採用するのは、**同じMinikube内の標準Kong Gateway 3.15と専用AI Gateway 2.3.3**です。全体図でも2つを別のDPとして示します。
+
+| 要素 | 目標の配置と責務 | 状態 |
+|---|---|---|
+| 標準Kong Gateway 3.15 | Kubernetes、既存`default`。Context Mesh生成MCPの入口、Weather MCP Proxy、UI/APIのHTTP入口 | 既存DP。MCP/Proxyの有限実証済み |
+| 専用AI Gateway 2.3.3 | Kubernetes、専用`agent-mcp-e2e-demo`。A2A Agent入口、LLM保護・モデル切替・費用帰属 | 目標配置を確定。本配置は未実施 |
+| Chat UIの対話処理 | Kubernetesの既存`demo` Deploymentを拡張。一つの画面でGuideへ委譲する | 既存UIは配置済み。A2A結合は未実装 |
+| Insurance Guide / Weather Guide | Kubernetes、専用namespaceの別Deployment/Service。自作imageをghcrへ置き、検証済みdigestで固定 | 登録のみ。image build/pushと本体配置は未実施 |
+| Context Mesh生成MCP / 業務API / 観測 | Kubernetes。生成MCPはKong Operator管理、業務/観測はrepoのmanifest管理 | 既存と後続追加を区別 |
+| Konnect / KongAI / Lakera | クラスタ外の管理SaaS・モデル供給・guard評価 | 外部接続の認証/送信/費用は既存の受入条件に従う |
+
+Context Meshの公式制約は「Kong Operatorを導入したKong Gateway control planeへの配置」です。独立AI Gateway 2.xのAI MCP Serverは別の資源で、Code Modeを持ちません。**AI Gateway 2.3.xをContext Mesh用DPへそのまま置き換える構成は採用しません**。HTTP/MCPを転送できるかと、Context Meshの管理・生成・配置に対応するかは別です。
+
+単一DPを優先する場合、Kong Gateway 3.x上のAIプラグインを使う別案はあります。ただし、採用済みAI Gateway 2.xのAI entity/Policy・モデル管理・Cost Managementの同等性を再検証する製品構成変更になります。今回の2.3系指定と機能要件を維持し、2DPを同じクラスタへ収容します。一つのUIを使うUXは維持します。
+
+[Context Meshの制約とAI MCPとの差](https://developer.konghq.com/context-mesh/)・[AI GatewayのKubernetes配備](https://developer.konghq.com/operator/get-started/ai-gateway/deploy/)を原文で確認しました。後者はKonnect接続構成でKong Operator 2.3+/AI Gateway 2.0+を記載します。オンプレcontrol planeのTech Preview手順へ切り替える意味ではありません。現行のAI entity writerはkongctlを維持し、Operatorと同じ資源へ二重applyしません。
+
+[配置・image・writerの契約](development/kubernetes-target.md)でghcrと段階的な配備条件を定義します。下の「現在の実配置」は移行前の観測であり、共有開発用Docker Gatewayを専用Kubernetes DPの配置済み証拠にしません。
+
 ## 現在の実配置
 
 [![現在の実配置と登録](assets/diagrams/current-deployment.png)](https://picketfence-labs.github.io/diagrams/9117547914a2/)
@@ -30,7 +51,7 @@ Guide登録と実行体、Conversion ListenerとContext Mesh生成MCPを分け�
 
 画像をクリックするとArchifyのインタラクティブ図を開きます。
 
-左から利用者、Chat UIの対話処理、業務Guideへ進みます。「業務Guide ×2」の箱はInsurance GuideとWeather Guideという2つの別Agentを集約した表示です。質問に必要なGuideが上のLLM経路と右のTool経路を使い、下の観測基盤で実行を確認します。Konnectは設定・生成・費用分析を担うSaaSの管理面です。囲みはMac上のローカル実行領域で、Minikubeを中心に構成します。専用AI Gatewayの具体的なPod/Container配置は未固定です。
+左から利用者、Chat UIの対話処理、業務Guideへ進みます。「業務Guide ×2」の箱はInsurance GuideとWeather Guideという2つの別Agentを集約した表示です。質問に必要なGuideが上のLLM経路と右のTool経路を使い、下の観測基盤で実行を確認します。Konnectは設定・生成・費用分析を担うSaaSの管理面です。囲みは同じMinikubeクラスタです。標準Gateway、専用AI Gateway、Chat UI、両Guide、生成MCP、API、観測をすべてKubernetesへ配置します。クラスタ外は利用者のブラウザとKonnect/KongAI/Lakeraです。
 
 図はChat UIの対話処理と両Guideの共用LLMをGuide側の代表矢印で、全hopの観測を一本の代表矢印で示します。各runtimeが観測を出力します。A2A矢印はGatewayのAgent転送入口を含む論理経路で、Guide本体との接続先は配備時に確定します。Kong OperatorとOTel Operatorは独立したcontrollerです。Konnect同期はKong側、Python SDK注入はOTel側の役割です。
 
@@ -39,12 +60,12 @@ Guide登録と実行体、Conversion ListenerとContext Mesh生成MCPを分け�
 | 要素 | 役割と場所 | 現在地 |
 |---|---|---|
 | Chat UI | Minikube `demo`、またはMacのNext.jsサーバー。ブラウザは表示、サーバー側がLLM/MCPを呼ぶ | 既存 |
-| Insurance Guide / Weather Guide | A2Aで保険/気象Taskを受ける別Agent | 登録済み、本体とA2A結合は未実装 |
+| Insurance Guide / Weather Guide | Kubernetesの別Deployment、ghcr image。A2Aで保険/気象Taskを受ける | 登録済み、本体とA2A結合は未実装 |
 | 標準Kong Gateway | Minikube `default`。MCP入口と通常MCP Proxyを提供 | 既存＋Proxy限定実証 |
 | 生成MCP Server | Konnectが生成するFastMCP。runnerがコードを起動しCode Modeを実行 | Weather/Insuranceは既存。混在Serverも実登録・読取往復済み |
 | Weather API | Minikube `demo`、合成の都市・気温データ | 既存 |
 | Insurance APIs | Minikube `insurance`、6つの業務API | 既存 |
-| AI Gateway | 両AgentのLLM入口、3段guardとモデル切替 | 実Plugin＋stubの限定実証。本配置は未実装 |
+| AI Gateway | 専用Kubernetes DP。対話処理/両GuideのLLM入口、A2A転送、3段guardとモデル切替 | 実Plugin＋stubの限定実証。本配置は未実装 |
 | KongAI / Lakera | クラスタ外のモデル供給・guard評価 | 新構成での実呼出しは未受入 |
 | Kong / OTel Operator | Minikubeのcontroller。DP/MCPの管理と対象SDK注入を分担 | 既存Kong、追加OTel導入済み |
 | 観測基盤 | Lokiに本文、Tempoにtrace、Grafanaで相互参照、Alloyで収集 | 旧Loki/Promtail/Grafanaは既存。新経路は未実装 |
@@ -84,7 +105,7 @@ KongAIはModelsの `labels.source=kongai` を対象にします。開始はGemin
 | Chat UI対話処理・各Guide → AI Gateway → KongAI | OpenAI互換HTTP | model/usage/cost、保護したLLM本文、span | 3段guardはbufferedのstub実証。実モデルと逐次SSEは未受入 |
 | 各runtime → 観測基盤 | log収集・OTLP | run/trace/request/agentの対応、欠測・切捨て | MCP→API→OTLPは実証済み。全hop/Loki/Tempo結合は後段 |
 
-A2AはAgentへの仕事の委譲、MCPはTool探索・実行、HTTP APIは業務操作に使います。俯瞰図のA2A矢印はGatewayの転送入口を含めた集約表現です。登録先Gatewayの最終配置とGuideのruntimeは実装時に固定し、登録名だけで現在の通信成立を主張しません。
+A2AはAgentへの仕事の委譲、MCPはTool探索・実行、HTTP APIは業務操作に使います。俯瞰図のA2A矢印はGatewayの転送入口を含めた集約表現です。専用AI GatewayとGuideの配置先はKubernetesに固定しました。実image/digest・認証・readiness・親子traceの受入をもって通信成立を確認し、登録名だけでは判定しません。
 
 ## デモのUXと受入条件
 
