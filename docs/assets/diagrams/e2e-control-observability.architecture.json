@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Kubernetesの2 Gateway・Agentを管理し観測する",
+    "title": "承認2DP構成の管理と観測",
     "quality_profile": "showcase",
     "viewBox": [
       1250,
@@ -29,7 +29,7 @@
       "id": "operator",
       "type": "cloud",
       "label": "Kong Operator",
-      "sublabel": "CRからDP・MCP Podを管理",
+      "sublabel": "標準DP・生成MCPを管理",
       "pos": [
         485,
         65
@@ -53,7 +53,7 @@
         230,
         84
       ],
-      "tag": "2 Gatewayと両Guideを含む"
+      "tag": "DP1: MCP / DP2: A2A・LLM"
     },
     {
       "id": "otel-op",

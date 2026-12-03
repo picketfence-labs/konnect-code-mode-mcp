@@ -16,15 +16,22 @@ The Agent MCP End-to-End extension adds A2A delegation, LLM protection, cross-ho
 | Set up, configure, stop, or resume | [Operations](docs/testing/OPERATIONS.en.md) |
 | Check behavior and evidence | [Testing](docs/testing/README.en.md) and [verification procedure](docs/testing/INSTRUCTIONS.en.md) |
 
-## Current system overview
+## Approved system architecture
 
-[![Current deployment and Konnect registrations. Guide upstreams are not running; the mixed Context Mesh MCP is deployed.](docs/assets/diagrams/current-deployment.png)](https://picketfence-labs.github.io/diagrams/9117547914a2/)
+[![Approved two-DP design. DP1 handles Context Mesh/MCP; DP2 handles A2A/LLM. Both target one Minikube cluster; dedicated deployment remains incomplete.](docs/assets/diagrams/e2e-whole-system.png)](https://picketfence-labs.github.io/diagrams/fe9c078f945b/)
 
-Select the image to open its interactive Archify diagram.
+Select the image to open its interactive Archify diagram. Diagram labels are Japanese; the fixed Viewer controls are English.
 
-In the target dedicated E2E path, the existing Chat UI server handles the conversation and delegates to Insurance Guide and/or Weather Guide over A2A according to the question. The overview above shows current registrations and runtime, distinct from the [adopted design](docs/ARCHITECTURE.en.md). The task agent uses API/MCP tools through Context Mesh and LLMs through AI Gateway. Konnect is the management plane; local runtimes centered on Minikube run the workloads. The existing Chat UI currently connects directly to two MCP servers without a separate task agent.
+The user approved **two data planes in one Kubernetes cluster** on 2026-12-03.
 
-The target places standard Gateway 3.15, dedicated AI Gateway 2.3.3, Chat UI, and Insurance/Weather Guide in the same Minikube cluster. Custom Guide images use ghcr. See [why two Gateways and where they run](docs/ARCHITECTURE.en.md#two-gateways-and-kubernetes-placement). The existing shared Docker Gateway is the pre-migration environment.
+| Data plane | Product and responsibility | Placement |
+|---|---|---|
+| DP1 | Kong Gateway 3.15: generated Context Mesh MCP entry, Weather MCP Proxy, and existing UI/API HTTP entry | Existing Minikube `default`; managed by Kong Operator |
+| DP2 | AI Gateway 2.3.3: A2A forwarding to Guides, LLM protection, model switching, and cost attribution | Dedicated `agent-mcp-e2e-demo` in the same Minikube cluster |
+
+The Chat UI server handles conversation and delegates over A2A through DP2 to Insurance Guide or Weather Guide. Guides use API/MCP tools through DP1 and Context Mesh, and KongAI models through DP2. Each Guide has its own Deployment/Service and a custom ghcr image pinned by verified digest. Konnect, KongAI, and Lakera remain outside the cluster.
+
+**Architecture approval does not mean deployment is complete.** Dedicated DP2, Guide runtimes, and cross-hop observability remain unfinished. See the [pre-migration deployment](docs/ARCHITECTURE.en.md#current-deployment) and [Status](docs/testing/STATUS.en.md) for the existing direct-MCP UI and shared Docker Gateway. Read the [two-DP paths and ownership](docs/ARCHITECTURE.en.md#two-gateways-and-kubernetes-placement) and [decision record](docs/development/decisions/0010-two-dataplanes-kubernetes.en.md).
 
 ## Registered names and roles
 

@@ -20,7 +20,7 @@ Shared `local-ai-gateway` currently hosts both Guide registrations and both Conv
 
 ## Two Gateways and Kubernetes placement
 
-The adopted target uses **standard Kong Gateway 3.15 and dedicated AI Gateway 2.3.3 in the same Minikube cluster**. The overview shows both as separate data planes.
+On 2026-12-03, the user approved **DP1 (Kong Gateway 3.15) and DP2 (AI Gateway 2.3.3) in the same Minikube cluster**. The architecture is fixed; dedicated DP2 and Guide runtime deployment remains incomplete.
 
 | Component | Target placement and responsibility | Status |
 |---|---|---|
@@ -31,9 +31,20 @@ The adopted target uses **standard Kong Gateway 3.15 and dedicated AI Gateway 2.
 | Generated Context Mesh MCP / business APIs / telemetry | Kubernetes; Kong Operator manages generated MCP, repo manifests own business/telemetry resources | Distinguish existing workloads from planned additions |
 | Konnect / KongAI / Lakera | External management SaaS, model supply, and guard evaluation | Existing authentication, transmission, and cost acceptance conditions apply |
 
-Official Context Mesh limitations restrict deployment to Kong Gateway control planes with Kong Operator installed. Standalone AI Gateway 2.x AI MCP Servers are different resources and do not provide Code Mode. **Do not replace the Context Mesh DP directly with AI Gateway 2.3.x**. Forwarding HTTP/MCP traffic is distinct from Context Mesh management, code generation, and deployment support.
+### Traffic through the two data planes
 
-A single-DP alternative can use AI plugins on Kong Gateway 3.x. That changes the adopted product configuration and requires revalidating equivalence for AI Gateway 2.x entities/Policies, model management, and Cost Management. This demo retains the requested 2.3 series and feature requirements, placing both DPs in one cluster while keeping one UI.
+| Path | Protocol and responsibility |
+|---|---|
+| Browser → DP1 UI entry → Chat UI | HTTP; one screen for the user |
+| Chat UI → DP2 → Insurance Guide / Weather Guide | A2A over HTTP; DP2 exposes Agent entries |
+| Guides / Chat UI conversation logic → DP2 → KongAI | OpenAI-compatible HTTP; three input/output guard stages and model switching inside DP2 |
+| Guides → DP1 → generated Context Mesh MCP | MCP over HTTP; Code Mode runs in a separate MCP Pod |
+| Generated MCP → Insurance API / DP1 Weather Proxy → Weather MCP → API | HTTP API / remote MCP; combine API and MCP Sources |
+| UI / DP1 / DP2 / Guides / MCP / APIs → telemetry | Protected body logs and OTLP; inspect Loki and Tempo through Grafana |
+
+The three guard stages are **logical Routes inside the same DP2**. They do not add three AI Gateways or three data planes. The overview's user-to-UI arrow abstracts DP1's HTTP publication entry. Weather Proxy is a Route inside DP1, not another DP.
+
+This demo combines the documented Kong Gateway control plane/Operator deployment path for Context Mesh with standalone AI Gateway 2.x model, Policy, and cost management. Generated MCP and native AI Gateway MCP entities are distinct resources. General direct-deployment or fronting capabilities are separate from this approved topology. Single-DP work is not an implementation dependency; [ADR0010](development/decisions/0010-two-dataplanes-kubernetes.en.md) records the decision.
 
 We checked the original [Context Mesh constraints and AI MCP comparison](https://developer.konghq.com/context-mesh/) and [AI Gateway Kubernetes deployment](https://developer.konghq.com/operator/get-started/ai-gateway/deploy/). The latter documents Kong Operator 2.3+/AI Gateway 2.0+ for Konnect-connected deployment. This does not select the on-prem control-plane Tech Preview. Preserve kongctl as the AI entity writer; do not apply the same resources from both Operator and kongctl.
 
@@ -43,7 +54,7 @@ See the [placement/image/writer contract](development/kubernetes-target.en.md) f
 
 [![Current deployment and registrations](assets/diagrams/current-deployment.png)](https://picketfence-labs.github.io/diagrams/9117547914a2/)
 
-Separate Guide registration from its runtime and Conversion Listeners from Context Mesh-generated MCP. The overview below is the adopted future dedicated E2E design.
+Separate Guide registration from its runtime and Conversion Listeners from Context Mesh-generated MCP. The overview below is the approved dedicated E2E design, not evidence of completed deployment.
 
 ## Actors and runtime boundaries
 

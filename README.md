@@ -16,15 +16,22 @@ Kong Konnect Context MeshとCode Modeを使い、AI AgentがAPIの大量デー�
 | 構築・設定・停止・再開する | [運用ガイド](docs/testing/OPERATIONS.md) |
 | 動作と証拠を確かめる | [検証ガイド](docs/testing/README.md)・[検証手順](docs/testing/INSTRUCTIONS.md) |
 
-## 現在の全体像
+## 承認済みの全体構成
 
-[![現在の実配置とKonnect登録。Guide本体は未起動、混在Context Mesh MCPは実展開済み。](docs/assets/diagrams/current-deployment.png)](https://picketfence-labs.github.io/diagrams/9117547914a2/)
+[![承認済み2DP構成。DP1はContext MeshとMCP、DP2はA2AとLLMを担当。同じMinikubeへ配置する設計で、本配備は未完了。](docs/assets/diagrams/e2e-whole-system.png)](https://picketfence-labs.github.io/diagrams/fe9c078f945b/)
 
-画像をクリックするとArchifyのインタラクティブ図を開きます。
+画像をクリックするとArchifyのインタラクティブ図を開きます。日本語の図に対し、Viewerの固定操作UIは英語です。
 
-目標の専用E2Eでは、既存Chat UIのサーバー側が対話を担当し、質問に応じてInsurance Guide／Weather GuideへA2Aで委譲します。現在の図は実登録と稼働を示し、[採用案](docs/ARCHITECTURE.md)と区別します。業務AgentはContext Mesh経由でAPI/MCPを使い、AI Gateway経由でLLMを使います。Konnectは管理面、Mac上のMinikubeを中心とするローカル環境は実行面です。既存Chat UIは現在、別Agentを介さず2つのMCP Serverへ直接接続します。
+このデモは、2026-12-03に承認された**同じKubernetesクラスタ内の2つのdata plane（2DP）**で進めます。
 
-目標構成は、標準Gateway 3.15と専用AI Gateway 2.3.3、Chat UI、Insurance/Weather Guideを同じMinikubeへ配置します。自作Guideのimageはghcrを使用します。[2 Gatewayに分ける理由と配置](docs/ARCHITECTURE.md#2つのgatewayとkubernetesの配置)を参照してください。現在の共有Docker Gatewayは移行前の既存環境です。
+| data plane | 製品・担当 | 配置 |
+|---|---|---|
+| DP1 | Kong Gateway 3.15。Context Mesh生成MCPの入口、Weather MCP Proxy、既存UI/APIのHTTP入口 | Minikubeの既存`default`、Kong Operator管理 |
+| DP2 | AI Gateway 2.3.3。GuideへのA2A転送、LLM保護、モデル切替、費用帰属 | 同じMinikubeの専用`agent-mcp-e2e-demo` |
+
+Chat UIのサーバー側が対話を担当し、DP2経由でInsurance Guide／Weather GuideへA2A委譲します。両GuideはDP1経由でContext MeshのAPI/MCP Toolを使い、DP2経由でKongAIのLLMを使います。両Guideは別Deployment/Service、自作imageはghcrの検証済みdigestで固定します。KongAI・Lakera・管理SaaSのKonnectはクラスタ外です。
+
+**構成の承認と本配備の完了は別です。** 専用DP2・Guide・全hop観測の本結合は未完了です。既存Chat UIの直接MCP経路と共有Docker Gatewayは、[移行前の実配置](docs/ARCHITECTURE.md#現在の実配置)と[実装状況](docs/testing/STATUS.md)で確認できます。[2DPの理由・通信経路・管理責任](docs/ARCHITECTURE.md#2つのgatewayとkubernetesの配置)と[決定記録](docs/development/decisions/0010-two-dataplanes-kubernetes.md)も参照してください。
 
 ## 実登録名と役割
 

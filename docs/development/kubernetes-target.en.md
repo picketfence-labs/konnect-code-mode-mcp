@@ -4,6 +4,8 @@
 
 The user's 2026-12-03 instruction fixes the dedicated AI Gateway and domain Agent target to Minikube. This is a P2/P4 deployment contract, not evidence that images or Pods already exist. See [Status](../testing/STATUS.en.md) and [Architecture](../ARCHITECTURE.en.md#two-gateways-and-kubernetes-placement).
 
+The user approved the two-DP topology on 2026-12-03: standard Gateway3.15 is DP1; dedicated AI Gateway2.3.3 is DP2. Both Guides use separate Deployments/Services in the same cluster and custom ghcr images pinned by digest. See the [decision and impact](decisions/0010-two-dataplanes-kubernetes.en.md). Approval does not prove deployment or runtime acceptance.
+
 ## Placement and writers
 
 | Target | Namespace / Kubernetes resource | Image and writer |

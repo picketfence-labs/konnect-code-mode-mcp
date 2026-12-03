@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Kubernetes内の2 Gatewayと業務Agent",
+    "title": "承認構成：2DPを同じKubernetesへ",
     "quality_profile": "showcase",
     "viewBox": [
       1390,
@@ -38,12 +38,12 @@
         227.75,
         90
       ],
-      "tag": "サーバーもKubernetesへ配置"
+      "tag": "Kubernetes / demo"
     },
     {
       "id": "ai-gateway",
       "type": "security",
-      "label": "AI Gateway 2.3.3",
+      "label": "DP2 / AI Gateway 2.3.3",
       "sublabel": "A2A入口 / LLM保護・切替",
       "pos": [
         569.38,
@@ -53,7 +53,7 @@
         301.44,
         105
       ],
-      "tag": "専用Deployment / ClusterIP"
+      "tag": "DP2 / 専用Deployment"
     },
     {
       "id": "guides",
@@ -68,12 +68,12 @@
         301.44,
         110
       ],
-      "tag": "別Deployment / ghcr image"
+      "tag": "別Deployment / ghcr digest固定"
     },
     {
       "id": "standard",
       "type": "cloud",
-      "label": "Kong Gateway 3.15",
+      "label": "DP1 / Kong Gateway 3.15",
       "sublabel": "Context MeshのMCP入口",
       "pos": [
         1018.18,
@@ -83,7 +83,7 @@
         301.44,
         110
       ],
-      "tag": "Operator管理 / 標準DP"
+      "tag": "DP1 / Operator管理"
     },
     {
       "id": "mesh",
@@ -317,7 +317,7 @@
   "boundaries": [
     {
       "kind": "region",
-      "label": "Minikube / 専用E2Eの実行環境（目標構成）",
+      "label": "Minikube / 承認済み2DP構成（本配備は未完了）",
       "wraps": [
         "conversation",
         "ai-gateway",

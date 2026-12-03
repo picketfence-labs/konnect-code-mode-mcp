@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Kubernetes内のAI Gateway：3つの保護段",
+    "title": "DP2：1つのAI Gateway内の3保護段",
     "quality_profile": "showcase",
     "viewBox": [
       1250,
@@ -38,7 +38,7 @@
         230,
         84
       ],
-      "tag": "AI Gateway 2.3.3"
+      "tag": "DP2 / AI Gateway 2.3.3"
     },
     {
       "id": "lakera-guard",
@@ -53,7 +53,7 @@
         230,
         84
       ],
-      "tag": "AI Gateway 2.3.3"
+      "tag": "DP2 / AI Gateway 2.3.3"
     },
     {
       "id": "output-guard",
@@ -68,7 +68,7 @@
         230,
         84
       ],
-      "tag": "AI Gateway 2.3.3"
+      "tag": "DP2 / AI Gateway 2.3.3"
     },
     {
       "id": "kongai",

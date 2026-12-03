@@ -20,7 +20,7 @@
 
 ## 2つのGatewayとKubernetesの配置
 
-今回採用するのは、**同じMinikube内の標準Kong Gateway 3.15と専用AI Gateway 2.3.3**です。全体図でも2つを別のDPとして示します。
+2026-12-03に利用者が**同じMinikube内のDP1（Kong Gateway 3.15）とDP2（AI Gateway 2.3.3）**を承認しました。構成は確定、専用DP2とGuide本体の配備は未完了です。
 
 | 要素 | 目標の配置と責務 | 状態 |
 |---|---|---|
@@ -31,9 +31,20 @@
 | Context Mesh生成MCP / 業務API / 観測 | Kubernetes。生成MCPはKong Operator管理、業務/観測はrepoのmanifest管理 | 既存と後続追加を区別 |
 | Konnect / KongAI / Lakera | クラスタ外の管理SaaS・モデル供給・guard評価 | 外部接続の認証/送信/費用は既存の受入条件に従う |
 
-Context Meshの公式制約は「Kong Operatorを導入したKong Gateway control planeへの配置」です。独立AI Gateway 2.xのAI MCP Serverは別の資源で、Code Modeを持ちません。**AI Gateway 2.3.xをContext Mesh用DPへそのまま置き換える構成は採用しません**。HTTP/MCPを転送できるかと、Context Meshの管理・生成・配置に対応するかは別です。
+### 2DPを通る通信
 
-単一DPを優先する場合、Kong Gateway 3.x上のAIプラグインを使う別案はあります。ただし、採用済みAI Gateway 2.xのAI entity/Policy・モデル管理・Cost Managementの同等性を再検証する製品構成変更になります。今回の2.3系指定と機能要件を維持し、2DPを同じクラスタへ収容します。一つのUIを使うUXは維持します。
+| 経路 | 通信方式・担当 |
+|---|---|
+| ブラウザ → DP1のUI入口 → Chat UI | HTTP。利用者は一つの画面で操作する |
+| Chat UI → DP2 → Insurance Guide／Weather Guide | A2A over HTTP。DP2がAgentの入口を提供する |
+| 各Guide・Chat UI対話処理 → DP2 → KongAI | OpenAI互換HTTP。3段の入力/出力guardとモデル切替をDP2内に置く |
+| 各Guide → DP1 → Context Mesh生成MCP | MCP over HTTP。生成MCPはDP1とは別PodでCode Modeを実行する |
+| 生成MCP → Insurance API／DP1のWeather Proxy → Weather MCP → API | HTTP API／remote MCP。API SourceとMCP Sourceを混在させる |
+| UI・DP1・DP2・Guide・MCP・API → 観測基盤 | 保護した本文logとOTLP。Loki/TempoをGrafanaから相互参照する |
+
+3段guardは**同じDP2内の論理Route段**です。3台のAI Gatewayや3つのdata planeを追加する構成ではありません。図のユーザー→UIはDP1のHTTP公開入口を省略した論理表現です。Weather ProxyもDP1内のRouteで、別DPを意味しません。
+
+このデモは、文書化されたContext MeshのKong Gateway control plane＋Operatorの配備経路と、独立AI Gateway 2.xのモデル/Policy/費用管理を組み合わせます。生成MCPとAI GatewayのネイティブMCP entityは別資源です。AI Gatewayへの直接配備や前段MCP転送の一般的な可否は、この2DP採用とは分けます。単一DPへの変更は今回の実装依存にせず、[ADR0010](development/decisions/0010-two-dataplanes-kubernetes.md)に判断をまとめます。
 
 [Context Meshの制約とAI MCPとの差](https://developer.konghq.com/context-mesh/)・[AI GatewayのKubernetes配備](https://developer.konghq.com/operator/get-started/ai-gateway/deploy/)を原文で確認しました。後者はKonnect接続構成でKong Operator 2.3+/AI Gateway 2.0+を記載します。オンプレcontrol planeのTech Preview手順へ切り替える意味ではありません。現行のAI entity writerはkongctlを維持し、Operatorと同じ資源へ二重applyしません。
 
@@ -43,11 +54,11 @@ Context Meshの公式制約は「Kong Operatorを導入したKong Gateway contro
 
 [![現在の実配置と登録](assets/diagrams/current-deployment.png)](https://picketfence-labs.github.io/diagrams/9117547914a2/)
 
-Guide登録と実行体、Conversion ListenerとContext Mesh生成MCPを分けて示します。以下の俯瞰図は今後の専用E2Eの採用案です。
+Guide登録と実行体、Conversion ListenerとContext Mesh生成MCPを分けて示します。以下の俯瞰図は承認済みの専用E2E構成です。本配備の完了を示す図ではありません。
 
 ## 主役と実行環境
 
-[![採用設計の俯瞰。A2Aと全観測は実装途中。](assets/diagrams/e2e-whole-system.png)](https://picketfence-labs.github.io/diagrams/fe9c078f945b/)
+[![承認済み2DP構成。A2Aと全観測は実装途中。](assets/diagrams/e2e-whole-system.png)](https://picketfence-labs.github.io/diagrams/fe9c078f945b/)
 
 画像をクリックするとArchifyのインタラクティブ図を開きます。
 

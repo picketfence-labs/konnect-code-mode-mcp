@@ -4,11 +4,11 @@
 
 > デモ利用者は[構成](../ARCHITECTURE.md)・[STATUS](../testing/STATUS.md)・[台本](../DEMO.md)から参照してください。本書は開発判断と時点付き要件の記録です。以下の9月のGA予定・版は履歴として扱います。
 
-構成説明は[アーキテクチャ v1.1](../ARCHITECTURE.md)を参照。全体をつかむ俯瞰図から詳細3図へ進み、採用設計と稼働/限定実証/予定を区別します。
+構成説明は[承認済み2DPアーキテクチャ](../ARCHITECTURE.md)を参照。全体をつかむ俯瞰図から詳細3図へ進み、採用設計と稼働/限定実証/予定を区別します。
 
 2026-12-03対応関係の修正: Chat UIの対話・委譲処理と、A2A委譲先Insurance Guide／Weather Guideを区別する。旧A/B表記は実名と役割表へ置換。本人の訂正は『想定内』であり、必要なUI改変・Agent追加は許容する。全体構成、滑らかなUX、経路に合う通信方式、観測可能性、実演の成立を受入基準とする。今回の作業は文書/図の修正。
 
-2026-12-03配置確定: 専用AI Gateway2.3.3とInsurance/Weather Guideは同一Minikubeへ配置し、自作Agent imageはghcrを利用する。標準Gateway3.15も必要であり全体図へ明示する。[Kubernetes配備契約](kubernetes-target.md)にwriter/image/段階/未配備を定義。
+2026-12-03に2DP構成を本人が承認。DP1=標準Gateway3.15、DP2=専用AI Gateway2.3.3。Insurance/Weather Guideも同一Minikubeの別Deployment/Serviceへ置き、自作imageはghcr digest固定。[ADR0010](decisions/0010-two-dataplanes-kubernetes.md)に変更影響と段階を記録した。[Kubernetes配備契約](kubernetes-target.md)にwriter/image/段階/未配備を定義。
 
 ## 2026-12-01: Agent MCP End-to-Endの着手
 

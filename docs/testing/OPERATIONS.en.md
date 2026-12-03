@@ -4,6 +4,8 @@
 
 Work from the repository root. These procedures cover the existing demo. There is no complete one-command E2E startup yet. Confirm the target and owner before applying changes to a cluster or shared resources.
 
+The approved E2E architecture places DP1/DP2 in one Minikube cluster. Operator owns DP1; repo manifests own DP2 runtime; kongctl owns AI entities/Models. Check the [two-DP placement/writer contract](../development/kubernetes-target.en.md) before applying. Legacy reproduction procedures do not deploy dedicated DP2.
+
 ## Prerequisites and setup order
 
 Prepare Docker, Minikube, kubectl, Helm, Konnect access, and required Gateway licensing/authentication. Running the UI locally also requires Node.js 22 and npm. The environment owner supplies the model endpoint, logical Model, and authentication method. Do not store credentials in the repository.

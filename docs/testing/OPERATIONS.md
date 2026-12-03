@@ -4,6 +4,8 @@
 
 repoルートを作業場所にします。以下の例は既存デモを対象にします。E2E本構成の一括起動commandはまだありません。別のclusterや既存共有資源へ適用する前に、対象と管理担当を確認してください。
 
+承認済みのE2EはDP1/DP2を同じMinikubeへ置きます。DP1はOperator、DP2のruntimeはrepo manifest、AI entity/Modelはkongctlが管理します。適用前に[2DPの配置・writer契約](../development/kubernetes-target.md)を確認し、既存手順の再現を専用DP2の配置と混同しないでください。
+
 ## 必要な環境と読む順
 
 Docker、Minikube、kubectl、Helm、Konnect利用権限、Gateway実行に必要なlicense/認証を用意します。MacでUIを開発起動する場合はNode.js 22とnpmも使います。モデルのendpoint・論理Model・認証方式は環境管理者が供給します。秘密値はrepoへ保存しません。

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Kubernetes内のA2A入口とContext Mesh経路",
+    "title": "承認構成：DP2で委譲しDP1からMCPへ",
     "quality_profile": "showcase",
     "viewBox": [
       1250,
@@ -58,7 +58,7 @@
     {
       "id": "mesh-dp",
       "type": "cloud",
-      "label": "標準Gateway 3.15",
+      "label": "DP1 / 標準Gateway 3.15",
       "sublabel": "Context MeshのMCP入口",
       "pos": [
         900,
@@ -68,7 +68,7 @@
         230,
         84
       ],
-      "tag": "既存DPを利用"
+      "tag": "DP1 / 既存DPを利用"
     },
     {
       "id": "mixed-mcp",
@@ -113,7 +113,7 @@
         230,
         84
       ],
-      "tag": "P1追加・実測済み"
+      "tag": "DP1上の論理Route"
     },
     {
       "id": "weather-mcp",
@@ -148,7 +148,7 @@
     {
       "id": "a2a-proxy",
       "type": "security",
-      "label": "AI Gateway 2.3.3",
+      "label": "DP2 / AI Gateway 2.3.3",
       "sublabel": "A2AのAgent入口",
       "pos": [
         600,
@@ -158,7 +158,7 @@
         200,
         84
       ],
-      "tag": "Kubernetes / 専用DP"
+      "tag": "DP2 / Kubernetes"
     }
   ],
   "connections": [

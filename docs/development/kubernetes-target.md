@@ -4,6 +4,8 @@
 
 2026-12-03の本人指定で、専用AI Gatewayと業務Agentの配置先をMinikubeへ固定しました。本書はP2/P4の配備契約です。imageやPodが既に存在するという記録ではありません。現在地は[STATUS](../testing/STATUS.md)、全体像は[ARCHITECTURE](../ARCHITECTURE.md#2つのgatewayとkubernetesの配置)を参照します。
 
+2026-12-03に利用者が2DP構成を承認しました。DP1は標準Gateway3.15、DP2は専用AI Gateway2.3.3です。両Guideも同じクラスタの別Deployment/Serviceとし、自作imageはghcr digest固定です。[決定と影響](decisions/0010-two-dataplanes-kubernetes.md)を参照してください。構成承認は配備・実通信の合格を意味しません。
+
 ## 配置とwriter
 
 | 対象 | namespace / Kubernetes資源 | imageとwriter |

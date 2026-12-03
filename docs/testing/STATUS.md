@@ -6,6 +6,8 @@
 
 目標配置（12/3本人指定）: 専用AI Gateway 2.3.3とInsurance/Weather Guideは同じMinikube内。自作Guideはghcr imageをdigest固定する。これは配備方針の確定であり、image build/push・専用DP/Guide本体の配置済みを表さない。
 
+2DP構成は2026-12-03に承認済みです。DP1=標準Gateway3.15、DP2=専用AI Gateway2.3.3。両DPとGuideは同じKubernetesへ配置します。[採用決定](../development/decisions/0010-two-dataplanes-kubernetes.md)と以下の実装状況を分けて確認してください。
+
 ## 試せるものと開発中のもの
 
 | 機能 | 状態 | 確認範囲 |
