@@ -2,7 +2,7 @@
 
 > English: [DEMO.en.md](DEMO.en.md)
 
-既存の直接MCPデモを説明する台本です。対象者はContext Mesh/Code Modeの価値を知りたい人です。構築は[運用](OPERATIONS.md)、成否の判定は[検証](TESTING.md)、拡張の状態は[STATUS](STATUS.md)を参照します。
+既存の直接MCPデモを説明する台本です。対象者はContext Mesh/Code Modeの価値を知りたい人です。構築は[運用](testing/OPERATIONS.md)、成否の判定は[検証](testing/README.md)、拡張の状態は[STATUS](testing/STATUS.md)を参照します。
 
 ## 実演前に確認する
 
@@ -16,7 +16,7 @@
 
 質問: **過去10年の3月の平均気温Top5を教えてください。**
 
-画面で `list_tools` / `get_schema` / `execute` を確認し、最後に都市名と平均だけが返ることを見ます。100都市×10年の3月レコードをAPIから取り、sandbox内で平均・ソート・Top5を計算します。年の基準はfixtureの2016〜2025年です。期待表は[Weather検証](../TEST_WORLD_WEATHER.md)に保存しています。
+画面で `list_tools` / `get_schema` / `execute` を確認し、最後に都市名と平均だけが返ることを見ます。100都市×10年の3月レコードをAPIから取り、sandbox内で平均・ソート・Top5を計算します。年の基準はfixtureの2016〜2025年です。期待表は[Weather検証](testing/scenarios/TEST_WORLD_WEATHER.md)に保存しています。
 
 ## 3: InsuranceでAPIを結合する
 
@@ -26,15 +26,15 @@
 - **ステータスが「支払済」の保険金請求だけを対象に、支払額を商品別に合計し、上位5商品を示してください。請求対象の契約から商品を特定してください。**
 - **既存契約の保険料ではなく、新規の自動車保険PRD-002を1990-01-01生・補償額300万円で試算し、月額と年額を教えてください。**
 
-申込・契約・商品、または請求・契約・商品を結ぶTool選択とページングを見ます。試算は保存済み契約の参照ではなく、データを変更しない試算Toolを選びます。期待値は[Insurance検証](../TEST_INSURANCE.md)を使います。
+申込・契約・商品、または請求・契約・商品を結ぶTool選択とページングを見ます。試算は保存済み契約の参照ではなく、データを変更しない試算Toolを選びます。期待値は[Insurance検証](testing/scenarios/TEST_INSURANCE.md)を使います。
 
 既存UIの「参照と試算だけ」という制限はpromptによるものです。APIには書込Toolも公開されるため、強制的な権限制御を実装済みと説明しません。個別の顧客行は表示せず、集計値を使います。
 
 ## 4: 中で何が起きたか確認する
 
-UIのTool実行、[既存Grafanaログ](../deploy/observability/README.md)、API呼出しを同じ時間帯で照合します。画面のToolごとの入出力トークンは文字数に基づく概算です。実LLM usage、料金、全hop traceとは分けて説明します。
+UIのTool実行、[既存Grafanaログ](testing/setup/observability/README.md)、API呼出しを同じ時間帯で照合します。画面のToolごとの入出力トークンは文字数に基づく概算です。実LLM usage、料金、全hop traceとは分けて説明します。
 
 ## 5: 拡張で追加する実演
 
-新E2Eの受入後は、UIからA2A委譲→API/MCP両Source→本文/trace/cost確認→PIIと拒否→kongctlでGeminiからOpusへ切替→Geminiへ復帰、の順を追加します。現在の[残る受入](STATUS.md#残る受入)を満たす前に、この一連が完成した実演として扱いません。
+新E2Eの受入後は、UIからA2A委譲→API/MCP両Source→本文/trace/cost確認→PIIと拒否→kongctlでGeminiからOpusへ切替→Geminiへ復帰、の順を追加します。現在の[残る受入](testing/STATUS.md#残る受入)を満たす前に、この一連が完成した実演として扱いません。
 

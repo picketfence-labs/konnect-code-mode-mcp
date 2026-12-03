@@ -1,0 +1,71 @@
+{
+  "schema": "agent-mcp-live-validation/v1",
+  "observed_at": "2026-12-03T05:34:23.964Z",
+  "scope": "real labelled SDK canary, generated MCP to Product API replica to OTLP sink",
+  "deployment_resources": 8,
+  "ready_pods": 3,
+  "provider_calls": 0,
+  "generated_code_hash_equal": true,
+  "runs": [
+    {
+      "pass": true,
+      "native_spans": 26,
+      "http_client_spans": 1,
+      "api_server_spans": 1,
+      "all_parent_edges_connected": true,
+      "api_parent_is_mcp_http_client": true
+    },
+    {
+      "pass": true,
+      "native_spans": 19,
+      "http_client_spans": 1,
+      "api_server_spans": 1,
+      "all_parent_edges_connected": true,
+      "api_parent_is_mcp_http_client": true
+    }
+  ],
+  "cleanup_all_eight_absent": true,
+  "limits": [
+    "No Agent/A2A/LLM/Tempo in this canary",
+    "Existing workloads and credentials retained",
+    "Concrete management identifiers and raw environment receipts remain private"
+  ],
+  "real_context_mesh_mixed_source": {
+    "pass": true,
+    "runtime_version": "3.4.11",
+    "product_health": {
+      "status": "ok",
+      "service": "product"
+    },
+    "weather": {
+      "city_id": 1,
+      "month": 3,
+      "count": 10,
+      "mean": 11.09
+    },
+    "provider_calls": 0,
+    "limits": [
+      "Read-only health and one-city aggregate",
+      "Two Code Mode layers on the Weather path",
+      "No Agent/A2A/LLM/Tempo"
+    ]
+  },
+  "mcp_definition_ownership": {
+    "targets": [
+      "workshop-insurance-mcp",
+      "workshop-world-weather-mcp"
+    ],
+    "namespace": "agent-mcp-e2e-demo",
+    "post_diff_changes": 0,
+    "transport_gateway_unchanged": true
+  },
+  "mixed_source_recheck": {
+    "pass": true,
+    "runtime_version": "3.4.11",
+    "fixture_count": 10,
+    "fixture_mean": 11.09,
+    "probe": "tests/e2e/p1/mixed_source_probe.mjs",
+    "provider_calls": 0,
+    "lakera_calls": 0
+  }
+}

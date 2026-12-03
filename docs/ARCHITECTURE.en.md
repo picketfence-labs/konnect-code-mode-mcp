@@ -2,11 +2,21 @@
 
 > 日本語: [ARCHITECTURE.md](ARCHITECTURE.md)
 
-This page explains how the existing demo relates to the Agent MCP End-to-End extension, including components, runtime locations, and request flow. Read [Status](STATUS.en.md) for availability and versions and [Operations](OPERATIONS.en.md) for setup and shutdown.
+This page explains how the existing demo relates to the Agent MCP End-to-End extension, including components, runtime locations, and request flow. Read [Status](testing/STATUS.en.md) for availability and versions and [Operations](testing/OPERATIONS.en.md) for setup and shutdown.
+
+## Distinguish registrations from diagram roles
+
+Current AI Gateway names are Insurance Guide (demo) and Weather Guide (demo); both MCPs are Conversion Listeners. The registrations are hosted on shared `local-ai-gateway`. A separate worktree manages the Gateway and Guide registrations; this repo now owns the two MCP declarations and their management namespace. A/B in the adopted diagram are the UI and delegation roles, not a one-to-one mapping to these two Guides. Standard Gateway/Context Mesh-generated MCP is a separate feature and endpoint. See the [README environment table](../README.en.md#current-environments-and-access) for current registrations, access, and authentication.
+
+## Current deployment
+
+[![Current deployment and registrations](assets/diagrams/current-deployment.png)](https://picketfence-labs.github.io/diagrams/9117547914a2/)
+
+Separate Guide registration from its runtime and Conversion Listeners from Context Mesh-generated MCP. The overview below is the adopted future dedicated E2E design.
 
 ## Actors and runtime boundaries
 
-[![Adopted design overview. A2A and full observability remain in progress.](../assets/diagrams/e2e-whole-system.png)](https://picketfence-labs.github.io/diagrams/fe9c078f945b/)
+[![Adopted design overview. A2A and full observability remain in progress.](assets/diagrams/e2e-whole-system.png)](https://picketfence-labs.github.io/diagrams/fe9c078f945b/)
 
 Select the image to open its interactive Archify diagram.
 
@@ -21,7 +31,7 @@ The diagram represents the shared LLM path with an arrow from Agent B and repres
 | Chat UI | Minikube `demo`, or a local Next.js server. The browser displays UI; the server calls LLM/MCP | Existing |
 | Agent B / A2A | Execute tasks in a process separate from the conversation | Not implemented |
 | Standard Kong Gateway | Minikube `default`; MCP entry and regular MCP Proxy | Existing, plus a bounded Proxy check |
-| Generated MCP servers | Konnect generates FastMCP code; a runner starts it with Code Mode | Existing Weather/Insurance; mixed server awaits registration |
+| Generated MCP servers | Konnect generates FastMCP code; a runner starts it with Code Mode | Existing Weather/Insurance; mixed server registered and read-only round trip verified |
 | Weather API | Minikube `demo`; synthetic cities and temperatures | Existing |
 | Insurance APIs | Minikube `insurance`; six business APIs | Existing |
 | AI Gateway | Shared LLM entry, three guard stages, model switching | Real plugins tested with stubs; permanent deployment pending |
@@ -31,7 +41,7 @@ The diagram represents the shared LLM path with an arrow from Agent B and repres
 
 ## Tools and business data
 
-[![The path joining API and remote MCP sources.](../assets/diagrams/e2e-tool-path.png)](https://picketfence-labs.github.io/diagrams/7bc859f8b7c9/)
+[![The path joining API and remote MCP sources.](assets/diagrams/e2e-tool-path.png)](https://picketfence-labs.github.io/diagrams/7bc859f8b7c9/)
 
 Select the image to open its interactive Archify diagram.
 
@@ -43,7 +53,7 @@ Standard Gateway 3.x and AI Gateway 2.x have different roles. Weather uses the r
 
 ## LLM protection and model switching
 
-[![Apply Sanitizer before Lakera in both directions.](../assets/diagrams/e2e-llm-guards.png)](https://picketfence-labs.github.io/diagrams/d4cf730f155e/)
+[![Apply Sanitizer before Lakera in both directions.](assets/diagrams/e2e-llm-guards.png)](https://picketfence-labs.github.io/diagrams/d4cf730f155e/)
 
 Select the image to open its interactive Archify diagram.
 
@@ -55,7 +65,7 @@ Use Models labeled `labels.source=kongai`. The planned sequence is Gemini, then 
 
 ## Management, logs, cost, and traces
 
-[![Treat management and telemetry separately from business traffic.](../assets/diagrams/e2e-control-observability.png)](https://picketfence-labs.github.io/diagrams/8adf686f2f45/)
+[![Treat management and telemetry separately from business traffic.](assets/diagrams/e2e-control-observability.png)](https://picketfence-labs.github.io/diagrams/8adf686f2f45/)
 
 Select the image to open its interactive Archify diagram.
 
@@ -73,7 +83,7 @@ The trace target is UI, Agent A, A2A, Agent B, MCP, API, plus LLM calls. The bou
 
 ## Sources of truth and ownership
 
-Application sources live in `chat-ui/` and the future Agent service. Runtime declarations live in `deploy/`. New AI entities are planned for kongctl declarations. The administrator defines Sources/Servers in Konnect UI; generated code goes to the Operator-managed runtime. Use one writer per resource. Keep concrete IDs, secrets, and environment receipts out of public documentation.
+Application sources live in `chat-ui/` and the future Agent service. Runtime declarations live in `deploy/`. New AI entities are planned for kongctl declarations. The normal Source/Server procedure uses the administrator’s Konnect UI. The 12/3 P1 run created its dedicated Source/interface/mappings through the bounded bootstrap script and `config/context-mesh/p1-mixed.json`; the validation record distinguishes this API run from the normal UI procedure. Generated code goes to the Operator-managed runtime. Use one writer per resource. Keep concrete IDs, secrets, and environment receipts out of public documentation.
 
-Continue with [Status](STATUS.en.md), [Demo](DEMO.en.md), [Operations](OPERATIONS.en.md), and [Testing](TESTING.en.md). The [Design Brief](design-brief.en.md), [ADRs](decisions/), and [E2E engineering entry](e2e/README.en.md) explain decisions and bounded probes.
+Continue with [Status](testing/STATUS.en.md), [Demo](DEMO.en.md), [Operations](testing/OPERATIONS.en.md), and [Testing](testing/README.en.md). The [Design Brief](development/design-brief.en.md), [ADRs](development/decisions/), and [E2E engineering entry](testing/p1/README.en.md) explain decisions and bounded probes.
 

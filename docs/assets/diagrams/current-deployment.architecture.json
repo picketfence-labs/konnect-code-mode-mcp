@@ -1,0 +1,273 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "現在の実配置とKonnect登録",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1030,
+      580
+    ]
+  },
+  "components": [
+    {
+      "id": "ai-registry",
+      "type": "cloud",
+      "label": "Konnect AI Gateway登録",
+      "sublabel": "Guide×2 / Conversion MCP×2",
+      "pos": [
+        20,
+        30
+      ],
+      "size": [
+        280,
+        90
+      ],
+      "tag": "MCP管理はこのrepoへ移管"
+    },
+    {
+      "id": "mesh-control",
+      "type": "cloud",
+      "label": "Konnect Context Mesh",
+      "sublabel": "API Source×7 / MCP Source×1",
+      "pos": [
+        680,
+        20
+      ],
+      "size": [
+        300,
+        90
+      ],
+      "tag": "Interface×3 / 新混在を含む"
+    },
+    {
+      "id": "shared-ai",
+      "type": "cloud",
+      "label": "共有AI Gateway 2.3.2",
+      "sublabel": "Docker / localhost:17443",
+      "pos": [
+        20,
+        260
+      ],
+      "size": [
+        280,
+        100
+      ],
+      "tag": "MCP: conversion-listener"
+    },
+    {
+      "id": "guide-upstream",
+      "type": "external",
+      "label": "Guide本体（未起動）",
+      "sublabel": "Insurance / Weather",
+      "pos": [
+        20,
+        460
+      ],
+      "size": [
+        280,
+        80
+      ],
+      "tag": "現登録の本体は未起動"
+    },
+    {
+      "id": "standard-gateway",
+      "type": "cloud",
+      "label": "標準Gateway 3.15",
+      "sublabel": "MCP / API Routes",
+      "pos": [
+        370,
+        270
+      ],
+      "size": [
+        200,
+        100
+      ],
+      "tag": "Minikube"
+    },
+    {
+      "id": "generated",
+      "type": "backend",
+      "label": "Context Mesh生成MCP",
+      "sublabel": "Weather / Insurance / Mixed",
+      "pos": [
+        680,
+        250
+      ],
+      "size": [
+        300,
+        130
+      ],
+      "tag": "FastMCP / 4 meta-tool"
+    },
+    {
+      "id": "apis",
+      "type": "backend",
+      "label": "合成API群",
+      "sublabel": "Weather + Insurance 6 API",
+      "pos": [
+        680,
+        460
+      ],
+      "size": [
+        300,
+        80
+      ],
+      "tag": "業務データとhealthを提供"
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Chat UI",
+      "sublabel": "既存の直接MCP経路",
+      "pos": [
+        370,
+        460
+      ],
+      "size": [
+        200,
+        80
+      ],
+      "tag": "LLMは既存KonnectIT設定"
+    },
+    {
+      "id": "operators",
+      "type": "cloud",
+      "label": "Kong / OTel Operator",
+      "sublabel": "Kongが配置 / OTelでSDK検証",
+      "pos": [
+        680,
+        150
+      ],
+      "size": [
+        300,
+        60
+      ],
+      "tag": "生成codeを手編集しない"
+    },
+    {
+      "id": "logs",
+      "type": "database",
+      "label": "Loki / Grafana",
+      "sublabel": "Podログを収集・確認",
+      "pos": [
+        370,
+        150
+      ],
+      "size": [
+        200,
+        60
+      ],
+      "tag": "Tempo/全hop本文は未実装"
+    }
+  ],
+  "connections": [
+    {
+      "id": "ai-registry-shared-ai",
+      "from": "ai-registry",
+      "to": "shared-ai",
+      "label": "設定",
+      "variant": "dashed",
+      "labelAt": [
+        160,
+        190
+      ]
+    },
+    {
+      "id": "shared-ai-guide-upstream",
+      "from": "shared-ai",
+      "to": "guide-upstream",
+      "label": "A2A転送先",
+      "variant": "dashed",
+      "labelAt": [
+        160,
+        410
+      ]
+    },
+    {
+      "id": "shared-ai-standard-gateway",
+      "from": "shared-ai",
+      "to": "standard-gateway",
+      "label": "HTTP",
+      "variant": "default"
+    },
+    {
+      "id": "ui-standard-gateway",
+      "from": "ui",
+      "to": "standard-gateway",
+      "label": "MCP",
+      "variant": "emphasis"
+    },
+    {
+      "id": "standard-gateway-generated",
+      "from": "standard-gateway",
+      "to": "generated",
+      "label": "MCP",
+      "variant": "emphasis"
+    },
+    {
+      "id": "generated-apis",
+      "from": "generated",
+      "to": "apis",
+      "label": "HTTP",
+      "variant": "emphasis",
+      "labelAt": [
+        830,
+        420
+      ]
+    },
+    {
+      "id": "standard-gateway-apis",
+      "from": "standard-gateway",
+      "to": "apis",
+      "label": "API Route",
+      "variant": "default"
+    },
+    {
+      "id": "mesh-control-operators",
+      "from": "mesh-control",
+      "to": "operators",
+      "label": "定義同期",
+      "variant": "dashed",
+      "labelAt": [
+        830,
+        132
+      ]
+    },
+    {
+      "id": "operators-generated",
+      "from": "operators",
+      "to": "generated",
+      "label": "配置",
+      "variant": "dashed",
+      "labelAt": [
+        830,
+        232
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Minikubeの実行環境",
+      "wraps": [
+        "standard-gateway",
+        "generated",
+        "apis",
+        "ui",
+        "operators",
+        "logs"
+      ],
+      "pad": 25
+    },
+    {
+      "kind": "region",
+      "label": "共有Docker実行環境",
+      "wraps": [
+        "shared-ai"
+      ],
+      "pad": 15
+    }
+  ],
+  "cards": []
+}

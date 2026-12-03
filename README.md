@@ -11,35 +11,72 @@ Kong Konnect Context MeshとCode Modeを使い、AI AgentがAPIの大量デー�
 | 目的 | 読む文書 |
 |---|---|
 | 全体像と実行場所を把握する | [構成説明](docs/ARCHITECTURE.md) |
-| 今できること・未実装・対象版を確認する | [実装状況](docs/STATUS.md) |
+| 今できること・未実装・対象版を確認する | [実装状況](docs/testing/STATUS.md) |
 | デモの説明順と質問例を見る | [実演台本](docs/DEMO.md) |
-| 構築・設定・停止・再開する | [運用ガイド](docs/OPERATIONS.md) |
-| 動作と証拠を確かめる | [検証ガイド](docs/TESTING.md)・[検証手順](INSTRUCTIONS.md) |
+| 構築・設定・停止・再開する | [運用ガイド](docs/testing/OPERATIONS.md) |
+| 動作と証拠を確かめる | [検証ガイド](docs/testing/README.md)・[検証手順](docs/testing/INSTRUCTIONS.md) |
 
-## 全体像
+## 現在の全体像
 
-[![Agent MCP End-to-Endの採用設計。完成済み環境の図ではありません。](assets/diagrams/e2e-whole-system.png)](https://picketfence-labs.github.io/diagrams/fe9c078f945b/)
+[![現在の実配置とKonnect登録。Guide本体は未起動、混在Context Mesh MCPは実展開済み。](docs/assets/diagrams/current-deployment.png)](https://picketfence-labs.github.io/diagrams/9117547914a2/)
 
 画像をクリックするとArchifyのインタラクティブ図を開きます。
 
-利用者の質問を対話Agentが受け、別の業務AgentへA2Aで委譲する構成です。業務AgentはContext Mesh経由でAPI/MCPを使い、AI Gateway経由でLLMを使います。Konnectは管理面、Mac上のMinikubeを中心とするローカル環境は実行面です。既存Chat UIは現在、別Agentを介さず2つのMCP Serverへ直接接続します。
+将来の専用E2Eは、利用者の質問を対話Agentが受け、別の業務GuideへA2Aで委譲する構成です。現在の図は実登録と稼働を示し、[採用案](docs/ARCHITECTURE.md)と区別します。業務AgentはContext Mesh経由でAPI/MCPを使い、AI Gateway経由でLLMを使います。Konnectは管理面、Mac上のMinikubeを中心とするローカル環境は実行面です。既存Chat UIは現在、別Agentを介さず2つのMCP Serverへ直接接続します。
+
+## 実登録名と役割
+
+Konnectの `local-ai-gateway` には、A2A型の **Insurance Guide (demo)** と **Weather Guide (demo)** が登録されています。二つとも業務別Guideの登録で、UIの対話/orchestrator役とは別です。資料の「対話Agent A／業務Agent B」は役割の採用案で、Konnectの登録名としては扱いません。
+
+同じGatewayの **Insurance MCP** と **World Weather MCP** はともに `conversion-listener` です。HTTP APIをMCP Toolへ変換する経路で、MinikubeのContext Mesh生成MCP（4 meta-tool）とは別です。Guideの転送先アプリは今回の確認時点では未起動です。MCP/API定義はこのrepoへ管理移管し、収容先の共有Gatewayと登録typeは維持しています。詳細は[構成](docs/ARCHITECTURE.md)と[実地確認](docs/testing/evidence/live-2026-12-03/README.md)を参照してください。
+
+## 現在の環境とアクセス先
+
+以下は2026-12-03に照合したこのローカルデモの入口です。別環境ではhost、namespace、Service名を自分の環境に置き換えます。
+
+| 環境・機能 | 入口/endpoint | 認証・状態 |
+|---|---|---|
+| Konnect Console | [cloud.konghq.com](https://cloud.konghq.com/)、US / `hashi-sandbox` | 組織のSSO/ユーザーログイン。Context Mesh CPは `context-mesh-demo`、共有AI Gatewayは `local-ai-gateway` |
+| Konnect管理API | `https://us.api.konghq.com` | 管理用PAT。実行用Consumer keyとは別 |
+| Chat UI | [localhost/chat-ui](http://localhost/chat-ui) | ローカル用。UIサーバーがモデル/MCP認証を保持 |
+| Mac開発UI | `http://localhost:3000/chat-ui` | `npm run dev` 時のみ |
+| Grafana | [localhost/grafana](http://localhost/grafana)、health `/grafana/api/health` | 既存ローカル構成は匿名Admin。外部共有用の設定ではない |
+| Context Mesh Weather MCP | `http://localhost/mcp/world-monthly-temperature` | 既存ローカルMCP入口、4 meta-tool |
+| Context Mesh Insurance MCP | `http://localhost/mcp/kong-insurance` | 既存ローカルMCP入口、4 meta-tool |
+| Context Mesh混在MCP | `http://localhost/mcp/agent-mcp-e2e-p1-mixed` | Product API＋remote Weather MCP、実登録・読取往復確認済み |
+| 標準GatewayのP1 MCP Proxy | `http://localhost/mcp/e2e-weather-proxy-canary` | 専用canary Route |
+| AI Gateway | `https://localhost:17443` | 既存共有DP2.3.2。開発証明書の信頼は環境ownerが管理 |
+| Insurance Guide登録 | `https://localhost:17443/workshop/agents/insurance` | A2A proxy。転送先Guide未起動 |
+| Weather Guide登録 | `https://localhost:17443/workshop/agents/world-weather` | A2A proxy。転送先Guide未起動 |
+| Insurance Conversion MCP | `https://localhost:17443/workshop/mcp/insurance` | key-auth/ACL、2 Tool |
+| Weather Conversion MCP | `https://localhost:17443/workshop/mcp/world-weather` | key-auth/ACL、2 Tool |
+| Weather API | `http://localhost/mock-api`、health `/mock-api/health` | ローカルの合成API |
+| Insurance Product読取 | `http://localhost/products` | Host header `host.docker.internal` を付けたローカルGateway経由のProduct読取 |
+| Insurance各API（Pod内） | `http://SERVICE.insurance.svc.cluster.local:8000` | SERVICEは `customer/product/application/policy/claim/simulation`。ブラウザから直接到達しない |
+
+### 認証情報の扱い
+
+- Guide/Conversion MCPはIdentity Provider `codex-pro-key-auth`、header **`X-Local-Gateway-Key`** を使います。Agent/MCPのcaller ACLは `codex-pro-clients`、MCP Tool側にもACLがあります。
+- 実行用keyは環境ownerが権限を割り当てた既存Consumerから供給します。UI/Agentのサーバー側runtimeへ渡し、値をREADME・Git・ブラウザbundleへ置きません。
+- Konnect管理用PATは既存のsecret保管先から管理CLIの環境へ供給します。Runtime用headerに管理PATを流用しません。
+- 現在のURLや登録状態は起動/認可/最終E2E成功の保証ではありません。[検証の案内](docs/testing/README.md)で確認範囲を選びます。
 
 ## 2つの既存ユースケース
 
 | シナリオ | 入力例と示す価値 | 詳細 |
 |---|---|---|
-| World Weather | 100都市・12,000件のfixtureから3月の平均気温Top5を集計。APIへの反復呼出しと集計をCode Mode内で行う | [Weather検証](TEST_WORLD_WEATHER.md) |
-| Insurance | 6 API・32 Toolから商品・申込・契約・請求を結び付け、成立率や支払額を集計。保険料試算も扱う | [Insurance検証](TEST_INSURANCE.md) |
+| World Weather | 100都市・12,000件のfixtureから3月の平均気温Top5を集計。APIへの反復呼出しと集計をCode Mode内で行う | [Weather検証](docs/testing/scenarios/TEST_WORLD_WEATHER.md) |
+| Insurance | 6 API・32 Toolから商品・申込・契約・請求を結び付け、成立率や支払額を集計。保険料試算も扱う | [Insurance検証](docs/testing/scenarios/TEST_INSURANCE.md) |
 
 fixtureは合成データです。Weatherの3月集計が対象にするのは1,000件で、12,000件すべてを毎回LLMへ渡す対照実験を行ったという意味ではありません。Insuranceは個別行を返せるAPIも含み、全経路で生データが出ない保証は付けていません。
 
 ## 既存デモを試す最短経路
 
 1. DockerとMinikube、kubectl、Helm、利用可能なKonnect環境を用意します。ローカルUIを使う場合はNode.js 22とnpmも必要です。
-2. [運用ガイド](docs/OPERATIONS.md)の順でGateway、Weather API、必要ならInsurance、MCP定義、UIを準備します。
-3. 既存環境がある場合は再構築せず、[検証手順](INSTRUCTIONS.md)のhealth/MCP確認から始めます。
+2. [運用ガイド](docs/testing/OPERATIONS.md)の順でGateway、Weather API、必要ならInsurance、MCP定義、UIを準備します。
+3. 既存環境がある場合は再構築せず、[検証手順](docs/testing/INSTRUCTIONS.md)のhealth/MCP確認から始めます。
 4. `http://localhost/chat-ui`、またはローカル開発UIの `http://localhost:3000/chat-ui` を開きます。
-5. [実演台本](docs/DEMO.md)の質問を送り、[期待値とログ](docs/TESTING.md)を確認します。
+5. [実演台本](docs/DEMO.md)の質問を送り、[期待値とログ](docs/testing/README.md)を確認します。
 
 モデル利用権限と認証は環境の管理者から取得します。新E2E構成の供給元はKongAIです。外部LLMへの送信は料金を伴う場合があります。起動command・変数・責任範囲は運用ガイドにまとめています。
 
@@ -51,9 +88,9 @@ fixtureは合成データです。Weatherの3月集計が対象にするのは1,
 | `mock-api/` | Weather API、OpenAPI、決定論的なfixture |
 | `deploy/` | Operator、API、UI、既存ログ基盤の手順・manifest |
 | `docs/` | 構成・状態・台本・運用・検証、設計要件、ADR |
-| `docs/e2e/` | E2E拡張の成立性確認と登録template |
+| `docs/testing/p1/` | E2E拡張の成立性確認と登録template |
 | `scripts/`・`tests/` | 基準値取得と限定検証 |
-| `assets/diagrams/` | 図のJSON IR、HTML、PNG |
+| `docs/assets/diagrams/` | 図のJSON IR、HTML、PNG |
 
-開発時の判断は[Design Brief](docs/design-brief.md)と[ADR](docs/decisions/)を参照します。[Code Mode調査](CODE_MODE.md)と[ローカル単体検証](CODE_MODE_LOCAL_TEST.md)は過去の技術資料です。現在の提供状況・具体版は[実装状況](docs/STATUS.md)を正本にします。
+開発時の判断は[Design Brief](docs/development/design-brief.md)と[ADR](docs/development/decisions/)を参照します。[Code Mode調査](docs/development/history/CODE_MODE.md)と[ローカル単体検証](docs/testing/code-mode/CODE_MODE_LOCAL_TEST.md)は過去の技術資料です。現在の提供状況・具体版は[実装状況](docs/testing/STATUS.md)を正本にします。
 

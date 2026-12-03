@@ -89,7 +89,7 @@ def main():
         "schema": "agent-mcp-e2e-baseline/v1", "observed_at": datetime.now(timezone.utc).isoformat(),
         "branch": command("git", "branch", "--show-current").strip(),
         "head": command("git", "rev-parse", "HEAD").strip(),
-        "preserved_files": {name: digest(ROOT / name) for name in ["AGENTS.md", "docs/troubleshooting-log.md"]
+        "preserved_files": {name: digest(ROOT / name) for name in ["AGENTS.md", "docs/testing/troubleshooting-log.md"]
                             if (ROOT / name).is_file()},
         "weather_fixture": {"cities": len(cities), "temperatures": len(temperatures),
                             "cities_sha256": digest(cities_path), "temperatures_sha256": digest(temperatures_path),

@@ -19,7 +19,10 @@ chat-ui/.next/
 .playwright-mcp/
 
 # Local deployment receipts: retain in the private Project Vault, not this public repo.
-/docs/evidence/e2e-*/
+/docs/testing/evidence/e2e-*/
 
 # Local verification output, never public evidence.
 .local/
+
+# Local verification receipts may contain environment identifiers.
+/docs/testing/evidence/local/
