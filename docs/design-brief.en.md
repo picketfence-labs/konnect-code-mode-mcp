@@ -2,6 +2,17 @@
 
 > Japanese (authoritative): [design-brief.md](design-brief.md) — this English version is a translation.
 
+> For readers using this demo, start at [Architecture](ARCHITECTURE.en.md), [Status](STATUS.en.md), and [Demo](DEMO.en.md). This file preserves development decisions and dated requirements; the September GA/version statements below are historical.
+
+See the [architecture guide (Japanese)](ARCHITECTURE.md) for the adopted design, runtime locations, and current implementation status.
+
+## 2026-12-01: Agent MCP End-to-End work begins
+
+The user accepted Project Plan v1.0 and authorized P0/P1 on `feat/agent-mcp-e2e-demo`.
+The [work entry point](e2e/README.en.md) defines current changes, impacts, bounded validation, and the documentation cleanup map.
+Targets are AI Gateway 2.3.3 and Operator 2.4.0. Validation of the new architecture and shared-resource updates remain incomplete.
+The September requirements, versions, and completion records below describe the existing demo; they are not acceptance evidence for the new architecture.
+
 Basic design for a demo and technical verification repository for Kong Konnect Context Mesh (a Code Mode MCP-equivalent feature). Created using Step 0.5 of the [Dev Repo Bootstrap Checklist](https://github.com/picketfence-labs/obsidian-vault/blob/main/06-Templates/Dev%20Repo%20Bootstrap%20Checklist.md), based on interviews for the Obsidian Vault Project `01-Projects/2026-09_konnect-code-mode-mcp` (as of 2026-09-04).
 
 ## 1. Project goal
@@ -52,6 +63,14 @@ Consolidate and maintain in this repository an **ongoing internal reference demo
 - Konnect UI (MCP Server / Source registration; manual operations).
 - **Chat UI (completed 2026-09-04)**: Next.js 16 (App Router) + React 19 + Vercel AI SDK (`ai@7.0.92` / `@ai-sdk/google@4.0.63` / `@ai-sdk/react@4.0.95` / `@ai-sdk/mcp@2.0.44`). `@ai-sdk/mcp` `createMCPClient` connects to the MCP Server using Streamable HTTP (through Kong DP internal Service DNS). LLM provider is Gemini (`@ai-sdk/google`, changed from OpenAI at the user's direction). Application: `chat-ui/`; K8s manifest: `deploy/chat-ui/chat-ui.yaml`. Rationale: [ADR-0004](decisions/0004-chat-ui-tech-stack.md).
 - **Logging stack (completed 2026-09-04)**: Grafana Loki + Promtail (`grafana/loki-stack` Helm chart) deployed in the `observability` namespace. chat-ui writes token usage and Tool call counts as structured JSON logs to stdout in `onEnd`. MCP Server logs are collected as-is in unstructured form because Control Plane generates `app.py`, which this repository cannot modify. Rationale: [ADR-0006](decisions/0006-log-observability-stack.md); deployment: [deploy/observability/README.md](../deploy/observability/README.en.md).
+
+### OpenAI-compatible LLM connection (0.4.0)
+
+Use Kubernetes, Kong Operator, and the existing Weather and Insurance MCP servers from the `poc-env` profile (main `c7f4ec6`). The UI and BFF remain in `chat-ui/`, with Kubernetes configuration in `deploy/chat-ui/chat-ui.yaml`; no new generation framework is required.
+
+Chat UI can connect to Chat Completions through `@ai-sdk/openai-compatible`. Server environment variables select the endpoint and model, and a Secret supplies credentials. Usage-only SSE events are normalized for the SDK. The Mac `chat-ui/.env.example` selects Claude Opus 4.6 and both MCP routes. Existing environments without an explicit provider keep Google Gemini.
+
+See [deploy/README.md](../deploy/README.md) for procedures. Before switching, verify the aggregates in [World Weather](../TEST_WORLD_WEATHER.md) and [Insurance](../TEST_INSURANCE.md). The administrator manages the Chat UI Deployment and dedicated Secret with `kubectl` and can return to the previous revision. Existing Gateway and MCP configurations remain with their resource owners.
 
 ## 5. Verification method (test cases)
 

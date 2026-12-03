@@ -2,6 +2,8 @@
 
 > Japanese (authoritative): [CODE_MODE_LOCAL_TEST.md](CODE_MODE_LOCAL_TEST.md) — this English version is a translation.
 
+> This is an isolation-test reference without Konnect/Kubernetes. For normal use, read [Operations](docs/OPERATIONS.en.md), [Demo](docs/DEMO.en.md), and [Status](docs/STATUS.en.md).
+
 This procedure verifies **token reduction through Code Mode** entirely on a local PC without Konnect / Kubernetes, and describes the demo in detail. The mock API and generated MCP Server established here can be reused as the upstream API for the next-stage Konnect Code Mode MCP verification.
 
 - For background, architecture, and how Code Mode works, see [CODE_MODE.md](CODE_MODE.en.md).

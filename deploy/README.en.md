@@ -2,6 +2,8 @@
 
 > Japanese (authoritative): [README.md](README.md) — this English version is a translation.
 
+> For the complete setup order, configuration contract, and stop/resume behavior, start with [Operations](../docs/OPERATIONS.en.md). This page owns the existing Weather/UI deployment commands.
+
 This file describes how to deploy mock-api. For Kong Operator installation and Konnect Control Plane/DataPlane connection, see [deploy/kong-operator/README.md](kong-operator/README.en.md). For Chat UI deployment, see [deploy/chat-ui/](chat-ui/); for the logging stack (Grafana Loki + Promtail), see [deploy/observability/README.md](observability/README.en.md).
 
 Steps to deploy mock-api (world city temperature API) to Minikube. The Service is `ClusterIP`. In-cluster callers (such as Kong DP) use Service DNS; **direct health checks of mock-api** use `kubectl port-forward` (fixed port `8088`). The production demo query path (through Kong DP) is reachable from Mac using **`minikube tunnel`** (verified on 2026-09-04; see `KongRoute /mock-api` in `deploy/kong/mock-api-kong.yaml`).
@@ -149,7 +151,7 @@ For an OpenAI-compatible Chat Completions API, save the settings below in a sepa
 ```dotenv
 LLM_PROVIDER=openai-compatible
 OPENAI_COMPATIBLE_BASE_URL=https://api.example.com/v1
-OPENAI_COMPATIBLE_MODEL=claude-opus-4-6
+OPENAI_COMPATIBLE_MODEL=YOUR_LOGICAL_MODEL
 OPENAI_COMPATIBLE_API_KEY=YOUR_BEARER_TOKEN
 OPENAI_COMPATIBLE_INCLUDE_USAGE=true
 ```
@@ -171,7 +173,7 @@ kubectl apply -f deploy/chat-ui/chat-ui.yaml
 kubectl -n demo rollout status deploy/chat-ui
 ```
 
-After updating a Secret on an existing deployment, restart the Pods so their environment picks up the new settings. For the Opus profile, confirm the provider and model in the replacement Pod.
+After updating a Secret on an existing deployment, restart the Pods so their environment picks up the new settings. Confirm the configured provider and logical Model in the replacement Pod.
 
 ```bash
 kubectl -n demo rollout restart deployment/chat-ui
@@ -179,7 +181,7 @@ kubectl -n demo rollout status deployment/chat-ui --timeout=120s
 kubectl -n demo exec deployment/chat-ui -- printenv LLM_PROVIDER OPENAI_COMPATIBLE_MODEL
 ```
 
-The Opus profile prints `openai-compatible` and `claude-opus-4-6` on separate lines.
+The configured provider and logical Model appear on separate lines. Replace `YOUR_LOGICAL_MODEL` with the name supplied by your environment owner.
 
 ### 5. Make it reachable from Mac through Kong DP
 

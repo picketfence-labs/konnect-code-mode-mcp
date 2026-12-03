@@ -2,6 +2,17 @@
 
 > English: [design-brief.en.md](design-brief.en.md)
 
+> デモ利用者は[構成](ARCHITECTURE.md)・[STATUS](STATUS.md)・[台本](DEMO.md)から参照してください。本書は開発判断と時点付き要件の記録です。以下の9月のGA予定・版は履歴として扱います。
+
+構成説明は[アーキテクチャ v1.1](ARCHITECTURE.md)を参照。全体をつかむ俯瞰図から詳細3図へ進み、採用設計と稼働/限定実証/予定を区別します。
+
+## 2026-12-01: Agent MCP End-to-Endの着手
+
+Project計画v1.0を本人が合意し、`feat/agent-mcp-e2e-demo`でP0/P1に着手した。
+現在の変更・影響・有限実証・文書整理mapは[作業入口](e2e/README.md)を正本とする。
+AI Gatewayは2.3.3、Operatorは2.4.0を対象にする。新構成の実証と共有資源の更新は未完了。
+以下の2026-09の要件・版・完了記録は既存デモの背景であり、新構成の受入証拠には転用しない。
+
 Kong Konnect Context Mesh（Code Mode MCP相当機能）のデモ・技術検証リポジトリの基本設計。
 [Dev Repo Bootstrap Checklist](https://github.com/picketfence-labs/obsidian-vault/blob/main/06-Templates/Dev%20Repo%20Bootstrap%20Checklist.md)
 Step 0.5に基づき作成（Obsidian Vault側 `01-Projects/2026-09_konnect-code-mode-mcp` Projectでの

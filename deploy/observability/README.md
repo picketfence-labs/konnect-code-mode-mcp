@@ -2,6 +2,8 @@
 
 > English: [README.en.md](README.en.md)
 
+> 既存Loki/Promtail/Grafana経路の再現手順です。Promtailは旧collectorで、新規採用の推奨やAlloy/Tempo導入完了を示しません。[STATUS](../../docs/STATUS.md)と[構成](../../docs/ARCHITECTURE.md)を参照してください。
+
 mock-api・MCP Server・chat-ui のログを集約するログ基盤。技術選定・方針の背景は
 [ADR-0006](../../docs/decisions/0006-log-observability-stack.md)を参照。
 
@@ -34,9 +36,8 @@ mock-api・MCP Server・chat-ui のログを集約するログ基盤。技術選
 
 ### 1. Loki + Promtail + Grafana のデプロイ
 
-`grafana/loki-stack`（Deprecated表示だが実運用に問題なし。Loki公式は後継として
-`k8s-monitoring`chartを推奨しているが、本デモ規模では`loki-stack`で十分）を
-1リリースでまとめてデプロイする。
+以下は既存環境で採用していた `grafana/loki-stack` の固定構成を再現する手順です。
+新しい全hop観測は別途Alloy/Loki/Tempoの版と設定を検証して導入します。
 
 Grafana単体はNext.jsのようなbasePath設定を持たないが、代わりに標準のリバースプロキシ
 配下運用機能（`server.root_url` / `server.serve_from_sub_path`）を持つため、これを

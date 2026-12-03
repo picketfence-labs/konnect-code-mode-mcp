@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "管理と観測：通信経路とは別の役割",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1250,
+      630
+    ]
+  },
+  "components": [
+    {
+      "id": "konnect",
+      "type": "external",
+      "label": "Konnect",
+      "sublabel": "設定・生成 / Cost Analytics",
+      "pos": [
+        70,
+        65
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "SaaS / US"
+    },
+    {
+      "id": "operator",
+      "type": "cloud",
+      "label": "Kong Operator",
+      "sublabel": "CRからDP・MCP Podを管理",
+      "pos": [
+        485,
+        65
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "Minikube / 共有"
+    },
+    {
+      "id": "workloads",
+      "type": "backend",
+      "label": "Agent・Gateway・MCP・API",
+      "sublabel": "要求を処理するworkload",
+      "pos": [
+        900,
+        65
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "Minikube"
+    },
+    {
+      "id": "otel-op",
+      "type": "cloud",
+      "label": "OTel Operator",
+      "sublabel": "対象labelへSDKを注入",
+      "pos": [
+        485,
+        255
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "Minikube / 導入済み"
+    },
+    {
+      "id": "alloy",
+      "type": "messagebus",
+      "label": "Grafana Alloy",
+      "sublabel": "保護したlog / OTLPを収集",
+      "pos": [
+        900,
+        255
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "P3 / 配置予定"
+    },
+    {
+      "id": "loki",
+      "type": "database",
+      "label": "Loki",
+      "sublabel": "要求・応答の本文ログ",
+      "pos": [
+        900,
+        465
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "新経路はP3予定"
+    },
+    {
+      "id": "tempo",
+      "type": "database",
+      "label": "Tempo",
+      "sublabel": "親子関係を持つspan",
+      "pos": [
+        485,
+        465
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "P3 / 配置予定"
+    },
+    {
+      "id": "grafana",
+      "type": "frontend",
+      "label": "Grafana",
+      "sublabel": "本文とtraceを横断表示",
+      "pos": [
+        70,
+        465
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "既存＋追加設定予定"
+    }
+  ],
+  "connections": [
+    {
+      "id": "konnect-operator",
+      "from": "konnect",
+      "to": "operator",
+      "label": "定義の同期",
+      "variant": "default"
+    },
+    {
+      "id": "operator-workloads",
+      "from": "operator",
+      "to": "workloads",
+      "label": "reconcile",
+      "variant": "default"
+    },
+    {
+      "id": "otel-op-workloads",
+      "from": "otel-op",
+      "to": "workloads",
+      "label": "SDK注入",
+      "variant": "security"
+    },
+    {
+      "id": "workloads-alloy",
+      "from": "workloads",
+      "to": "alloy",
+      "label": "log / OTLP",
+      "variant": "default",
+      "labelDy": 65
+    },
+    {
+      "id": "alloy-loki",
+      "from": "alloy",
+      "to": "loki",
+      "label": "保護済み本文",
+      "variant": "default",
+      "labelDy": 65
+    },
+    {
+      "id": "alloy-tempo",
+      "from": "alloy",
+      "to": "tempo",
+      "label": "span / OTLP",
+      "variant": "default"
+    },
+    {
+      "id": "loki-grafana",
+      "from": "loki",
+      "to": "grafana",
+      "label": "LogQL",
+      "variant": "default",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "via": [
+        [
+          1015,
+          600
+        ],
+        [
+          185,
+          600
+        ]
+      ]
+    },
+    {
+      "id": "tempo-grafana",
+      "from": "tempo",
+      "to": "grafana",
+      "label": "trace照会",
+      "variant": "default"
+    }
+  ],
+  "cards": []
+}

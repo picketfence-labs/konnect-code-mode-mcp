@@ -2,6 +2,8 @@
 
 > Japanese (authoritative): [README.md](README.md) — this English version is a translation.
 
+> The commands reproduce the existing chart1.4.0/nightly20260904 baseline. The planned Operator2.4.0 update is not applied by this documentation change. Start with [Operations](../../docs/OPERATIONS.en.md) and [Status](../../docs/STATUS.en.md).
+
 Steps to install Kong Operator on Minikube and connect Konnect Control Plane / DataPlane. This document consolidates the real operating procedure, which was based on the internal SE guide (`Kong Operator Context Mesh - SE's.md`, managed in the Obsidian Vault) and `~/LOCAL_REPO/context-mesh` (reference clone, **do not modify**), into this repository ([ADR-0003](../../docs/decisions/0003-repo-consolidation.md), Japanese).
 
 **Division of responsibilities** ([CLAUDE.md](../../CLAUDE.md), Japanese): The agent may perform Kubernetes/Helm operations (Steps 0–3). The **user (Shinichi) performs Step 4**, creating the MCP Server and checking its status in the Konnect UI; the agent does not operate the Konnect UI directly.

@@ -2,6 +2,8 @@
 
 > English: [CODE_MODE.en.md](CODE_MODE.en.md)
 
+> この文書は記載された調査日時点の技術資料です。現在のデモ説明は[構成](docs/ARCHITECTURE.md)、対応版・未実装は[STATUS](docs/STATUS.md)を先に参照してください。
+
 対象リポジトリ: <https://github.com/kong-gateway/context-mesh>
 調査日: 2026-07-04
 

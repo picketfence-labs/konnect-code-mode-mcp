@@ -2,6 +2,8 @@
 
 > English: [README.en.md](README.en.md)
 
+> 全体の構築順・設定契約・停止/再開は[運用ガイド](../docs/OPERATIONS.md)を先に参照してください。このページを既存Weather/UIのデプロイcommandの正本とします。
+
 本ファイルは mock-api のデプロイ手順。Kong Operator インストール + Konnect
 Control Plane/DataPlane 接続手順は [deploy/kong-operator/README.md](kong-operator/README.md)、
 Chat UI のデプロイ手順は [deploy/chat-ui/](chat-ui/)、ログ基盤（Grafana Loki + Promtail）の
@@ -184,7 +186,7 @@ OpenAI 互換の Chat Completions API を使う場合は、別の env ファイ�
 ```dotenv
 LLM_PROVIDER=openai-compatible
 OPENAI_COMPATIBLE_BASE_URL=https://api.example.com/v1
-OPENAI_COMPATIBLE_MODEL=claude-opus-4-6
+OPENAI_COMPATIBLE_MODEL=YOUR_LOGICAL_MODEL
 OPENAI_COMPATIBLE_API_KEY=YOUR_BEARER_TOKEN
 OPENAI_COMPATIBLE_INCLUDE_USAGE=true
 ```
@@ -206,7 +208,7 @@ kubectl apply -f deploy/chat-ui/chat-ui.yaml
 kubectl -n demo rollout status deploy/chat-ui
 ```
 
-稼働中の Deployment の Secret を更新した場合は、Pod を再起動して新しい環境変数を読み込ませる。Opus を選んだ場合は、再起動後の Pod でプロバイダーとモデルを確認する。
+稼働中の Deployment の Secret を更新した場合は、Pod を再起動して新しい環境変数を読み込ませる。再起動後のPodで設定したプロバイダーと論理Modelを確認します。
 
 ```bash
 kubectl -n demo rollout restart deployment/chat-ui
@@ -214,7 +216,7 @@ kubectl -n demo rollout status deployment/chat-ui --timeout=120s
 kubectl -n demo exec deployment/chat-ui -- printenv LLM_PROVIDER OPENAI_COMPATIBLE_MODEL
 ```
 
-Opus の設定では `openai-compatible` と `claude-opus-4-6` が順に表示される。
+設定したプロバイダーと論理Modelが順に表示されます。`YOUR_LOGICAL_MODEL` は管理者から受け取った名前へ置き換えます。
 
 ### 5. Kong DP経由でMacから到達可能にする
 

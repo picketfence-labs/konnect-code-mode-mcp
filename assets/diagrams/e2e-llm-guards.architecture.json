@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "LLMの保護：入力と出力の順序",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1250,
+      630
+    ]
+  },
+  "components": [
+    {
+      "id": "agents",
+      "type": "backend",
+      "label": "Agent A / B",
+      "sublabel": "固定endpoint・論理Model",
+      "pos": [
+        70,
+        65
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "P4で接続"
+    },
+    {
+      "id": "input-guard",
+      "type": "security",
+      "label": "① 入力Sanitizer",
+      "sublabel": "要求PIIを先に除去",
+      "pos": [
+        485,
+        65
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "AI Gateway 2.3.3"
+    },
+    {
+      "id": "lakera-guard",
+      "type": "security",
+      "label": "② Lakera guard",
+      "sublabel": "入力・出力を評価",
+      "pos": [
+        900,
+        65
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "AI Gateway 2.3.3"
+    },
+    {
+      "id": "output-guard",
+      "type": "security",
+      "label": "③ 出力Sanitizer",
+      "sublabel": "応答PIIを先に除去",
+      "pos": [
+        900,
+        255
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "AI Gateway 2.3.3"
+    },
+    {
+      "id": "kongai",
+      "type": "external",
+      "label": "KongAI Models",
+      "sublabel": "Gemini ⇄ Claude Opus",
+      "pos": [
+        485,
+        255
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "外部モデル供給"
+    },
+    {
+      "id": "lakera",
+      "type": "external",
+      "label": "Lakera",
+      "sublabel": "外部guard評価サービス",
+      "pos": [
+        900,
+        465
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "実SaaSは未検証"
+    }
+  ],
+  "connections": [
+    {
+      "id": "agents-input-guard",
+      "from": "agents",
+      "to": "input-guard",
+      "label": "OpenAI互換",
+      "variant": "emphasis"
+    },
+    {
+      "id": "input-guard-lakera-guard",
+      "from": "input-guard",
+      "to": "lakera-guard",
+      "label": "保護済み入力",
+      "variant": "security"
+    },
+    {
+      "id": "lakera-guard-output-guard",
+      "from": "lakera-guard",
+      "to": "output-guard",
+      "label": "local hop",
+      "variant": "security",
+      "labelDy": 65
+    },
+    {
+      "id": "output-guard-kongai",
+      "from": "output-guard",
+      "to": "kongai",
+      "label": "LLM要求 1回",
+      "variant": "default"
+    },
+    {
+      "id": "lakera-guard-lakera",
+      "from": "lakera-guard",
+      "to": "lakera",
+      "label": "評価 / HTTPS",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "right",
+      "via": [
+        [
+          1190,
+          107
+        ],
+        [
+          1190,
+          507
+        ]
+      ]
+    }
+  ],
+  "cards": []
+}

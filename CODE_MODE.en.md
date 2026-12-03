@@ -2,6 +2,8 @@
 
 > Japanese (authoritative): [CODE_MODE.md](CODE_MODE.md) — this English version is a translation.
 
+> This is a dated technical investigation. Start with [Architecture](docs/ARCHITECTURE.en.md) and [Status](docs/STATUS.en.md) for the current demo and supported scope.
+
 Target repository: <https://github.com/kong-gateway/context-mesh>
 Research date: 2026-07-04
 

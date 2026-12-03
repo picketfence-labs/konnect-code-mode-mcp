@@ -2,6 +2,8 @@
 
 > English: [README.en.md](README.en.md)
 
+> 以下のcommandは既存chart1.4.0/nightly20260904基準の再現手順です。計画中のOperator2.4.0更新をこの文書変更で適用したわけではありません。[運用](../../docs/OPERATIONS.md)と[STATUS](../../docs/STATUS.md)から参照してください。
+
 Minikube 上に Kong Operator をインストールし、Konnect Control Plane / DataPlane を接続する手順。
 社内SE手順書（`Kong Operator Context Mesh - SE's.md`、Obsidian Vault管理）と
 `~/LOCAL_REPO/context-mesh`（reference clone、**変更禁止**）を起点としていた実運用手順を、

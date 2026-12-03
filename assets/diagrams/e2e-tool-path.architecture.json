@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AgentからAPI・MCPへ：採用構成",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1250,
+      630
+    ]
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "external",
+      "label": "利用者のブラウザ",
+      "sublabel": "Mac / Chat UI画面",
+      "pos": [
+        70,
+        65
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "画面の入口"
+    },
+    {
+      "id": "agent-a",
+      "type": "frontend",
+      "label": "Chat UI / Agent A",
+      "sublabel": "Next.js / 対話と委譲",
+      "pos": [
+        485,
+        65
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "既存UI＋拡張予定"
+    },
+    {
+      "id": "agent-b",
+      "type": "backend",
+      "label": "Agent B",
+      "sublabel": "別プロセス / Task実行",
+      "pos": [
+        900,
+        65
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "P4で追加"
+    },
+    {
+      "id": "mesh-dp",
+      "type": "cloud",
+      "label": "標準Gateway 3.15",
+      "sublabel": "Context MeshのMCP入口",
+      "pos": [
+        900,
+        215
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "既存DPを利用"
+    },
+    {
+      "id": "mixed-mcp",
+      "type": "backend",
+      "label": "混在MCP Server",
+      "sublabel": "FastMCP / Code Mode",
+      "pos": [
+        485,
+        215
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "Source登録待ち"
+    },
+    {
+      "id": "insurance",
+      "type": "backend",
+      "label": "Insurance APIs",
+      "sublabel": "商品・申込・契約・請求等",
+      "pos": [
+        70,
+        215
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "既存合成API"
+    },
+    {
+      "id": "weather-proxy",
+      "type": "cloud",
+      "label": "Weather MCP Proxy",
+      "sublabel": "通常ai-mcp-proxy",
+      "pos": [
+        485,
+        365
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "P1追加・実測済み"
+    },
+    {
+      "id": "weather-mcp",
+      "type": "backend",
+      "label": "既存Weather MCP",
+      "sublabel": "FastMCP / Code Mode",
+      "pos": [
+        900,
+        365
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "既存Server"
+    },
+    {
+      "id": "weather-api",
+      "type": "backend",
+      "label": "Weather API",
+      "sublabel": "100都市 / 12,000件",
+      "pos": [
+        900,
+        515
+      ],
+      "size": [
+        230,
+        84
+      ],
+      "tag": "既存合成API"
+    }
+  ],
+  "connections": [
+    {
+      "id": "browser-agent-a",
+      "from": "browser",
+      "to": "agent-a",
+      "label": "HTTP",
+      "variant": "default"
+    },
+    {
+      "id": "agent-a-agent-b",
+      "from": "agent-a",
+      "to": "agent-b",
+      "label": "A2A",
+      "variant": "emphasis"
+    },
+    {
+      "id": "agent-b-mesh-dp",
+      "from": "agent-b",
+      "to": "mesh-dp",
+      "label": "MCP / HTTP",
+      "variant": "default",
+      "labelDy": 65
+    },
+    {
+      "id": "mesh-dp-mixed-mcp",
+      "from": "mesh-dp",
+      "to": "mixed-mcp",
+      "label": "MCP",
+      "variant": "default"
+    },
+    {
+      "id": "mixed-mcp-insurance",
+      "from": "mixed-mcp",
+      "to": "insurance",
+      "label": "HTTP API",
+      "variant": "default"
+    },
+    {
+      "id": "mixed-mcp-weather-proxy",
+      "from": "mixed-mcp",
+      "to": "weather-proxy",
+      "label": "remote MCP",
+      "variant": "default",
+      "labelDy": 65
+    },
+    {
+      "id": "weather-proxy-weather-mcp",
+      "from": "weather-proxy",
+      "to": "weather-mcp",
+      "label": "MCP",
+      "variant": "default"
+    },
+    {
+      "id": "weather-mcp-weather-api",
+      "from": "weather-mcp",
+      "to": "weather-api",
+      "label": "HTTP API",
+      "variant": "default",
+      "labelDy": 65
+    }
+  ],
+  "cards": []
+}

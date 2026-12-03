@@ -2,6 +2,8 @@
 
 > Japanese (authoritative): [README.md](README.md) — this English version is a translation.
 
+> This reproduces the existing Loki/Promtail/Grafana path. Promtail is a legacy collector; this is not a new-install recommendation or proof of the planned Alloy/Tempo path. See [Status](../../docs/STATUS.en.md) and [Architecture](../../docs/ARCHITECTURE.en.md).
+
 A logging stack that aggregates mock-api, MCP Server, and chat-ui logs. See [ADR-0006](../../docs/decisions/0006-log-observability-stack.md) for the technology selection and rationale (Japanese).
 
 ## Architecture
@@ -24,7 +26,7 @@ A logging stack that aggregates mock-api, MCP Server, and chat-ui logs. See [ADR
 
 ### 1. Deploy Loki + Promtail + Grafana
 
-Deploy `grafana/loki-stack` as a single release (it is marked Deprecated but works for this use; Loki recommends the successor `k8s-monitoring` chart, but `loki-stack` is sufficient for this demo).
+Deploy `grafana/loki-stack` below reproduces the fixed legacy deployment. The new Alloy/Loki/Tempo path requires separate version and configuration validation.
 
 Grafana does not have a Next.js-style basePath setting, but it supports reverse-proxy operation with `server.root_url` / `server.serve_from_sub_path`. Enable these for `/grafana` (the concept is the same as chat-ui `basePath`). See [ADR-0007](../../docs/decisions/0007-chat-ui-kong-route-exposure.md) and [Grafana: Run Grafana behind a reverse proxy](https://grafana.com/tutorials/run-grafana-behind-a-proxy/).
 

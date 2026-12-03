@@ -1,79 +1,59 @@
 # konnect-code-mode-mcp
 
 > English: [README.en.md](README.en.md)
-> 日本語版を正本とし、英語版は翻訳です。
 
-Kong Konnect の **Context Mesh** と **Code Mode** を使い、
-**AI エージェントの LLM トークン量削減**を実証するデモ環境ですKong Konnectを利用します。
+Kong Konnect Context MeshとCode Modeを使い、AI AgentがAPIの大量データをサーバー側で集計し、必要な結果だけを受け取るローカルデモです。World WeatherとInsuranceの2つのユースケースを、ブラウザのChat UIから試します。
 
-## 趣旨
+現在は、この既存デモへA2A委譲・LLM保護・全hop観測・モデル切替を追加するAgent MCP End-to-End構成を開発しています。既存の直接MCP経路と、採用済みだが実装途中のE2E構成を分けて説明します。
 
-MCP経由で大量データを扱うと、APIが返す生データがそのままLLMコンテキストに流入してトークンを消費します。**Code Mode** はデータ加工をサンドボックス内の Python で行い、**加工後の小さな結果だけ**を AI エージェントに返すことでこれを解消します。
+## 最初に確認すること
 
-World Weatherの例では、12,000件の気温レコードを持つ上流 API に対し、AI エージェントからの「**過去 10 年の 3 月の平均気温 Top5 を取得**」といったクエリを受け取った際、以下の要件で処理します:
-
-1. レコードのグループ化
-2. グループごとの特定フィールド値の集計（Sum / 平均）
-3. 算出値の **Top5 のみ**を AI エージェントに返す（生データは返さない）
-
-構成: 定義は **Konnect UI**、実行（Kong DP / Context Mesh コンポーネント）は
-**ローカル Kubernetes (Minikube)**。詳細な上流リポジトリは
-[kong-gateway/context-mesh](https://github.com/kong-gateway/context-mesh)。
-
-デモ体験用に **Chat UI**（Next.js + Vercel AI SDK。[ADR-0004](docs/decisions/0004-chat-ui-tech-stack.md)）
-も用意しており、ブラウザから同じクエリを試せる。以下は実際にクエリを送信した際の画面例。
-この画面はWorld Weatherの例で、list_tools / get_schema / execute（複数回）という Code Mode の内部ツール呼び出しと、
-各応答サイズ（数千文字程度、12,000 件の生データではない）が可視化されている:
-
-![Chat UI クエリ実行結果](assets/images/chat-ui-query-result.png)
-
-## ユースケース
-
-Chat UIは2つのMCP Serverへ同時に接続する。Tool名の`weather_`と`insurance_`で接続先を区別できる。
-
-| ユースケース | 示す価値 | MCP Server | テストケース |
-|---|---|---|---|
-| World Weather | 12,000件をsandbox内で集計し、Top5だけを返してトークン量を減らす | `/mcp/world-monthly-temperature` | [TEST_WORLD_WEATHER.md](TEST_WORLD_WEATHER.md) |
-| Insurance | 手元のOpenAPI仕様をそのまま登録し、6 API・32 Toolから目的のToolを選んで集計する | `/mcp/kong-insurance` | [TEST_INSURANCE.md](TEST_INSURANCE.md) |
+| 目的 | 読む文書 |
+|---|---|
+| 全体像と実行場所を把握する | [構成説明](docs/ARCHITECTURE.md) |
+| 今できること・未実装・対象版を確認する | [実装状況](docs/STATUS.md) |
+| デモの説明順と質問例を見る | [実演台本](docs/DEMO.md) |
+| 構築・設定・停止・再開する | [運用ガイド](docs/OPERATIONS.md) |
+| 動作と証拠を確かめる | [検証ガイド](docs/TESTING.md)・[検証手順](INSTRUCTIONS.md) |
 
 ## 全体像
 
-[![Code Mode 全体像：生データの集計をサンドボックス内に閉じ込める](assets/diagrams/readme-overview.png)](https://picketfence-labs.github.io/diagrams/1390f7160707/)
+[![Agent MCP End-to-Endの採用設計。完成済み環境の図ではありません。](assets/diagrams/e2e-whole-system.png)](https://picketfence-labs.github.io/diagrams/fe9c078f945b/)
 
-*（画像クリックでインタラクティブ版を開く）*
+画像をクリックするとArchifyのインタラクティブ図を開きます。
 
-## リポジトリ構成
+利用者の質問を対話Agentが受け、別の業務AgentへA2Aで委譲する構成です。業務AgentはContext Mesh経由でAPI/MCPを使い、AI Gateway経由でLLMを使います。Konnectは管理面、Mac上のMinikubeを中心とするローカル環境は実行面です。既存Chat UIは現在、別Agentを介さず2つのMCP Serverへ直接接続します。
+
+## 2つの既存ユースケース
+
+| シナリオ | 入力例と示す価値 | 詳細 |
+|---|---|---|
+| World Weather | 100都市・12,000件のfixtureから3月の平均気温Top5を集計。APIへの反復呼出しと集計をCode Mode内で行う | [Weather検証](TEST_WORLD_WEATHER.md) |
+| Insurance | 6 API・32 Toolから商品・申込・契約・請求を結び付け、成立率や支払額を集計。保険料試算も扱う | [Insurance検証](TEST_INSURANCE.md) |
+
+fixtureは合成データです。Weatherの3月集計が対象にするのは1,000件で、12,000件すべてを毎回LLMへ渡す対照実験を行ったという意味ではありません。Insuranceは個別行を返せるAPIも含み、全経路で生データが出ない保証は付けていません。
+
+## 既存デモを試す最短経路
+
+1. DockerとMinikube、kubectl、Helm、利用可能なKonnect環境を用意します。ローカルUIを使う場合はNode.js 22とnpmも必要です。
+2. [運用ガイド](docs/OPERATIONS.md)の順でGateway、Weather API、必要ならInsurance、MCP定義、UIを準備します。
+3. 既存環境がある場合は再構築せず、[検証手順](INSTRUCTIONS.md)のhealth/MCP確認から始めます。
+4. `http://localhost/chat-ui`、またはローカル開発UIの `http://localhost:3000/chat-ui` を開きます。
+5. [実演台本](docs/DEMO.md)の質問を送り、[期待値とログ](docs/TESTING.md)を確認します。
+
+モデル利用権限と認証は環境の管理者から取得します。新E2E構成の供給元はKongAIです。外部LLMへの送信は料金を伴う場合があります。起動command・変数・責任範囲は運用ガイドにまとめています。
+
+## リポジトリの配置
 
 | パス | 内容 |
 |---|---|
-| [README.md](README.md) | 本ファイル（趣旨・構成・全体像） |
-| [INSTRUCTIONS.md](INSTRUCTIONS.md) | **デモ検証手順**（デプロイ後の疎通・クエリ・Top5 / トークン削減の確認） |
-| [TEST_WORLD_WEATHER.md](TEST_WORLD_WEATHER.md) | World Weatherのテストケース集（入力/出力/画面キャプチャ/実ログ） |
-| [TEST_INSURANCE.md](TEST_INSURANCE.md) | Insuranceのテストケース集（入力/出力/画面キャプチャ/実ログ） |
-| [deploy/README.md](deploy/README.md) | Minikube デプロイ手順（mock-api） |
-| [deploy/insurance/](deploy/insurance/) | Insurance APIのmanifestとContext Mesh登録手順 |
-| [CODE_MODE.md](CODE_MODE.md) | Context Mesh / Code Mode の調査メモ・アーキテクチャ・実装方針 |
-| [CODE_MODE_LOCAL_TEST.md](CODE_MODE_LOCAL_TEST.md) | デモ設計 + ローカル単体検証手順（通常は実施不要） |
-| [CLAUDE.md](CLAUDE.md) | エージェント向けプロジェクト指針・要件・制約・規約 |
-| [mock-api/](mock-api/) | デモ用モック API（気温）+ テストデータ + OpenAPI spec |
-| [chat-ui/](chat-ui/) | デモ体験用 Chat UI（Next.js + Vercel AI SDK + MCP client） |
-| [deploy/](deploy/) | Minikube デプロイ用マニフェスト（mock-api / Chat UI / ログ基盤） |
+| `chat-ui/` | Next.js、Vercel AI SDK、MCP client。サーバー側で認証とTool呼出しを扱う |
+| `mock-api/` | Weather API、OpenAPI、決定論的なfixture |
+| `deploy/` | Operator、API、UI、既存ログ基盤の手順・manifest |
+| `docs/` | 構成・状態・台本・運用・検証、設計要件、ADR |
+| `docs/e2e/` | E2E拡張の成立性確認と登録template |
+| `scripts/`・`tests/` | 基準値取得と限定検証 |
+| `assets/diagrams/` | 図のJSON IR、HTML、PNG |
 
-## 構築・検証の流れ
+開発時の判断は[Design Brief](docs/design-brief.md)と[ADR](docs/decisions/)を参照します。[Code Mode調査](CODE_MODE.md)と[ローカル単体検証](CODE_MODE_LOCAL_TEST.md)は過去の技術資料です。現在の提供状況・具体版は[実装状況](docs/STATUS.md)を正本にします。
 
-[![デモ環境の構築・検証フロー](assets/diagrams/readme-build-verify-flow.png)](https://picketfence-labs.github.io/diagrams/dc9cd2ffdc49/)
-
-*（画像クリックでインタラクティブ版を開く）*
-
-- **デプロイ手順**: [deploy/README.md](deploy/README.md)（mock-api の Minikube デプロイ）。
-- **検証手順**: [INSTRUCTIONS.md](INSTRUCTIONS.md)（デプロイ後の疎通・デモクエリ・
-  Top5 / トークン削減の確認）。個別テストケースの詳細は[World Weather](TEST_WORLD_WEATHER.md)と[Insurance](TEST_INSURANCE.md)。
-- **調査メモ / アーキテクチャ**: [CODE_MODE.md](CODE_MODE.md)（Code Mode の仕組み・
-  トークン削減の原理・コード生成の詳細）。
-- **ローカル単体検証（通常不要）**: Konnect / K8s を挟まずローカルだけで Code Mode の
-  挙動を確認したい場合のみ [CODE_MODE_LOCAL_TEST.md](CODE_MODE_LOCAL_TEST.md)。
-
-## 参考
-
-- 上流リポジトリ: <https://github.com/kong-gateway/context-mesh>
-- FastMCP Code Mode: <https://gofastmcp.com/servers/transforms/code-mode>

@@ -1,0 +1,336 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Agentが、業務ToolとLLMをつないで仕事をする",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1005,
+      533
+    ]
+  },
+  "components": [
+    {
+      "id": "person",
+      "type": "external",
+      "label": "利用者",
+      "sublabel": "質問・結果確認",
+      "pos": [
+        21.0,
+        287.25
+      ],
+      "size": [
+        112.5,
+        63.0
+      ],
+      "tag": "Macのブラウザ"
+    },
+    {
+      "id": "conversation",
+      "type": "frontend",
+      "label": "対話Agent A",
+      "sublabel": "Chat UI / 依頼を整理",
+      "pos": [
+        180.0,
+        281.25
+      ],
+      "size": [
+        165.0,
+        75.0
+      ],
+      "tag": "サーバー側で動作"
+    },
+    {
+      "id": "delegate",
+      "type": "backend",
+      "label": "業務Agent B",
+      "sublabel": "委譲されたTaskを実行",
+      "pos": [
+        408.0,
+        262.5
+      ],
+      "size": [
+        225.0,
+        112.5
+      ],
+      "tag": "ToolとLLMを使って回答"
+    },
+    {
+      "id": "mesh",
+      "type": "backend",
+      "label": "Context Mesh",
+      "sublabel": "APIとMCPを共通のToolへ",
+      "pos": [
+        702.0,
+        262.5
+      ],
+      "size": [
+        247.5,
+        116.25
+      ],
+      "tag": "生成FastMCP / Code Mode"
+    },
+    {
+      "id": "insurance",
+      "type": "backend",
+      "label": "Insurance API群",
+      "sublabel": "商品・申込・契約・請求等",
+      "pos": [
+        728.25,
+        427.5
+      ],
+      "size": [
+        195.0,
+        60.0
+      ],
+      "tag": "合成データ / HTTP"
+    },
+    {
+      "id": "weather",
+      "type": "backend",
+      "label": "Weather",
+      "sublabel": "MCP Proxy → MCP → API",
+      "pos": [
+        525,
+        427.5
+      ],
+      "size": [
+        187.5,
+        63.75
+      ],
+      "tag": "既存資産をSourceとして再利用"
+    },
+    {
+      "id": "ai-gateway",
+      "type": "security",
+      "label": "AI Gateway",
+      "sublabel": "入力PII → Lakera → 出力PII",
+      "pos": [
+        408.0,
+        135.0
+      ],
+      "size": [
+        225.0,
+        86.25
+      ],
+      "tag": "両Agentが共用 / 3論理段"
+    },
+    {
+      "id": "models",
+      "type": "external",
+      "label": "KongAI Models",
+      "sublabel": "Gemini ⇄ Claude Opus",
+      "pos": [
+        180.0,
+        26.25
+      ],
+      "size": [
+        165.0,
+        71.25
+      ],
+      "tag": "Agentを変えずtarget切替"
+    },
+    {
+      "id": "lakera-service",
+      "type": "external",
+      "label": "Lakera",
+      "sublabel": "保護済み内容を評価",
+      "pos": [
+        15.0,
+        176.25
+      ],
+      "size": [
+        135.0,
+        60.0
+      ],
+      "tag": "外部SaaS"
+    },
+    {
+      "id": "konnect",
+      "type": "cloud",
+      "label": "Konnect",
+      "sublabel": "Source・Server定義 / Model・費用",
+      "pos": [
+        694.5,
+        18.75
+      ],
+      "size": [
+        262.5,
+        75.0
+      ],
+      "tag": "SaaSの管理面"
+    },
+    {
+      "id": "operators",
+      "type": "cloud",
+      "label": "Kong / OTel Operator",
+      "sublabel": "MCP配置 / 対象SDKの注入",
+      "pos": [
+        702.0,
+        150.0
+      ],
+      "size": [
+        247.5,
+        60.0
+      ],
+      "tag": "Minikube内の制御"
+    },
+    {
+      "id": "observation",
+      "type": "database",
+      "label": "観測基盤",
+      "sublabel": "Alloy → Loki / Tempo → Grafana",
+      "pos": [
+        180.0,
+        427.5
+      ],
+      "size": [
+        300.0,
+        63.75
+      ],
+      "tag": "保護した本文とtraceを確認"
+    }
+  ],
+  "connections": [
+    {
+      "id": "person-conversation",
+      "from": "person",
+      "to": "conversation",
+      "label": "質問 / 回答",
+      "variant": "default",
+      "labelAt": [
+        156,
+        270
+      ]
+    },
+    {
+      "id": "conversation-delegate",
+      "from": "conversation",
+      "to": "delegate",
+      "label": "A2Aで委譲",
+      "variant": "emphasis"
+    },
+    {
+      "id": "delegate-mesh",
+      "from": "delegate",
+      "to": "mesh",
+      "label": "探索・実行",
+      "variant": "emphasis"
+    },
+    {
+      "id": "mesh-insurance",
+      "from": "mesh",
+      "to": "insurance",
+      "label": "API Source",
+      "variant": "default",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [
+        866.25,
+        405.0
+      ]
+    },
+    {
+      "id": "mesh-weather",
+      "from": "mesh",
+      "to": "weather",
+      "label": "MCP Source",
+      "variant": "default",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "delegate-ai-gateway",
+      "from": "delegate",
+      "to": "ai-gateway",
+      "label": "LLM呼出し",
+      "variant": "emphasis",
+      "labelAt": [
+        498.0,
+        243.75
+      ]
+    },
+    {
+      "id": "ai-gateway-models",
+      "from": "ai-gateway",
+      "to": "models",
+      "label": "OpenAI互換",
+      "variant": "default"
+    },
+    {
+      "id": "ai-gateway-lakera-service",
+      "from": "ai-gateway",
+      "to": "lakera-service",
+      "label": "guard評価",
+      "variant": "security"
+    },
+    {
+      "id": "konnect-operators",
+      "from": "konnect",
+      "to": "operators",
+      "label": "生成・設定を同期",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [
+        825.75,
+        121.5
+      ]
+    },
+    {
+      "id": "operators-mesh",
+      "from": "operators",
+      "to": "mesh",
+      "label": "配置 / SDK注入",
+      "variant": "dashed",
+      "labelAt": [
+        825.75,
+        238.5
+      ]
+    },
+    {
+      "id": "konnect-ai-gateway",
+      "from": "konnect",
+      "to": "ai-gateway",
+      "label": "kongctlでModel切替",
+      "variant": "dashed",
+      "fromSide": "left",
+      "toSide": "right",
+      "labelAt": [
+        663.75,
+        112.5
+      ]
+    },
+    {
+      "id": "delegate-observation",
+      "from": "delegate",
+      "to": "observation",
+      "label": "各hopのlog / span",
+      "variant": "dashed",
+      "labelAt": [
+        498.0,
+        405.0
+      ],
+      "fromSide": "bottom",
+      "toSide": "right"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Mac上のローカル実行環境 ｜ Minikube中心",
+      "wraps": [
+        "conversation",
+        "delegate",
+        "mesh",
+        "insurance",
+        "weather",
+        "ai-gateway",
+        "operators",
+        "observation"
+      ],
+      "pad": 30
+    }
+  ],
+  "cards": []
+}
