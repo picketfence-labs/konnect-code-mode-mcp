@@ -66,7 +66,7 @@ Guide登録と実行体、Conversion ListenerとContext Mesh生成MCPを分け�
 
 左から利用者、Chat UIの対話処理、業務Guideへ進みます。Insurance Guide（保険）とWeather Guide（気象）は個別のAgentコンポーネントです。それぞれがDP2経由のA2A委譲・LLMと、DP1経由のMCPを使います。両Gatewayは同色とし、役割はDP1/DP2のラベルで区別します。Konnectは設定・生成・費用分析を担うSaaSの管理面です。囲みは同じMinikubeクラスタです。標準Gateway、専用AI Gateway、Chat UI、両Guide、生成MCP、API、観測をすべてKubernetesへ配置します。クラスタ外は利用者のブラウザとKonnect/KongAI/Lakeraです。
 
-図は各GuideのA2A・LLM・MCPを個別に示します。全hopの観測は一本の代表矢印で示し、各runtimeが直接出力します。A2A矢印はGatewayのAgent転送入口を含む論理経路で、Guide本体との接続先は配備時に確定します。Kong OperatorとOTel Operatorは独立したcontrollerです。Konnect同期はKong側、Python SDK注入はOTel側の役割です。
+図は各GuideのA2A・LLM・MCPを個別に示します。Grafana Alloyを独立した収集コンポーネントとして示し、収集元にUI・DP1・DP2・両Guide・MCP・APIを明記します。各runtimeの保護済みログとOTLPをAlloyへ集め、ログはLoki、spanはTempoへ転送します。Loki・Tempo・Grafanaは「保存・可視化」の箱にまとめています。俯瞰図では各収集元からAlloyへの個別配線を省略し、観測詳細図で示します。新収集経路はP3の実装・受入予定です。A2A矢印はGatewayのAgent転送入口を含む論理経路で、Guide本体との接続先は配備時に確定します。Kong OperatorとOTel Operatorは独立したcontrollerです。Konnect同期はKong側、Python SDK注入はOTel側の役割です。
 
 ## 現在と追加構成
 

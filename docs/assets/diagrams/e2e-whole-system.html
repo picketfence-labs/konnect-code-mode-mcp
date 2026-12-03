@@ -5174,7 +5174,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <path data-edge-from="weather-guide" data-edge-to="ai-gateway" data-edge-label="LLM" data-edge-key="12" data-edge-id="weather-llm" data-composition-points="1016.33,305.74;992.135,305.74;992.135,221.88;967.94,221.88" d="M 1016.33 305.74 L 1000.135 305.74 Q 992.135 305.74 992.135 297.74 L 992.135 229.88 Q 992.135 221.88 984.135 221.88 L 967.94 221.88" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <path data-edge-from="insurance-guide" data-edge-to="standard" data-edge-label="MCP" data-edge-key="13" data-edge-id="insurance-mcp" data-composition-points="528.09,326.74;597.84,326.74;597.84,407.015;667.59,407.015" d="M 528.09 326.74 L 589.84 326.74 Q 597.84 326.74 597.84 334.74 L 597.84 399.015 Q 597.84 407.015 605.84 407.015 L 667.59 407.015" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <path data-edge-from="weather-guide" data-edge-to="standard" data-edge-label="MCP" data-edge-key="14" data-edge-id="weather-mcp" data-composition-points="1016.33,319.74;992.135,319.74;992.135,407.015;967.94,407.015" d="M 1016.33 319.74 L 1000.135 319.74 Q 992.135 319.74 992.135 327.74 L 992.135 399.015 Q 992.135 407.015 984.135 407.015 L 967.94 407.015" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="mesh" data-edge-to="observation" data-edge-label="各hop log / span（代表）" data-edge-key="15" data-edge-id="runtime-observation" data-composition-points="667.59,552.74;189.315,552.74;189.315,710" d="M 667.59 552.74 L 197.315 552.74 Q 189.315 552.74 189.315 560.74 L 189.315 710" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="alloy" data-edge-to="observation" data-edge-label="log → Loki / span → Tempo" data-edge-key="15" data-edge-id="alloy-observation" data-composition-points="324.75,595.48;324.75,652.74;189.315,652.74;189.315,710" d="M 324.75 595.48 L 324.75 644.74 Q 324.75 652.74 316.75 652.74 L 197.315 652.74 Q 189.315 652.74 189.315 660.74 L 189.315 710" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
 
         <!-- Components -->
         <g id="node-person" data-node-id="person" data-node-label="利用者" tabindex="0" role="button" aria-label="Focus 利用者, ブラウザ / 一つの会話, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="ブラウザ / 一つの会話" data-node-tag="画面で依頼と結果を確認" data-node-context="Architecture component">
@@ -5303,17 +5303,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="fine" x="1164.695" y="68.94" class="t-cloud" font-size="7" text-anchor="middle">SaaS管理面</text>
         </g>
 
-        <g id="node-observation" data-node-id="observation" data-node-label="観測基盤" tabindex="0" role="button" aria-label="Focus 観測基盤, Loki / Tempo / Grafana, Minikube / 承認済み2DP構成（本配備は未完了）" aria-pressed="false" data-node-kind="database" data-node-sublabel="Loki / Tempo / Grafana" data-node-tag="各runtimeがlog / spanを送信" data-node-context="Minikube / 承認済み2DP構成（本配備は未完了）">
-          <title>観測基盤 · Loki / Tempo / Grafana · Minikube / 承認済み2DP構成（本配備は未完了） · 各runtimeがlog / spanを送信</title>
+        <g id="node-observation" data-node-id="observation" data-node-label="保存・可視化" tabindex="0" role="button" aria-label="Focus 保存・可視化, Loki / Tempo / Grafana, Minikube / 承認済み2DP構成（本配備は未完了）" aria-pressed="false" data-node-kind="database" data-node-sublabel="Loki / Tempo / Grafana" data-node-tag="Loki: 保護済みlog / Tempo: span" data-node-context="Minikube / 承認済み2DP構成（本配備は未完了）">
+          <title>保存・可視化 · Loki / Tempo / Grafana · Minikube / 承認済み2DP構成（本配備は未完了） · Loki: 保護済みlog / Tempo: span</title>
           <rect x="69.75" y="710" width="239.13" height="59.84" rx="6" class="c-mask"/>
           <rect x="69.75" y="710" width="239.13" height="59.84" rx="6" class="c-database" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(75.75 716) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="189.315" y="737.92" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">観測基盤</text>
+          <text data-node-label="" data-detail-anchor="" x="189.315" y="737.92" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">保存・可視化</text>
         <text data-detail="context" x="189.315" y="753.92" class="t-muted" font-size="9" text-anchor="middle">Loki / Tempo / Grafana</text>
-        <text data-detail="fine" x="189.315" y="761.84" class="t-database" font-size="7" text-anchor="middle">各runtimeがlog / spanを送信</text>
+        <text data-detail="fine" x="189.315" y="761.84" class="t-database" font-size="7" text-anchor="middle">Loki: 保護済みlog / Tempo: span</text>
         </g>
 
         <g id="node-insurance-guide" data-node-id="insurance-guide" data-node-label="Insurance Guide" tabindex="0" role="button" aria-label="Focus Insurance Guide, 保険の業務Agent, Minikube / 承認済み2DP構成（本配備は未完了）" aria-pressed="false" data-node-kind="backend" data-node-sublabel="保険の業務Agent" data-node-tag="別Deployment / ghcr digest固定" data-node-context="Minikube / 承認済み2DP構成（本配備は未完了）">
@@ -5338,6 +5338,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <text data-node-label="" data-detail-anchor="" x="1165.79" y="310.74" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Weather Guide</text>
         <text data-detail="context" x="1165.79" y="326.74" class="t-muted" font-size="9" text-anchor="middle">気象の業務Agent</text>
         <text data-detail="fine" x="1165.79" y="347.48" class="t-backend" font-size="7" text-anchor="middle">別Deployment / ghcr digest固定</text>
+        </g>
+
+        <g id="node-alloy" data-node-id="alloy" data-node-label="Grafana Alloy" tabindex="0" role="button" aria-label="Focus Grafana Alloy, UI・DP1・DP2・両Guide・MCP・APIのlog / OTLP, Minikube / 承認済み2DP構成（本配備は未完了）" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="UI・DP1・DP2・両Guide・MCP・APIのlog / OTLP" data-node-tag="収集・転送 / P3実装予定" data-node-context="Minikube / 承認済み2DP構成（本配備は未完了）">
+          <title>Grafana Alloy · UI・DP1・DP2・両Guide・MCP・APIのlog / OTLP · Minikube / 承認済み2DP構成（本配備は未完了） · 収集・転送 / P3実装予定</title>
+          <rect x="69.75" y="510" width="510" height="85.48" rx="6" class="c-mask"/>
+          <rect x="69.75" y="510" width="510" height="85.48" rx="6" class="c-messagebus" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(75.75 516) scale(0.6875)">
+            <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
+            <circle cx="5" cy="4.5" r="1" class="sigil-fill"/>
+            <circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
+            <circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="324.75" y="550.74" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Grafana Alloy</text>
+        <text data-detail="context" x="324.75" y="566.74" class="t-muted" font-size="9" text-anchor="middle">UI・DP1・DP2・両Guide・MCP・APIのlog / OTLP</text>
+        <text data-detail="fine" x="324.75" y="587.48" class="t-messagebus" font-size="7" text-anchor="middle">収集・転送 / P3実装予定</text>
         </g>
 
         <!-- Connection labels -->
@@ -5401,9 +5416,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <rect x="977.135" y="343.3775" width="30" height="14" rx="3" class="c-mask"/>
           <text x="992.135" y="353.3775" class="t-backend" font-size="8" text-anchor="middle">MCP</text>
         </g>
-        <g data-detail="context" data-edge-from="mesh" data-edge-to="observation" data-edge-label="各hop log / span（代表）" data-edge-key="15" data-edge-id="runtime-observation">
-          <rect x="126.715" y="611.37" width="125.19999999999999" height="14" rx="3" class="c-mask"/>
-          <text x="189.315" y="621.37" class="t-messagebus" font-size="8" text-anchor="middle">各hop log / span（代表）</text>
+        <g data-detail="context" data-edge-from="alloy" data-edge-to="observation" data-edge-label="log → Loki / span → Tempo" data-edge-key="15" data-edge-id="alloy-observation">
+          <rect x="192.03250000000003" y="632.74" width="130" height="14" rx="3" class="c-mask"/>
+          <text x="257.0325" y="642.74" class="t-messagebus" font-size="8" text-anchor="middle">log → Loki / span → Tempo</text>
         </g>
 
         <!-- Boundary labels (foreground masks keep routes out of titles) -->

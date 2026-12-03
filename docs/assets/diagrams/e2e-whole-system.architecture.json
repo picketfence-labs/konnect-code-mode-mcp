@@ -163,7 +163,7 @@
     {
       "id": "observation",
       "type": "database",
-      "label": "観測基盤",
+      "label": "保存・可視化",
       "sublabel": "Loki / Tempo / Grafana",
       "pos": [
         69.75,
@@ -173,7 +173,7 @@
         239.13,
         59.84
       ],
-      "tag": "各runtimeがlog / spanを送信"
+      "tag": "Loki: 保護済みlog / Tempo: span"
     },
     {
       "id": "insurance-guide",
@@ -204,6 +204,21 @@
       ],
       "sublabel": "気象の業務Agent",
       "tag": "別Deployment / ghcr digest固定"
+    },
+    {
+      "id": "alloy",
+      "type": "messagebus",
+      "label": "Grafana Alloy",
+      "sublabel": "UI・DP1・DP2・両Guide・MCP・APIのlog / OTLP",
+      "tag": "収集・転送 / P3実装予定",
+      "pos": [
+        69.75,
+        510
+      ],
+      "size": [
+        510,
+        85.48
+      ]
     }
   ],
   "connections": [
@@ -345,12 +360,12 @@
       "variant": "emphasis"
     },
     {
-      "id": "runtime-observation",
-      "from": "mesh",
+      "id": "alloy-observation",
+      "from": "alloy",
       "to": "observation",
-      "label": "各hop log / span（代表）",
+      "label": "log → Loki / span → Tempo",
       "variant": "dashed",
-      "fromSide": "left",
+      "fromSide": "bottom",
       "toSide": "top"
     }
   ],
@@ -367,7 +382,8 @@
         "weather",
         "observation",
         "insurance-guide",
-        "weather-guide"
+        "weather-guide",
+        "alloy"
       ],
       "pad": 30
     }
