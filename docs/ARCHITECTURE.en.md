@@ -60,6 +60,8 @@ Separate Guide registration from its runtime and Conversion Listeners from Conte
 
 [![Adopted design overview. A2A and full observability remain in progress.](assets/diagrams/e2e-whole-system.png)](https://picketfence-labs.github.io/diagrams/fe9c078f945b/)
 
+DP2 and DP1 share a central axis, with the independent Guides on either side. The lower MCP and API/MCP Source connections have space to read their direction and labels.
+
 Select the image to open its interactive Archify diagram.
 
 Read left to right from the user to the Chat UI conversation logic and domain Guides. Insurance Guide and Weather Guide are individual Agent components. Each receives A2A delegation and calls LLMs through DP2, and uses MCP through DP1. Both Gateways share a color; DP1/DP2 labels identify their responsibilities. Konnect is the SaaS management plane for configuration, generation, and cost analytics. The boundary is one Minikube cluster. Standard Gateway, dedicated AI Gateway, Chat UI, both Guides, generated MCP, APIs, and telemetry all run in Kubernetes. The user browser and Konnect/KongAI/Lakera remain outside.

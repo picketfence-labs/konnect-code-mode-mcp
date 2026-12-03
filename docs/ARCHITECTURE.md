@@ -60,6 +60,8 @@ Guide登録と実行体、Conversion ListenerとContext Mesh生成MCPを分け�
 
 [![承認済み2DP構成。A2Aと全観測は実装途中。](assets/diagrams/e2e-whole-system.png)](https://picketfence-labs.github.io/diagrams/fe9c078f945b/)
 
+中央の共通軸にDP2とDP1を寄せ、左右に独立したGuideを置いています。下段のMCPとAPI/MCP Sourceには、方向とラベルを読める余白を確保しています。
+
 画像をクリックするとArchifyのインタラクティブ図を開きます。
 
 左から利用者、Chat UIの対話処理、業務Guideへ進みます。Insurance Guide（保険）とWeather Guide（気象）は個別のAgentコンポーネントです。それぞれがDP2経由のA2A委譲・LLMと、DP1経由のMCPを使います。両Gatewayは同色とし、役割はDP1/DP2のラベルで区別します。Konnectは設定・生成・費用分析を担うSaaSの管理面です。囲みは同じMinikubeクラスタです。標準Gateway、専用AI Gateway、Chat UI、両Guide、生成MCP、API、観測をすべてKubernetesへ配置します。クラスタ外は利用者のブラウザとKonnect/KongAI/Lakeraです。
