@@ -4,9 +4,19 @@
 
 This page explains how the existing demo relates to the Agent MCP End-to-End extension, including components, runtime locations, and request flow. Read [Status](testing/STATUS.en.md) for availability and versions and [Operations](testing/OPERATIONS.en.md) for setup and shutdown.
 
-## Distinguish registrations from diagram roles
+## Roles and Konnect registration names
 
-Current AI Gateway names are Insurance Guide (demo) and Weather Guide (demo); both MCPs are Conversion Listeners. The registrations are hosted on shared `local-ai-gateway`. A separate worktree manages the Gateway and Guide registrations; this repo now owns the two MCP declarations and their management namespace. A/B in the adopted diagram are the UI and delegation roles, not a one-to-one mapping to these two Guides. Standard Gateway/Context Mesh-generated MCP is a separate feature and endpoint. See the [README environment table](../README.en.md#current-environments-and-access) for current registrations, access, and authentication.
+The earlier “conversational Agent A” meant the Chat UI server's conversation/delegation logic. “Task Agent B” grouped the two domain Guides. Insurance and Weather do not map one-to-one to A and B.
+
+| Component or registration | Role | Current implementation and target |
+|---|---|---|
+| Chat UI conversation logic | Converse with the user, delegate to the required Guide, and compose the answer | Next.js currently calls LLM/MCP directly. A2A delegation is pending. This does not imply a third, independently registered Konnect Agent already exists |
+| Insurance Guide (demo) | Insurance domain Agent and A2A delegation target | Registered as `workshop-insurance-agent`; upstream runtime is not running. Integrate Insurance tools through Context Mesh |
+| Weather Guide (demo) | Weather domain Agent and A2A delegation target | Registered as `workshop-world-weather-agent`; upstream runtime is not running. Integrate Weather tools through Context Mesh |
+
+UI changes and additional Agents are allowed when needed. Acceptance prioritizes one smooth conversation, suitable protocols, observable delegation/results/failures, and a working demo. Component count and an unchanged screen are not goals. This revision changes documentation; it does not deploy runtimes or add Agents.
+
+Shared `local-ai-gateway` currently hosts both Guide registrations and both Conversion Listeners. This repo owns the two MCP management namespaces, while hosting and old URLs remain. This is separate from standard Gateway/Context Mesh-generated MCP. The [README environment table](../README.en.md#current-environments-and-access) lists actual entry points and authentication.
 
 ## Current deployment
 
@@ -20,16 +30,16 @@ Separate Guide registration from its runtime and Conversion Listeners from Conte
 
 Select the image to open its interactive Archify diagram.
 
-Read left to right from the user to conversational Agent A and task Agent B. Agent B uses the LLM path above and the tool path on the right; the observability layer below helps inspect the run. Konnect is the SaaS management plane for configuration, generation, and cost analytics. The boundary represents local execution on a Mac, centered on Minikube. The dedicated AI Gateway Pod/container placement is not fixed yet.
+Read left to right from the user to the Chat UI conversation logic and domain Guides. The “two domain Guides” box aggregates two separate Agents, Insurance Guide and Weather Guide. The Guide required by the question uses the LLM path above and tool path on the right; telemetry below helps inspect the run. Konnect is the SaaS management plane for configuration, generation, and cost analytics. The boundary represents local execution on a Mac, centered on Minikube. The dedicated AI Gateway Pod/container placement is not fixed yet.
 
-The diagram represents the shared LLM path with an arrow from Agent B and represents cross-hop telemetry with one arrow. It does not mean Agent B forwards all logs. Kong Operator and OTel Operator are separate controllers: Kong handles Konnect synchronization; OTel handles Python SDK injection.
+The Guide-side arrow represents the shared LLM path used by Chat UI conversation logic and both Guides; one representative arrow summarizes telemetry from all runtimes. The A2A arrow includes the Gateway Agent proxy as a logical path; runtime destinations are fixed during deployment. Kong Operator and OTel Operator are separate controllers: Kong handles Konnect synchronization; OTel handles Python SDK injection.
 
 ## Existing and added components
 
 | Component | Role and location | Status |
 |---|---|---|
 | Chat UI | Minikube `demo`, or a local Next.js server. The browser displays UI; the server calls LLM/MCP | Existing |
-| Agent B / A2A | Execute tasks in a process separate from the conversation | Not implemented |
+| Insurance Guide / Weather Guide | Separate Agents receiving insurance/weather tasks over A2A | Registered; upstream runtimes and A2A integration pending |
 | Standard Kong Gateway | Minikube `default`; MCP entry and regular MCP Proxy | Existing, plus a bounded Proxy check |
 | Generated MCP servers | Konnect generates FastMCP code; a runner starts it with Code Mode | Existing Weather/Insurance; mixed server registered and read-only round trip verified |
 | Weather API | Minikube `demo`; synthetic cities and temperatures | Existing |
@@ -45,7 +55,7 @@ The diagram represents the shared LLM path with an arrow from Agent B and repres
 
 Select the image to open its interactive Archify diagram.
 
-The existing UI connects directly to the Weather and Insurance MCP servers. The extension delegates from Agent A to B over A2A; B uses a new mixed MCP server. Insurance is an OpenAPI-backed API source. Weather is a remote MCP source through a regular Gateway MCP Proxy. The registration check uses the Insurance Product API as its API-source control; integrating all six APIs is a later check.
+The existing UI connects directly to the Weather and Insurance MCP servers. The extension delegates from Chat UI conversation logic through the Gateway Agent entry to Insurance Guide and/or Weather Guide over A2A; the Guides use the mixed MCP server. Insurance is an OpenAPI-backed API source. Weather is a remote MCP source through a regular Gateway MCP Proxy. The registration check uses the Insurance Product API as its API-source control; integrating all six APIs is a later check.
 
 The external MCP tools are `list_tools`, `search`, `get_schema`, and `execute`. The agent discovers API tools, checks their schemas, then calls and aggregates data inside the Code Mode sandbox. This does not create a Pod for each question. Use the source-prefixed tool names returned by discovery.
 
@@ -63,6 +73,26 @@ Buffered responses are the initial assurance target. Live classifier backends, l
 
 Use Models labeled `labels.source=kongai`. The planned sequence is Gemini, then Claude Opus, then Gemini again. Keep the Agent endpoint, logical Model, code, environment, and image fixed; change only provider/target in the dedicated slice with kongctl. Check aliases, prices, quota, and tool/usage compatibility before running. Do not overwrite shared Models.
 
+## Protocols and observation points
+
+| Path | Communication | What to observe | Current status |
+|---|---|---|---|
+| Browser to Chat UI | HTTP and UI response stream | Conversation turn, progress, result, and errors | Existing; new delegation UX is pending |
+| Chat UI conversation logic to Gateway Agent entry to Guide | A2A over HTTP(S) | Named target, Task, request/response, duration, and parent-linked spans | a2a registration only; Guide runtimes and integration pending |
+| Insurance/Weather Guide to Context Mesh | MCP over HTTP | Meta-tools, protected arguments/results, and execution spans | Mixed MCP read-only round trip passed; Guide integration pending |
+| Generated MCP to Insurance API / Weather MCP Proxy | HTTP API / remote MCP | API operations, MCP tools, status, results, and parent spans | Bounded Product health and Weather aggregate validation |
+| Chat UI conversation logic and each Guide to AI Gateway to KongAI | OpenAI-compatible HTTP | Model/usage/cost, protected LLM bodies, and spans | Three-stage guard tested with buffered stubs; real Models and incremental SSE pending |
+| Each runtime to telemetry | Log collection and OTLP | Run/trace/request/agent links, missing data, and truncation | MCP/API/OTLP validated; full-hop Loki/Tempo integration is later |
+
+Use A2A to delegate Agent tasks, MCP to discover and run tools, and HTTP APIs for business operations. The overview A2A arrow aggregates the Gateway proxy entry. Fix the final hosting Gateway and Guide runtimes during implementation; a registration alone does not prove live communication.
+
+## Demo UX and acceptance
+
+- Users ask questions in one Chat UI, which delegates only to the required Guide. They do not switch URLs or protocols manually for insurance versus weather.
+- The UI makes the delegation target, progress, answer, rejection, and failure understandable. Verify actual Tasks, not only Guide registrations.
+- Link A2A/MCP/API/LLM activity to the same run, then verify body logs, traces with actual parents, and model usage/cost separately.
+- Keep Agent-side connection contracts fixed during Gemini to Opus to Gemini switching. UI changes and additional Agents may support the demo; untested SSE or cross-hop protection remains pending.
+
 ## Management, logs, cost, and traces
 
 [![Treat management and telemetry separately from business traffic.](assets/diagrams/e2e-control-observability.png)](https://picketfence-labs.github.io/diagrams/8adf686f2f45/)
@@ -79,7 +109,7 @@ An init container fetches Konnect-generated code and a runner starts it. Do not 
 | Grafana | Links between Loki and Tempo |
 | Alloy | Log/OTLP collection and forwarding |
 
-The trace target is UI, Agent A, A2A, Agent B, MCP, API, plus LLM calls. The bounded evidence currently covers MCP to API and an OTLP sink, not the complete path or Tempo. Matching run IDs alone does not prove a single trace. Remove original PII and credentials before storage; retention and body limits will be fixed during implementation.
+The trace target is browser, Chat UI conversation logic, A2A entry, Insurance Guide and/or Weather Guide, MCP, API, plus each LLM call. The bounded evidence currently covers MCP to API and an OTLP sink, not the complete path or Tempo. Matching run IDs alone does not prove a single trace. Remove original PII and credentials before storage; retention and body limits will be fixed during implementation.
 
 ## Sources of truth and ownership
 

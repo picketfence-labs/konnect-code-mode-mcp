@@ -13,8 +13,8 @@
     {
       "id": "ai-registry",
       "type": "cloud",
-      "label": "Konnect AI Gateway登録",
-      "sublabel": "Guide×2 / Conversion MCP×2",
+      "label": "Konnect Agent / MCP登録",
+      "sublabel": "Insurance Guide / Weather Guide",
       "pos": [
         20,
         30
@@ -23,7 +23,7 @@
         280,
         90
       ],
-      "tag": "MCP管理はこのrepoへ移管"
+      "tag": "両Guideはa2a / MCPはConversion"
     },
     {
       "id": "mesh-control",
@@ -58,8 +58,8 @@
     {
       "id": "guide-upstream",
       "type": "external",
-      "label": "Guide本体（未起動）",
-      "sublabel": "Insurance / Weather",
+      "label": "Insurance / Weather Guide",
+      "sublabel": "業務Agent本体 / 未起動",
       "pos": [
         20,
         460
@@ -68,7 +68,7 @@
         280,
         80
       ],
-      "tag": "現登録の本体は未起動"
+      "tag": "登録と稼働を区別"
     },
     {
       "id": "standard-gateway",
@@ -118,8 +118,8 @@
     {
       "id": "ui",
       "type": "frontend",
-      "label": "Chat UI",
-      "sublabel": "既存の直接MCP経路",
+      "label": "既存Chat UI",
+      "sublabel": "Next.js内の対話処理",
       "pos": [
         370,
         460
@@ -128,7 +128,7 @@
         200,
         80
       ],
-      "tag": "LLMは既存KonnectIT設定"
+      "tag": "別のAgent登録ではない"
     },
     {
       "id": "operators",

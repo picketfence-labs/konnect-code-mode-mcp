@@ -22,11 +22,11 @@ Kong Konnect Context MeshとCode Modeを使い、AI AgentがAPIの大量デー�
 
 画像をクリックするとArchifyのインタラクティブ図を開きます。
 
-将来の専用E2Eは、利用者の質問を対話Agentが受け、別の業務GuideへA2Aで委譲する構成です。現在の図は実登録と稼働を示し、[採用案](docs/ARCHITECTURE.md)と区別します。業務AgentはContext Mesh経由でAPI/MCPを使い、AI Gateway経由でLLMを使います。Konnectは管理面、Mac上のMinikubeを中心とするローカル環境は実行面です。既存Chat UIは現在、別Agentを介さず2つのMCP Serverへ直接接続します。
+目標の専用E2Eでは、既存Chat UIのサーバー側が対話を担当し、質問に応じてInsurance Guide／Weather GuideへA2Aで委譲します。現在の図は実登録と稼働を示し、[採用案](docs/ARCHITECTURE.md)と区別します。業務AgentはContext Mesh経由でAPI/MCPを使い、AI Gateway経由でLLMを使います。Konnectは管理面、Mac上のMinikubeを中心とするローカル環境は実行面です。既存Chat UIは現在、別Agentを介さず2つのMCP Serverへ直接接続します。
 
 ## 実登録名と役割
 
-Konnectの `local-ai-gateway` には、A2A型の **Insurance Guide (demo)** と **Weather Guide (demo)** が登録されています。二つとも業務別Guideの登録で、UIの対話/orchestrator役とは別です。資料の「対話Agent A／業務Agent B」は役割の採用案で、Konnectの登録名としては扱いません。
+Konnectの `local-ai-gateway` には、A2A型の **Insurance Guide (demo)** と **Weather Guide (demo)** が登録されています。二つとも業務別Guideの登録で、UIの対話/orchestrator役とは別です。旧資料の「対話Agent A」はChat UI側の対話・委譲処理、「業務Agent B」はInsurance GuideとWeather Guideの2つの委譲先をまとめた表現でした。本資料では実名で示します。必要なUI改変・Agent追加は許容し、全体構成とUX・通信方式・観測・デモ成立を受入基準にします。
 
 同じGatewayの **Insurance MCP** と **World Weather MCP** はともに `conversion-listener` です。HTTP APIをMCP Toolへ変換する経路で、MinikubeのContext Mesh生成MCP（4 meta-tool）とは別です。Guideの転送先アプリは今回の確認時点では未起動です。MCP/API定義はこのrepoへ管理移管し、収容先の共有Gatewayと登録typeは維持しています。詳細は[構成](docs/ARCHITECTURE.md)と[実地確認](docs/testing/evidence/live-2026-12-03/README.md)を参照してください。
 

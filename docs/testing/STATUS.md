@@ -14,7 +14,7 @@
 | API＋remote MCP Sourceの新混在Server | 実登録・実往復成功 | 新Source/interface/mappingを本repoから登録。Product healthとWeather10件/平均11.09℃を実生成MCPで確認 |
 | Sanitizer→Lakeraの方向別3段経路 | 限定実証 | 実AI Gatewayとprotocol stub。8受入case、bufferedのみ |
 | 生成MCPへのSDK注入と親子span | 限定実証 | admissionとMCP/API/OTLPの2 run。生成code hash一致 |
-| A2A Agent B、全hop本文、Tempo、KongAI切替 | 未実装/未受入 | 後続の結合・実Provider検証が必要 |
+| Insurance/Weather GuideのA2A結合、全hop本文、Tempo、KongAI切替 | 未実装/未受入 | 後続の結合・実Provider検証が必要 |
 
 ## 確認版と採用予定版
 
@@ -36,7 +36,7 @@
 
 1. 実登録・往復済みの混在Serverを基準に、基盤更新後の回帰とInsurance 6 API全体への拡張を確認する。
 2. 基盤更新後に旧2MCPとAPIの回帰、停止・再開・切戻しを確認する。
-3. 実A2A、両AgentのLLM、全hop本文と親子traceを結合する。
+3. 実A2A、Chat UI対話処理と両GuideのLLM、全hop本文と親子traceを結合する。
 4. 実guardの正常/拒否/障害と本文保護、費用の重複排除を確認する。
 5. Agentを固定したGemini→Opus→Geminiと、利用者による台本再実行を確認する。
 

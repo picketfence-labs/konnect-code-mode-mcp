@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "AgentからAPI・MCPへ：採用構成",
+    "title": "Chat UIからInsurance・Weather Guideへ",
     "quality_profile": "showcase",
     "viewBox": [
       1250,
@@ -28,8 +28,8 @@
     {
       "id": "agent-a",
       "type": "frontend",
-      "label": "Chat UI / Agent A",
-      "sublabel": "Next.js / 対話と委譲",
+      "label": "Chat UI",
+      "sublabel": "サーバー側 / 対話と委譲",
       "pos": [
         485,
         65
@@ -38,13 +38,13 @@
         230,
         84
       ],
-      "tag": "既存UI＋拡張予定"
+      "tag": "既存UIを必要に応じ改変"
     },
     {
       "id": "agent-b",
       "type": "backend",
-      "label": "Agent B",
-      "sublabel": "別プロセス / Task実行",
+      "label": "業務Guide ×2",
+      "sublabel": "Insurance Guide / Weather Guide",
       "pos": [
         900,
         65
@@ -53,7 +53,7 @@
         230,
         84
       ],
-      "tag": "P4で追加"
+      "tag": "A2A登録済み / 本体未起動"
     },
     {
       "id": "mesh-dp",
@@ -83,7 +83,7 @@
         230,
         84
       ],
-      "tag": "Source登録待ち"
+      "tag": "実登録・読取往復済み"
     },
     {
       "id": "insurance",

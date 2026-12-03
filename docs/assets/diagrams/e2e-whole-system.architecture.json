@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Agentが、業務ToolとLLMをつないで仕事をする",
+    "title": "Chat UIと2つのGuideで業務をつなぐ",
     "quality_profile": "showcase",
     "viewBox": [
       1005,
@@ -28,8 +28,8 @@
     {
       "id": "conversation",
       "type": "frontend",
-      "label": "対話Agent A",
-      "sublabel": "Chat UI / 依頼を整理",
+      "label": "Chat UI",
+      "sublabel": "対話・Guideへ委譲",
       "pos": [
         180.0,
         281.25
@@ -38,13 +38,13 @@
         165.0,
         75.0
       ],
-      "tag": "サーバー側で動作"
+      "tag": "サーバー側のAgent機能"
     },
     {
       "id": "delegate",
       "type": "backend",
-      "label": "業務Agent B",
-      "sublabel": "委譲されたTaskを実行",
+      "label": "業務Guide ×2",
+      "sublabel": "Insurance Guide / Weather Guide",
       "pos": [
         408.0,
         262.5
@@ -53,7 +53,7 @@
         225.0,
         112.5
       ],
-      "tag": "ToolとLLMを使って回答"
+      "tag": "保険 / 気象の2つの委譲先"
     },
     {
       "id": "mesh",
@@ -113,7 +113,7 @@
         225.0,
         86.25
       ],
-      "tag": "両Agentが共用 / 3論理段"
+      "tag": "対話処理と両Guideで共用"
     },
     {
       "id": "models",

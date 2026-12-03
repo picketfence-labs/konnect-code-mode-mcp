@@ -38,3 +38,4 @@ Correlate UI tool activity, [legacy Grafana logs](testing/setup/observability/RE
 
 After E2E acceptance, add UI-driven A2A delegation, both Source types, body/trace/cost inspection, PII/rejection cases, a kongctl change from Gemini to Opus, and a return to Gemini. Do not present this as a completed live sequence before the [remaining acceptance checks](testing/STATUS.en.md#remaining-acceptance-checks) pass.
 
+Name the targets in the future demo: Chat UI conversation logic delegates insurance to Insurance Guide and weather to Weather Guide over A2A. Do not present the two as one Agent B. Users should follow the question, progress, result, or failure in one screen, then inspect MCP/API/LLM activity from the selected Guide Task. UI and Agent changes are allowed when needed.

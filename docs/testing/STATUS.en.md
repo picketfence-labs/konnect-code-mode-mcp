@@ -14,7 +14,7 @@ As of 2026-12-03. Versions and workload metadata refer to observations saved on 
 | New server mixing API and remote MCP sources | Registered and live round trip passed | Created Source/interface/mappings from this repo; Product health and Weather ten-record mean11.09°C passed on the generated MCP |
 | Directional three-stage Sanitizer/Lakera path | Bounded validation | Real AI Gateway with protocol stubs, eight acceptance cases, buffered only |
 | SDK injection into generated MCP and parent spans | Bounded validation | Admission and two MCP/API/OTLP runs; generated-code hashes match |
-| A2A Agent B, full-hop bodies, Tempo, KongAI switching | Not implemented/accepted | Integration and real Provider tests remain |
+| Insurance/Weather Guide A2A integration, full-hop bodies, Tempo, KongAI switching | Not implemented/accepted | Integration and real Provider tests remain |
 
 ## Observed and planned versions
 
@@ -36,7 +36,7 @@ As of 2026-12-03. Versions and workload metadata refer to observations saved on 
 
 1. Use the registered mixed server and successful API/remote MCP round trip as the baseline for post-update regressions and integration of all six Insurance APIs.
 2. Check legacy MCP/API regressions, stop/resume, and rollback after infrastructure updates.
-3. Integrate actual A2A, both Agents’ LLM calls, full-hop bodies, and parent-linked traces.
+3. Integrate actual A2A, LLM calls from Chat UI conversation logic and both Guides, full-hop bodies, and parent-linked traces.
 4. Test real guard pass/reject/failure cases, protected bodies, and cost deduplication.
 5. Verify Gemini to Opus to Gemini with unchanged Agents and a user rerun of the demo guide.
 

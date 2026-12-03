@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "LLMの保護：入力と出力の順序",
+    "title": "対話処理と両GuideのLLM保護",
     "quality_profile": "showcase",
     "viewBox": [
       1250,
@@ -13,8 +13,8 @@
     {
       "id": "agents",
       "type": "backend",
-      "label": "Agent A / B",
-      "sublabel": "固定endpoint・論理Model",
+      "label": "対話処理 / 業務Guide",
+      "sublabel": "Chat UI / Insurance / Weather",
       "pos": [
         70,
         65
@@ -23,7 +23,7 @@
         230,
         84
       ],
-      "tag": "P4で接続"
+      "tag": "固定endpoint・論理Model"
     },
     {
       "id": "input-guard",

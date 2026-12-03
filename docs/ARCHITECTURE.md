@@ -4,9 +4,19 @@
 
 このページでは、このrepoの既存デモとAgent MCP End-to-End拡張の関係、構成要素、実行場所、処理の流れを説明します。実装状況と版は[STATUS](testing/STATUS.md)、起動や終了は[OPERATIONS](testing/OPERATIONS.md)を参照してください。
 
-## 実登録と図の役割名を区別する
+## 役割とKonnect登録名の対応
 
-現行AI Gatewayの登録名はInsurance Guide (demo)とWeather Guide (demo)、両MCPはConversion Listenerです。これらの登録は共有 `local-ai-gateway` に収容されています。Gateway本体とGuide登録は別Worktree管理、MCP 2件の宣言と管理namespaceは本repoへ移管済みです。図のA/BはUIと委譲先の役割名で、二つのGuideをAとBに一対一対応させません。標準Gateway/Context Meshの生成MCPは別の機能・別のendpointです。現在の登録・入口・認証は[READMEの環境表](../README.md#現在の環境とアクセス先)を参照します。
+旧資料の「対話Agent A」はChat UIサーバー側の対話・委譲処理、「業務Agent B」は2つの業務Guideをまとめた役割表現です。InsuranceとWeatherをA/Bへ一対一対応させません。
+
+| 要素・登録名 | 役割 | 現在の実装と目標 |
+|---|---|---|
+| Chat UIの対話処理 | 利用者と会話し、必要なGuideへ委譲して回答をまとめる | 現在はNext.jsからLLM/MCPへ直接接続。A2A委譲は未実装。独立した第3のKonnect Agentが登録済みという意味ではない |
+| Insurance Guide (demo) | 保険の業務Agent、A2Aの委譲先 | `workshop-insurance-agent` として登録済み。本体未起動。Context Mesh経由の保険Tool利用を結合する |
+| Weather Guide (demo) | 気象の業務Agent、A2Aの委譲先 | `workshop-world-weather-agent` として登録済み。本体未起動。Context Mesh経由のWeather Tool利用を結合する |
+
+必要なChat UI改変やAgent追加は許容します。構成数や既存画面の無変更を目的にせず、一つの会話から委譲・結果・失敗を追えるUX、適切な通信方式、観測と実演の成立を優先します。今回の変更は資料の修正であり、runtimeを配置したりAgentを追加したりはしません。
+
+現在の2 Guide登録とConversion Listener2件は共有 `local-ai-gateway` に収容されています。MCP2件の管理namespaceは本repoへ移管済みですが、収容先・旧URLは残ります。標準Gateway/Context Mesh生成MCPとは別の経路です。[READMEの環境表](../README.md#現在の環境とアクセス先)に実入口と認証方式をまとめています。
 
 ## 現在の実配置
 
@@ -20,16 +30,16 @@ Guide登録と実行体、Conversion ListenerとContext Mesh生成MCPを分け�
 
 画像をクリックするとArchifyのインタラクティブ図を開きます。
 
-左から利用者、対話Agent A、業務Agent Bへ進みます。Agent Bは上のLLM経路と右のTool経路を使い、下の観測基盤で実行を確認します。Konnectは設定・生成・費用分析を担うSaaSの管理面です。囲みはMac上のローカル実行領域で、Minikubeを中心に構成します。専用AI Gatewayの具体的なPod/Container配置は未固定です。
+左から利用者、Chat UIの対話処理、業務Guideへ進みます。「業務Guide ×2」の箱はInsurance GuideとWeather Guideという2つの別Agentを集約した表示です。質問に必要なGuideが上のLLM経路と右のTool経路を使い、下の観測基盤で実行を確認します。Konnectは設定・生成・費用分析を担うSaaSの管理面です。囲みはMac上のローカル実行領域で、Minikubeを中心に構成します。専用AI Gatewayの具体的なPod/Container配置は未固定です。
 
-図は両Agentの共用LLMをB側の矢印で、全hopの観測を一本の代表矢印で示します。Agent Bがすべてのログを中継する意味ではありません。Kong OperatorとOTel Operatorは独立したcontrollerです。Konnect同期はKong側、Python SDK注入はOTel側の役割です。
+図はChat UIの対話処理と両Guideの共用LLMをGuide側の代表矢印で、全hopの観測を一本の代表矢印で示します。各runtimeが観測を出力します。A2A矢印はGatewayのAgent転送入口を含む論理経路で、Guide本体との接続先は配備時に確定します。Kong OperatorとOTel Operatorは独立したcontrollerです。Konnect同期はKong側、Python SDK注入はOTel側の役割です。
 
 ## 現在と追加構成
 
 | 要素 | 役割と場所 | 現在地 |
 |---|---|---|
 | Chat UI | Minikube `demo`、またはMacのNext.jsサーバー。ブラウザは表示、サーバー側がLLM/MCPを呼ぶ | 既存 |
-| Agent B / A2A | 対話とは別プロセスでTaskを実行 | 未実装 |
+| Insurance Guide / Weather Guide | A2Aで保険/気象Taskを受ける別Agent | 登録済み、本体とA2A結合は未実装 |
 | 標準Kong Gateway | Minikube `default`。MCP入口と通常MCP Proxyを提供 | 既存＋Proxy限定実証 |
 | 生成MCP Server | Konnectが生成するFastMCP。runnerがコードを起動しCode Modeを実行 | Weather/Insuranceは既存。混在Serverも実登録・読取往復済み |
 | Weather API | Minikube `demo`、合成の都市・気温データ | 既存 |
@@ -45,7 +55,7 @@ Guide登録と実行体、Conversion ListenerとContext Mesh生成MCPを分け�
 
 画像をクリックするとArchifyのインタラクティブ図を開きます。
 
-既存UIはWeatherとInsuranceの2つのMCP Serverに直接接続します。拡張構成では、Agent AがA2AでAgent Bへ委譲し、Agent Bが新しい混在MCP Serverを使います。InsuranceはOpenAPIに基づくAPI Source、Weatherは標準GatewayのMCP Proxy経由のremote MCP Sourceです。登録確認ではInsurance Product APIの1 Sourceを対照にし、6 API全体の新結合受入は後段です。
+既存UIはWeatherとInsuranceの2つのMCP Serverに直接接続します。拡張構成では、Chat UIの対話処理がGatewayのAgent入口を通じてInsurance Guide／Weather GuideへA2A委譲し、Guideが混在MCP Serverを使います。InsuranceはOpenAPIに基づくAPI Source、Weatherは標準GatewayのMCP Proxy経由のremote MCP Sourceです。登録確認ではInsurance Product APIの1 Sourceを対照にし、6 API全体の新結合受入は後段です。
 
 MCPの外向きToolは `list_tools` / `search` / `get_schema` / `execute` です。Agentが目的のAPI Toolを探し、schemaを確認してから、Code Modeのsandbox内でAPI呼出しと集計を行います。質問ごとに新しいPodを作る方式ではありません。Source付きのTool名はdiscovery結果から取得します。
 
@@ -63,6 +73,26 @@ MCPの外向きToolは `list_tools` / `search` / `get_schema` / `execute` です
 
 KongAIはModelsの `labels.source=kongai` を対象にします。開始はGemini、切替はClaude Opus、最後にGeminiへ戻す計画です。切替時はAgentのendpoint・論理Model・コード・env・imageを維持し、専用sliceのprovider/targetだけをkongctlで変更します。alias・価格・利用枠・tool/usage互換は実行前に確認します。共有Modelsは上書きしません。
 
+## 通信方式と観測点
+
+| 経路 | 通信形態 | 観測する情報 | 現在地 |
+|---|---|---|---|
+| ブラウザ → Chat UI | HTTP、UI応答ストリーム | 会話turn、進行・結果・エラー | 既存。新しい委譲UXは未結合 |
+| Chat UI対話処理 → Gateway Agent入口 → Guide | A2A over HTTP(S) | 委譲先名、Task、要求/応答、所要時間、親子span | 入口のa2a登録のみ。Guide本体と結合は未実装 |
+| Insurance/Weather Guide → Context Mesh | MCP over HTTP | meta-tool、引数/結果の保護した本文、実行span | 混在MCPは読取往復済み。Guide接続は未実装 |
+| 生成MCP → Insurance API／Weather MCP Proxy | HTTP API／remote MCP | API操作、MCP Tool、status、結果、親子span | Product healthとWeather集計の限定実証 |
+| Chat UI対話処理・各Guide → AI Gateway → KongAI | OpenAI互換HTTP | model/usage/cost、保護したLLM本文、span | 3段guardはbufferedのstub実証。実モデルと逐次SSEは未受入 |
+| 各runtime → 観測基盤 | log収集・OTLP | run/trace/request/agentの対応、欠測・切捨て | MCP→API→OTLPは実証済み。全hop/Loki/Tempo結合は後段 |
+
+A2AはAgentへの仕事の委譲、MCPはTool探索・実行、HTTP APIは業務操作に使います。俯瞰図のA2A矢印はGatewayの転送入口を含めた集約表現です。登録先Gatewayの最終配置とGuideのruntimeは実装時に固定し、登録名だけで現在の通信成立を主張しません。
+
+## デモのUXと受入条件
+
+- 利用者は一つのChat UIで質問し、必要なGuideだけへ委譲される。保険/気象のためにURLやプロトコルを手動で切り替えない。
+- 画面で委譲先、進行、回答、拒否・障害を理解できる。Guideの登録だけでなく実Taskの成功を確認する。
+- A2A/MCP/API/LLMの処理を同じ実行へ対応づけ、本文ログ、実parentを持つtrace、モデルusage/costをそれぞれ確認する。
+- Gemini→Opus→GeminiではAgent側の接続契約を維持する。必要なUI改変やAgent追加はデモ成立の手段として扱い、未検証のSSEや全hop保護を完成扱いにしない。
+
 ## 管理・ログ・費用・trace
 
 [![管理と観測は業務要求の通信経路とは別に扱う。](assets/diagrams/e2e-control-observability.png)](https://picketfence-labs.github.io/diagrams/8adf686f2f45/)
@@ -79,7 +109,7 @@ Konnectが生成したコードをinit containerが取得し、runnerが起動�
 | Grafana | LokiとTempoの相互参照 |
 | Alloy | log/OTLPの収集と転送 |
 
-E2E traceの目標はUI→Agent A→A2A→Agent B→MCP→APIとLLM呼出しです。現在の限定実証はMCP→API→OTLP sinkの区間で、全経路やTempoまでの受入ではありません。run IDの一致だけを単一traceと呼びません。元PII・credentialを保存前に除去し、保持期間と本文サイズは実装時に固定します。
+E2E traceの目標はブラウザ→Chat UIの対話処理→A2A入口→Insurance Guide／Weather Guide→MCP→APIと各LLM呼出しです。現在の限定実証はMCP→API→OTLP sinkの区間で、全経路やTempoまでの受入ではありません。run IDの一致だけを単一traceと呼びません。元PII・credentialを保存前に除去し、保持期間と本文サイズは実装時に固定します。
 
 ## 編集正本と管理責任
 

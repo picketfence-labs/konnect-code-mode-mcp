@@ -22,11 +22,11 @@ The Agent MCP End-to-End extension adds A2A delegation, LLM protection, cross-ho
 
 Select the image to open its interactive Archify diagram.
 
-The future dedicated E2E path delegates from the conversational agent to separate domain Guides over A2A. The overview above shows current registrations and runtime, distinct from the [adopted design](docs/ARCHITECTURE.en.md). The task agent uses API/MCP tools through Context Mesh and LLMs through AI Gateway. Konnect is the management plane; local runtimes centered on Minikube run the workloads. The existing Chat UI currently connects directly to two MCP servers without a separate task agent.
+In the target dedicated E2E path, the existing Chat UI server handles the conversation and delegates to Insurance Guide and/or Weather Guide over A2A according to the question. The overview above shows current registrations and runtime, distinct from the [adopted design](docs/ARCHITECTURE.en.md). The task agent uses API/MCP tools through Context Mesh and LLMs through AI Gateway. Konnect is the management plane; local runtimes centered on Minikube run the workloads. The existing Chat UI currently connects directly to two MCP servers without a separate task agent.
 
 ## Registered names and roles
 
-Konnect `local-ai-gateway` registers **Insurance Guide (demo)** and **Weather Guide (demo)** as A2A Agents. Both are domain-specific Guide registrations, separate from the UI conversational/orchestrator role. “Conversational Agent A / task Agent B” describes adopted roles, not Konnect resource names.
+Konnect `local-ai-gateway` registers **Insurance Guide (demo)** and **Weather Guide (demo)** as A2A Agents. Both are domain-specific Guide registrations, separate from the UI conversational/orchestrator role. The earlier “Agent A” meant the Chat UI conversation/delegation logic; “Agent B” grouped two delegation targets, Insurance Guide and Weather Guide. This guide now uses their names. UI changes and additional Agents are allowed when needed; acceptance depends on the overall architecture, smooth UX, suitable protocols, observability, and a working demonstration.
 
 The same Gateway registers **Insurance MCP** and **World Weather MCP** as `conversion-listener`. They convert HTTP APIs into MCP tools. They are separate from Minikube Context Mesh-generated MCP servers with four meta-tools. The Guide upstream applications are not running at this observation point. MCP/API definitions are now managed here; their shared transport Gateway and resource types remain unchanged. See [Architecture](docs/ARCHITECTURE.en.md) and [live checks](docs/testing/evidence/live-2026-12-03/README.en.md).
 

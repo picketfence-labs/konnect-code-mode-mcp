@@ -4,6 +4,8 @@
 
 This page is for development and validation. Demo readers should start at [README](../../../README.en.md), [Architecture](../../ARCHITECTURE.en.md), and [Demo](../../DEMO.en.md). [Status](../STATUS.en.md) is the current version/availability summary.
 
+Use the [current role mapping](../../ARCHITECTURE.en.md#roles-and-konnect-registration-names): Chat UI handles conversation/delegation, while Insurance Guide and Weather Guide are domain-specific targets. UI changes and additional Agents are allowed; acceptance depends on UX, protocols, observability, and a working demo.
+
 ## Extension contract
 
 Delegate from the UI Agent to a separate Agent over A2A and use API plus remote MCP sources through Context Mesh. Scope includes the standard Gateway Weather Proxy, AI Gateway2.3.3 directional guards, KongAI models, Loki/Tempo/Alloy, and kongctl model switching with fixed Agents. Preserve existing Weather/Insurance behavior and other writers’ diffs.

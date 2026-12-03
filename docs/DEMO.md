@@ -38,3 +38,4 @@ UIのTool実行、[既存Grafanaログ](testing/setup/observability/README.md)�
 
 新E2Eの受入後は、UIからA2A委譲→API/MCP両Source→本文/trace/cost確認→PIIと拒否→kongctlでGeminiからOpusへ切替→Geminiへ復帰、の順を追加します。現在の[残る受入](testing/STATUS.md#残る受入)を満たす前に、この一連が完成した実演として扱いません。
 
+目標の説明では、Chat UIの対話処理が保険ならInsurance Guide、気象ならWeather GuideへA2A委譲すると名前付きで示します。両Guideを一つの『Agent B』として実演しません。利用者は同じ画面で質問・進行・結果・失敗を確認し、担当GuideのTaskからMCP/API/LLMの観測へ辿れることを受入にします。必要な画面/Agentの改変は許容します。

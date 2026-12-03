@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "管理と観測：通信経路とは別の役割",
+    "title": "対話・Guide・Toolの管理と観測",
     "quality_profile": "showcase",
     "viewBox": [
       1250,
@@ -43,8 +43,8 @@
     {
       "id": "workloads",
       "type": "backend",
-      "label": "Agent・Gateway・MCP・API",
-      "sublabel": "要求を処理するworkload",
+      "label": "UI・Guide・Gateway・MCP・API",
+      "sublabel": "対話処理と2 Guideを含む",
       "pos": [
         900,
         65
@@ -53,7 +53,7 @@
         230,
         84
       ],
-      "tag": "Minikube"
+      "tag": "各runtimeから観測送信"
     },
     {
       "id": "otel-op",

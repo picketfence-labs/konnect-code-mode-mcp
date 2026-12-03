@@ -3,6 +3,8 @@
 - **日付**: 2026-12-02
 - **状態**: Accepted for bounded P1 canary。G1の技術受入は別途。
 
+2026-12-03名称の明確化: 対話・委譲はChat UIサーバー側、業務委譲先はInsurance GuideとWeather Guide。旧A/Bは役割の集約表現で、Agent登録名ではない。構成と受入の現行説明は[対応表](../../ARCHITECTURE.md#役割とkonnect登録名の対応)を参照。必要なUI改変・Agent追加は本人の訂正で許容された。
+
 ## コンテキスト
 
 UI AgentからのA2A委譲、Context MeshのAPI/MCP Source混在、PIIをLakeraより先に保護すること、E2E trace、KongAIモデル切替を追加する。
