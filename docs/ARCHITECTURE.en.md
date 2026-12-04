@@ -20,12 +20,12 @@ Shared `local-ai-gateway` currently hosts both Guide registrations and both Conv
 
 ## Two Gateways and Kubernetes placement
 
-On 2026-12-03, the user approved **DP1 (Kong Gateway 3.15) and DP2 (AI Gateway 2.3.3) in the same Minikube cluster**. The architecture is fixed; dedicated DP2 and Guide runtime deployment remains incomplete.
+On 2026-12-03, the user approved **DP1 (Kong Gateway 3.15) and DP2 (AI Gateway 2.3.3) in the same Minikube cluster**. Dedicated DP2 deployment/connection was verified on December4; Guide runtime and traffic integration remain incomplete.
 
 | Component | Target placement and responsibility | Status |
 |---|---|---|
 | Standard Kong Gateway 3.15 | Kubernetes, existing `default`; Context Mesh MCP entry, Weather MCP Proxy, and UI/API HTTP entry | Existing DP; bounded MCP/Proxy validation passed |
-| Dedicated AI Gateway 2.3.3 | Kubernetes, dedicated `agent-mcp-e2e-demo`; A2A Agent entry, LLM protection/model switching, and cost attribution | Target placement fixed; deployment pending |
+| Dedicated AI Gateway 2.3.3 | Kubernetes, dedicated `agent-mcp-e2e-demo`; A2A Agent entry, LLM protection/model switching, and cost attribution | Dedicated CP/DP deployed on December4, Pod Ready/Node Fully Compatible; Agent/Model configuration pending |
 | Chat UI conversation logic | Extend the existing Kubernetes `demo` Deployment; delegate from one screen | Existing UI deployed; A2A integration pending |
 | Insurance Guide / Weather Guide | Separate Deployments/Services in the dedicated Kubernetes namespace; custom images in ghcr, pinned by verified digest | Registrations only; image build/push and runtime deployment pending |
 | Generated Context Mesh MCP / business APIs / telemetry | Kubernetes; Kong Operator manages generated MCP, repo manifests own business/telemetry resources | Distinguish existing workloads from planned additions |
@@ -78,7 +78,7 @@ Each Guide has its own A2A, LLM, and MCP connections. Grafana Alloy is a separat
 | Generated MCP servers | Konnect generates FastMCP code; a runner starts it with Code Mode | Existing Weather/Insurance; mixed server registered and read-only round trip verified |
 | Weather API | Minikube `demo`; synthetic cities and temperatures | Existing |
 | Insurance APIs | Minikube `insurance`; six business APIs | Existing |
-| AI Gateway | Dedicated Kubernetes DP for conversation/Guide LLM calls, A2A forwarding, three guard stages, and model switching | Real plugins tested with stubs; permanent deployment pending |
+| AI Gateway | Dedicated Kubernetes DP for conversation/Guide LLM calls, A2A forwarding, three guard stages, and model switching | Dedicated CP/DP deployed and connected; guards tested with real Plugins/stubs, while live Model integration remains pending |
 | KongAI / Lakera | External model supply and guard evaluation | Live calls in the new design not accepted yet |
 | Kong / OTel Operator | Minikube controllers for DP/MCP resources and selected SDK injection | Existing Kong; additional OTel installed |
 | Observability | Bodies in Loki, spans in Tempo, linked in Grafana, collected by Alloy | Legacy Loki/Promtail/Grafana exist; new path pending |

@@ -56,3 +56,7 @@ python3 scripts/check_docs.py --links --pairs
 ```
 
 日英の読む順・見出し・command blockを揃えます。図はJSON IR/HTML/PNGを保存し、Markdown画像を対応するPages URLで包みます。実クリック・Viewer操作・配信hash一致を別途確認します。
+
+## P2 Operator preview
+
+- [P2 Operator更新のpreview・G2・切戻し](p2/README.md)

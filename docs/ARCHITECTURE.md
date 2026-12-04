@@ -20,12 +20,12 @@
 
 ## 2つのGatewayとKubernetesの配置
 
-2026-12-03に利用者が**同じMinikube内のDP1（Kong Gateway 3.15）とDP2（AI Gateway 2.3.3）**を承認しました。構成は確定、専用DP2とGuide本体の配備は未完了です。
+2026-12-03に利用者が**同じMinikube内のDP1（Kong Gateway 3.15）とDP2（AI Gateway 2.3.3）**を承認しました。12/4に専用DP2の配備・接続を確認しました。Guide本体と通信結合は未完了です。
 
 | 要素 | 目標の配置と責務 | 状態 |
 |---|---|---|
 | 標準Kong Gateway 3.15 | Kubernetes、既存`default`。Context Mesh生成MCPの入口、Weather MCP Proxy、UI/APIのHTTP入口 | 既存DP。MCP/Proxyの有限実証済み |
-| 専用AI Gateway 2.3.3 | Kubernetes、専用`agent-mcp-e2e-demo`。A2A Agent入口、LLM保護・モデル切替・費用帰属 | 目標配置を確定。本配置は未実施 |
+| 専用AI Gateway 2.3.3 | Kubernetes、専用`agent-mcp-e2e-demo`。A2A Agent入口、LLM保護・モデル切替・費用帰属 | 12/4専用CP/DP配備済み、Pod Ready・Node Fully Compatible。Agent/Model設定は未実装 |
 | Chat UIの対話処理 | Kubernetesの既存`demo` Deploymentを拡張。一つの画面でGuideへ委譲する | 既存UIは配置済み。A2A結合は未実装 |
 | Insurance Guide / Weather Guide | Kubernetes、専用namespaceの別Deployment/Service。自作imageをghcrへ置き、検証済みdigestで固定 | 登録のみ。image build/pushと本体配置は未実施 |
 | Context Mesh生成MCP / 業務API / 観測 | Kubernetes。生成MCPはKong Operator管理、業務/観測はrepoのmanifest管理 | 既存と後続追加を区別 |
@@ -78,7 +78,7 @@ Guide登録と実行体、Conversion ListenerとContext Mesh生成MCPを分け�
 | 生成MCP Server | Konnectが生成するFastMCP。runnerがコードを起動しCode Modeを実行 | Weather/Insuranceは既存。混在Serverも実登録・読取往復済み |
 | Weather API | Minikube `demo`、合成の都市・気温データ | 既存 |
 | Insurance APIs | Minikube `insurance`、6つの業務API | 既存 |
-| AI Gateway | 専用Kubernetes DP。対話処理/両GuideのLLM入口、A2A転送、3段guardとモデル切替 | 実Plugin＋stubの限定実証。本配置は未実装 |
+| AI Gateway | 専用Kubernetes DP。対話処理/両GuideのLLM入口、A2A転送、3段guardとモデル切替 | 専用CP/DP配備・接続済み。guardは実Plugin＋stubの限定実証で、実Model結合は未実施 |
 | KongAI / Lakera | クラスタ外のモデル供給・guard評価 | 新構成での実呼出しは未受入 |
 | Kong / OTel Operator | Minikubeのcontroller。DP/MCPの管理と対象SDK注入を分担 | 既存Kong、追加OTel導入済み |
 | 観測基盤 | Lokiに本文、Tempoにtrace、Grafanaで相互参照、Alloyで収集 | 旧Loki/Promtail/Grafanaは既存。新経路は未実装 |
