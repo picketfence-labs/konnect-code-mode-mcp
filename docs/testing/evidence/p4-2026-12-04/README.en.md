@@ -1,4 +1,4 @@
-# P4 protocol-canary results and pending application
+# P4 direct and Gateway-transit protocol-canary results
 
 > 日本語: [README.md](README.md)
 
@@ -11,10 +11,11 @@ These results fix the A2A contract for two Guides. They do not prove model respo
 | Direct Kubernetes communication | Role Cards/four0.3/1.0 calls, then ten final buffered/incremental-stream/cancel cases with measured progress lead time | [Initial four](direct-probe-01.json), [final ten](cluster-direct-01.json) |
 | Deployment/image | Two Deployments/ClusterIP Services in the existing namespace; Ready, UID10001, matching live config IDs and zero declarative drift | [Runtime summary](canary-runtime.json); environment-specific receipts remain private |
 | Declarative boundary |7 tests reject other namespaces/parents/updates, auth/proxy/raw logging, duplicates/Model intrusion, mutable tags and mismatched content IDs | `tests/e2e/p4/` |
-| Two Konnect Agents | Saved plan only:2 creates,0 updates/deletes. Not applied | [Plan summary](agent-plan-receipt.json); full plan remains private |
+| Two Konnect Agents | User-approved apply on December5:2 creates,0 failures. Both read back; post-apply plan has zero changes | [Apply summary](agent-apply-receipt.json), [original plan](agent-plan-receipt.json); full plan/live IDs remain private |
+| AI Gateway2.3.3 transit | Both Cards and ten buffered/incremental-stream/cancel cases passed. Working4–9ms; artifacts254–260ms | [Initial failure](gateway-probe-20261205-01.json), [ten passing cases](gateway-probe-20261205-02.json) |
 
 The image uses Node22.23.5, SDK1.3.0, Express5.3.0 and arm64. For this protocol fixture only, load a content-derived tag into Minikube cache with Never pull. Final Guide ghcr digest delivery is not complete. Distinguish registry manifest digests from image config IDs.
 
-LLM/Lakera/MCP/business API calls:0. The Cards support both versions, but actual AI Gateway2.3.3 Card rewriting, JSON-RPC, SSE and cancellation remain post-registration checks. Do not treat nine SDK-only/four direct successes as Gateway acceptance. The old UI path, Model/Provider/auth/guard and full-hop exporters remain unintegrated.
+LLM/Lakera/MCP/business API calls:0. Gateway Card retrieval, JSON-RPC, incremental SSE and0.3 cancellation were measured after registration. The initial Card check failed because name was absent; a later run passed all ten cases. The initial response body was not saved, so configuration propagation is not a proven cause. Full Card-field rewriting is not exhaustively verified. Keep SDK, direct and Gateway results separate. The old UI path, Model/Provider/auth/guard and full-hop exporters remain unintegrated.
 
 JSON here contains pass/fail, role and fixed public artifact identifiers. It includes no credentials, management CP IDs, environment dumps or real records.

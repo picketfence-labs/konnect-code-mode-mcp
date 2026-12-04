@@ -44,6 +44,14 @@ kubectl --context minikube get pods -n default
 | Pod | `http://GATEWAY_SERVICE.default.svc.cluster.local/mcp/SERVER_NAME` | cluster内MCP |
 | Mac | `http://localhost:8088/health` | port-forward時のWeather API直結 |
 
+## 通常入口が再び開かない場合
+
+PodがReadyでも、Macの80/443転送が止まると`http://localhost/chat-ui`は接続拒否になります。12/5にはMinikube1.38.1がAPI一覧のTLS timeout後にSSH転送を停止・再作成し、再びsudo待ちへ戻る状態を確認しました。HTTP/1.1診断設定でも再発し、恒久対策とはしていません。
+
+既存Gateway Serviceへの一時port-forwardなら`http://127.0.0.1:18080/chat-ui`で同じUIを確認できます。通常入口の代替として運用者が用意する固定SSH転送は、現在のMinikube SSH port・公開host key・Gateway ClusterIPを照合し、127.0.0.1の80/443だけを転送します。TLS/host-key検証やOSのprivileged-port保護は緩和しません。既存Tunnelとの二重待受を避け、必要なsudo認証は本人がterminalで完了します。
+
+12/5に本人が固定転送のsudo認証を完了し、通常URLのHTML・API health・Grafana healthとブラウザ表示を確認しました。一時18080は停止し、その後も通常入口はHTTP200でした。再起動後の自動復旧や長時間安定性は未確認です。profile再作成やService変更で接続先が変わった場合は転送設定を再照合します。
+
 ## MacでChat UIを起動する
 
 cluster側のAPI/MCPとtunnelを先に用意します。`chat-ui/` で次を実行し、`.env.local`へ管理者が供給した設定を反映します。既存ファイルは上書きしません。

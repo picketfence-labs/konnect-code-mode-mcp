@@ -11,7 +11,7 @@ Insurance GuideとWeather Guideを別runtimeへ配備する前に、A2Aの通信
 | SDK/HTTP host | `@a2a-js/sdk`1.3.0、Express5.3.0、Node22.23.5の非root imageで9契約成功 |
 | 通信 | A2A0.3/1.0のCard、JSON-RPC通常応答、streamの進行→artifact→完了、固定エラー、0.3 Task取消し |
 | 共通imageと2つの役割 | `services/guide-agent/`。各Deployment/Serviceは別。`GUIDE_ROLE`でInsurance/Weatherを選ぶ |
-| Konnect宣言 | 既存専用GatewayへAgent2件CREATE、UPDATE/DELETE0のsaved plan。実適用は会話確認待ち |
+| Konnect宣言 | 既存専用GatewayへAgent2件CREATE、UPDATE/DELETE0のsaved planを本人承認後12/5に適用。Agent2件のreadbackと再plan変更0を確認 |
 | Kubernetes | protocol canaryだけをMinikube cacheで配備済み。2 Deployment/ClusterIPがReady、UID10001・live image ID一致。正式Guideのghcr配布は未完了 |
 | 全Agent機能 | GuideのLLM/MCP実行、UIのA2A委譲、保護/全hop exporter、KongAI切替は後続 |
 
@@ -66,7 +66,7 @@ helperは現在の専用Gatewayのownerを読み、各changeのnamespace・paren
 python3 scripts/e2e_p4_guides_render.py --image agent-mcp-e2e-guide:p4-canary-SHORT_CONFIG_ID --local-image-id sha256:IMAGE_CONFIG_ID --output /private/tmp/e2e-guides-cache-01.json
 ```
 
-placeholderは実測IDで置き換えます。schema/admissionのserver dry-run後に専用4資源だけを適用し、両RoleのCardと0.3/1.0直接通信4件、最終fixtureでは通常/逐次stream/取消しの10件が成功しました。`canary`は測定用に250msだけ中断可能な待機を持ち、進行通知が先着することを確認します。[結果](../evidence/p4-2026-12-04/README.md)。現在Konnect Agentは未登録なので、Gateway越しの互換は未受入です。
+placeholderは実測IDで置き換えます。schema/admissionのserver dry-run後に専用4資源だけを適用し、両RoleのCardと0.3/1.0直接通信4件、最終fixtureでは通常/逐次stream/取消しの10件が成功しました。`canary`は測定用に250msだけ中断可能な待機を持ち、進行通知が先着することを確認します。[結果](../evidence/p4-2026-12-04/README.md)。12/5に本人承認済みplanでAgent2件を登録し、実AI Gateway2.3.3越しでも同じ10件が成功しました。両Card、A2A0.3/1.0の通常応答・逐次stream、0.3取消しを確認。進行通知は4〜9ms、artifactは254〜260msで到着しました。初回のCard検証失敗と、その後の成功を[結果](../evidence/p4-2026-12-04/README.md)に分けて保存しています。
 
 ## imageとruntimeの準備
 

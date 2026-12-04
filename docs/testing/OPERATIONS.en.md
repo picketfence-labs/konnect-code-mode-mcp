@@ -44,6 +44,14 @@ Keep the verified context explicit in cluster commands. The Mac reaches the Gate
 | Pod | `http://GATEWAY_SERVICE.default.svc.cluster.local/mcp/SERVER_NAME` | Internal MCP endpoint |
 | Mac | `http://localhost:8088/health` | Direct Weather API under port-forward |
 
+## When the normal entry stops opening again
+
+A Ready UI Pod does not prove Mac forwarding on80/443. Without that forwarding, `http://localhost/chat-ui` refuses connections. On December5, Minikube1.38.1 API-list TLS timeouts stopped/recreated SSH forwarding and returned to sudo authentication. The HTTP/1.1 diagnostic setting also reproduced the problem; it is not a permanent fix.
+
+A temporary port-forward to the existing Gateway Service exposes the same UI at `http://127.0.0.1:18080/chat-ui`. An operator-prepared fixed SSH forward checks the current Minikube SSH port, public host key and Gateway ClusterIP, then forwards only127.0.0.1 ports80/443. Preserve TLS/host-key validation and privileged-port protection. Avoid duplicate listeners with the existing Tunnel; the user completes sudo authentication in the terminal.
+
+On December5, the user completed fixed-forward sudo authentication. Normal-URL HTML, API/Grafana health and browser rendering passed. The temporary18080 forward was stopped; the normal entry still returned HTTP200. Automatic recovery after restart and long-running stability remain unverified. Recheck destinations after profile recreation or Service changes.
+
 ## Start the Chat UI locally
 
 Prepare cluster APIs/MCP and the tunnel first. Run the following from `chat-ui/`, then set the owner-supplied values in `.env.local`. Do not overwrite an existing file.

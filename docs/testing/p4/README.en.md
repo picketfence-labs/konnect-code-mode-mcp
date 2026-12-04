@@ -11,7 +11,7 @@ This P4 entry verifies the communication contract before deploying Insurance Gui
 | SDK/HTTP host | `@a2a-js/sdk`1.3.0, Express5.3.0; nine contracts passed on a nonroot Node22.23.5 image |
 | Communication | A2A0.3/1.0 Cards, buffered JSON-RPC, streaming working→artifact→completed, fixed errors and0.3 task cancellation |
 | Shared image, two roles | `services/guide-agent/`; separate Deployments/Services selected by `GUIDE_ROLE` |
-| Konnect declaration | Saved plan adds two Agents to the existing dedicated Gateway; zero updates/deletes. Conversation confirmation is pending |
+| Konnect declaration | User-approved saved plan applied on December5: two creates, zero updates/deletes. Both Agents read back; post-apply plan has zero changes |
 | Kubernetes | Protocol-only canaries run from Minikube cache. Two Deployments/ClusterIP Services are Ready, UID10001/live image IDs match. Final Guide ghcr delivery remains pending |
 | Full Agent behavior | Guide LLM/MCP execution, UI A2A delegation, guards/full-hop exporters and KongAI switching remain later work |
 
@@ -66,7 +66,7 @@ Preserve the final Guide ghcr digest contract. This protocol fixture has no LLM/
 python3 scripts/e2e_p4_guides_render.py --image agent-mcp-e2e-guide:p4-canary-SHORT_CONFIG_ID --local-image-id sha256:IMAGE_CONFIG_ID --output /private/tmp/e2e-guides-cache-01.json
 ```
 
-Replace placeholders with measured IDs. After server dry-run, only four dedicated resources were applied. Both role Cards and four direct0.3/1.0 calls passed. The final fixture also passed ten buffered/incremental-stream/cancel cases. The canary waits250ms with cancellation support to measure progress arriving before results. See [results](../evidence/p4-2026-12-04/README.en.md). Konnect Agents are not registered yet, so Gateway compatibility remains unaccepted.
+Replace placeholders with measured IDs. After server dry-run, only four dedicated resources were applied. Both role Cards and four direct0.3/1.0 calls passed. The final fixture also passed ten buffered/incremental-stream/cancel cases. The canary waits250ms with cancellation support to measure progress arriving before results. See [results](../evidence/p4-2026-12-04/README.en.md). The user-approved plan registered both Agents on December5. The same ten cases then passed through actual AI Gateway2.3.3: both Cards, A2A0.3/1.0 buffered/incremental streams and0.3 cancellation. Progress arrived in4–9ms; artifacts in254–260ms. The [results](../evidence/p4-2026-12-04/README.en.md) preserve the initial Card-check failure separately from the later success.
 
 ## Prepare the image and runtime
 
