@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "DP2：1つのAI Gateway内の3保護段",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1250,
+      710
+    ]
+  },
+  "components": [
+    {
+      "id": "input-guard",
+      "type": "security",
+      "label": "① 入力Sanitizer",
+      "sublabel": "要求PIIを先に除去",
+      "pos": [
+        485,
+        223.51851851851853
+      ],
+      "size": [
+        230,
+        73.62962962962963
+      ],
+      "tag": "DP2 / AI Gateway 2.3.3"
+    },
+    {
+      "id": "lakera-guard",
+      "type": "security",
+      "label": "② Lakera guard",
+      "sublabel": "入力・出力を評価",
+      "pos": [
+        900,
+        56.97530864197531
+      ],
+      "size": [
+        230,
+        73.62962962962963
+      ],
+      "tag": "DP2 / AI Gateway 2.3.3"
+    },
+    {
+      "id": "output-guard",
+      "type": "security",
+      "label": "③ 出力Sanitizer",
+      "sublabel": "応答PIIを先に除去",
+      "pos": [
+        900,
+        223.51851851851853
+      ],
+      "size": [
+        230,
+        73.62962962962963
+      ],
+      "tag": "DP2 / AI Gateway 2.3.3"
+    },
+    {
+      "id": "kongai",
+      "type": "external",
+      "label": "KongAI Models",
+      "sublabel": "Gemini ⇄ Claude Opus",
+      "pos": [
+        485,
+        569.7530864197531
+      ],
+      "size": [
+        230,
+        73.62962962962963
+      ],
+      "tag": "外部モデル供給"
+    },
+    {
+      "id": "lakera",
+      "type": "external",
+      "label": "Lakera",
+      "sublabel": "外部guard評価サービス",
+      "pos": [
+        900,
+        407.5925925925926
+      ],
+      "size": [
+        230,
+        73.62962962962963
+      ],
+      "tag": "実SaaSは未検証"
+    },
+    {
+      "id": "chat-ui",
+      "type": "frontend",
+      "label": "Chat UI",
+      "pos": [
+        70,
+        56.97530864197531
+      ],
+      "size": [
+        230,
+        73.62962962962963
+      ],
+      "sublabel": "対話・委譲の処理",
+      "tag": "Kubernetes / demo"
+    },
+    {
+      "id": "insurance-guide",
+      "type": "backend",
+      "label": "Insurance Guide",
+      "pos": [
+        70,
+        223.51851851851853
+      ],
+      "size": [
+        230,
+        73.62962962962963
+      ],
+      "sublabel": "保険の業務Agent",
+      "tag": "Kubernetes / ghcr image"
+    },
+    {
+      "id": "weather-guide",
+      "type": "backend",
+      "label": "Weather Guide",
+      "pos": [
+        70,
+        407.5925925925926
+      ],
+      "size": [
+        230,
+        73.62962962962963
+      ],
+      "sublabel": "気象の業務Agent",
+      "tag": "Kubernetes / ghcr image"
+    }
+  ],
+  "connections": [
+    {
+      "id": "input-guard-lakera-guard",
+      "from": "input-guard",
+      "to": "lakera-guard",
+      "label": "保護済み入力",
+      "variant": "security"
+    },
+    {
+      "id": "lakera-guard-output-guard",
+      "from": "lakera-guard",
+      "to": "output-guard",
+      "label": "local hop",
+      "variant": "security",
+      "labelDy": 56.97530864197531
+    },
+    {
+      "id": "output-guard-kongai",
+      "from": "output-guard",
+      "to": "kongai",
+      "label": "LLM要求 1回",
+      "variant": "default"
+    },
+    {
+      "id": "lakera-guard-lakera",
+      "from": "lakera-guard",
+      "to": "lakera",
+      "label": "評価 / HTTPS",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "right",
+      "via": [
+        [
+          1190,
+          93.79012345679013
+        ],
+        [
+          1190,
+          444.4074074074074
+        ]
+      ]
+    },
+    {
+      "id": "ui-llm",
+      "from": "chat-ui",
+      "to": "input-guard",
+      "label": "OpenAI互換",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "top"
+    },
+    {
+      "id": "insurance-llm",
+      "from": "insurance-guide",
+      "to": "input-guard",
+      "label": "OpenAI互換",
+      "variant": "emphasis"
+    },
+    {
+      "id": "weather-llm",
+      "from": "weather-guide",
+      "to": "input-guard",
+      "label": "OpenAI互換",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "bottom"
+    }
+  ],
+  "cards": []
+}

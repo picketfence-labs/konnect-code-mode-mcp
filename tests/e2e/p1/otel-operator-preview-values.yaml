@@ -1,0 +1,34 @@
+# REVIEW INPUT ONLY. Not an installation authorization or production values.
+# Chart opentelemetry-operator 0.130.0 / operator 0.164.0.
+manager:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+admissionWebhooks:
+  certManager:
+    enabled: false
+  autoGenerateCert:
+    enabled: true
+    recreate: false
+  namespaceSelector:
+    matchExpressions:
+      - key: kubernetes.io/metadata.name
+        operator: In
+        values: [default, agent-mcp-e2e-demo]
+  objectSelector:
+    matchLabels:
+      demo.konghq.com/project: agent-mcp-e2e-demo
+  pods:
+    failurePolicy: Ignore
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [default, agent-mcp-e2e-demo]
+    objectSelector:
+      matchLabels:
+        demo.konghq.com/project: agent-mcp-e2e-demo

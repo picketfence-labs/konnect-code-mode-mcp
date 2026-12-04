@@ -1,70 +1,105 @@
 # konnect-code-mode-mcp
 
-> Japanese (authoritative): [README.md](README.md) — this English version is a translation.
+> 日本語: [README.md](README.md)
 
-This demo environment uses Kong Konnect **Context Mesh** and **Code Mode** to demonstrate
-how they reduce LLM token usage for AI agents. The Japanese version is authoritative.
+A local demo of Kong Konnect Context Mesh and Code Mode. An AI agent processes API data on the server and receives a small result. Try World Weather and Insurance from the browser-based Chat UI.
 
-## Purpose
+The Agent MCP End-to-End extension adds A2A delegation, LLM protection, cross-hop observability, and model switching. This guide distinguishes the existing direct-MCP demo from the adopted E2E design, which is still being implemented.
 
-When handling large datasets through MCP, raw data returned by an API enters the LLM context and consumes tokens. **Code Mode** processes data with Python in a sandbox and returns only the smaller processed result to the AI agent.
+## Start here
 
-For World Weather, the upstream API contains 12,000 temperature records. When the AI agent receives a query such as **“Get the top 5 cities by average temperature in March over the past 10 years”**, it:
+| Your task | Read |
+|---|---|
+| Understand the system and runtime locations | [Architecture](docs/ARCHITECTURE.en.md) |
+| Check available features, gaps, and versions | [Status](docs/testing/STATUS.en.md) |
+| Present the demo and choose prompts | [Demo guide](docs/DEMO.en.md) |
+| Set up, configure, stop, or resume | [Operations](docs/testing/OPERATIONS.en.md) |
+| Check behavior and evidence | [Testing](docs/testing/README.en.md) and [verification procedure](docs/testing/INSTRUCTIONS.en.md) |
 
-1. Groups the records.
-2. Aggregates a selected field for each group (sum or average).
-3. Returns only the **Top5** calculated values to the AI agent (no raw data).
+## Approved system architecture
 
-Definitions are configured in the **Konnect UI**. Execution (Kong DP / Context Mesh components) runs on **local Kubernetes (Minikube)**. See the upstream repository [kong-gateway/context-mesh](https://github.com/kong-gateway/context-mesh).
+[![Approved two-DP design. DP1 handles Context Mesh/MCP; DP2 handles A2A/LLM. Both target one Minikube cluster; dedicated deployment remains incomplete.](docs/assets/diagrams/e2e-whole-system.png)](https://picketfence-labs.github.io/diagrams/fe9c078f945b/)
 
-The demo also includes a **Chat UI** (Next.js + Vercel AI SDK; see [ADR-0004](docs/decisions/0004-chat-ui-tech-stack.md)) so you can try the same queries in a browser. The screenshot below shows a World Weather query, the Code Mode internal tool calls list_tools / get_schema / execute (multiple times), and response sizes of a few thousand characters rather than 12,000 raw records:
+Select the image to open its interactive Archify diagram. Diagram labels are Japanese; the fixed Viewer controls are English.
 
-![Chat UI query result](assets/images/chat-ui-query-result.png)
+The user approved **two data planes in one Kubernetes cluster** on 2026-12-03.
 
-## Use cases
+| Data plane | Product and responsibility | Placement |
+|---|---|---|
+| DP1 | Kong Gateway 3.15: generated Context Mesh MCP entry, Weather MCP Proxy, and existing UI/API HTTP entry | Existing Minikube `default`; managed by Kong Operator |
+| DP2 | AI Gateway 2.3.3: A2A forwarding to Guides, LLM protection, model switching, and cost attribution | Dedicated `agent-mcp-e2e-demo` in the same Minikube cluster |
 
-The Chat UI connects to two MCP Servers at once. Tool names beginning with `weather_` and `insurance_` identify the destination.
+The Chat UI server handles conversation and delegates over A2A through DP2 to Insurance Guide or Weather Guide. Guides use API/MCP tools through DP1 and Context Mesh, and KongAI models through DP2. Each Guide has its own Deployment/Service and a custom ghcr image pinned by verified digest. Konnect, KongAI, and Lakera remain outside the cluster.
 
-| Use case | Value demonstrated | MCP Server | Test cases |
-|---|---|---|---|
-| World Weather | Aggregate 12,000 records in the sandbox and return only the Top5 to reduce token usage | `/mcp/world-monthly-temperature` | [TEST_WORLD_WEATHER.en.md](TEST_WORLD_WEATHER.en.md) |
-| Insurance | Register the local OpenAPI specifications as-is and select and aggregate the required Tool from 6 APIs and 32 Tools | `/mcp/kong-insurance` | [TEST_INSURANCE.en.md](TEST_INSURANCE.en.md) |
+**Architecture approval does not mean deployment is complete.** Dedicated DP2, Guide runtimes, and cross-hop observability remain unfinished. See the [pre-migration deployment](docs/ARCHITECTURE.en.md#current-deployment) and [Status](docs/testing/STATUS.en.md) for the existing direct-MCP UI and shared Docker Gateway. Read the [two-DP paths and ownership](docs/ARCHITECTURE.en.md#two-gateways-and-kubernetes-placement) and [decision record](docs/development/decisions/0010-two-dataplanes-kubernetes.en.md).
 
-## Overview
+## Registered names and roles
 
-[![Code Mode overview: keep raw data aggregation inside the sandbox](assets/diagrams/readme-overview.png)](https://picketfence-labs.github.io/diagrams/1390f7160707/)
+Konnect `local-ai-gateway` registers **Insurance Guide (demo)** and **Weather Guide (demo)** as A2A Agents. Both are domain-specific Guide registrations, separate from the UI conversational/orchestrator role. The earlier “Agent A” meant the Chat UI conversation/delegation logic; “Agent B” grouped two delegation targets, Insurance Guide and Weather Guide. This guide now uses their names. UI changes and additional Agents are allowed when needed; acceptance depends on the overall architecture, smooth UX, suitable protocols, observability, and a working demonstration.
 
-*(Click the image to open the interactive version.)*
+The same Gateway registers **Insurance MCP** and **World Weather MCP** as `conversion-listener`. They convert HTTP APIs into MCP tools. They are separate from Minikube Context Mesh-generated MCP servers with four meta-tools. The Guide upstream applications are not running at this observation point. MCP/API definitions are now managed here; their shared transport Gateway and resource types remain unchanged. See [Architecture](docs/ARCHITECTURE.en.md) and [live checks](docs/testing/evidence/live-2026-12-03/README.en.md).
 
-## Repository structure
+## Current environments and access
+
+These are the local demo entry points verified on 2026-12-03. Substitute your own host, namespace, and Service names in another environment.
+
+| Environment/feature | Entry/endpoint | Authentication/status |
+|---|---|---|
+| Konnect Console | [cloud.konghq.com](https://cloud.konghq.com/), US / `hashi-sandbox` | Organization SSO/user login. Context Mesh CP `context-mesh-demo`; shared AI Gateway `local-ai-gateway` |
+| Konnect administration API | `https://us.api.konghq.com` | Administrative PAT, separate from execution Consumer keys |
+| Chat UI | [localhost/chat-ui](http://localhost/chat-ui) | Local access; UI server holds model/MCP authentication |
+| Local development UI | `http://localhost:3000/chat-ui` | Only while `npm run dev` runs |
+| Grafana | [localhost/grafana](http://localhost/grafana), health `/grafana/api/health` | Legacy local anonymous Admin; not an external-sharing configuration |
+| Context Mesh Weather MCP | `http://localhost/mcp/world-monthly-temperature` | Existing local MCP entry, four meta-tools |
+| Context Mesh Insurance MCP | `http://localhost/mcp/kong-insurance` | Existing local MCP entry, four meta-tools |
+| Context Mesh mixed MCP | `http://localhost/mcp/agent-mcp-e2e-p1-mixed` | Product API plus remote Weather MCP; registered and read-only round trip verified |
+| Standard Gateway P1 MCP Proxy | `http://localhost/mcp/e2e-weather-proxy-canary` | Dedicated canary Route |
+| AI Gateway (shared transport) | `https://localhost:17443` | Existing shared DP2.3.2; environment owner manages development certificate trust |
+| Insurance Guide registration | `https://localhost:17443/workshop/agents/insurance` | A2A proxy; upstream Guide is not running |
+| Weather Guide registration | `https://localhost:17443/workshop/agents/world-weather` | A2A proxy; upstream Guide is not running |
+| Insurance Conversion MCP | `https://localhost:17443/workshop/mcp/insurance` | Key-auth/ACL, two tools |
+| Weather Conversion MCP | `https://localhost:17443/workshop/mcp/world-weather` | Key-auth/ACL, two tools |
+| Weather API | `http://localhost/mock-api`, health `/mock-api/health` | Local synthetic API |
+| Insurance Product reads | `http://localhost/products` | Product reads through the local Gateway with Host header `host.docker.internal` |
+| Insurance APIs inside Pods | `http://SERVICE.insurance.svc.cluster.local:8000` | SERVICE is `customer/product/application/policy/claim/simulation`; not directly browser-reachable |
+
+### Authentication information
+
+- Guide/Conversion MCP uses identity provider `codex-pro-key-auth` and header **`X-Local-Gateway-Key`**. The caller ACL is `codex-pro-clients`; MCP tools have an additional ACL.
+- The environment owner supplies a key for an authorized existing Consumer. Pass it to server-side UI/Agent runtimes; never put values in README, Git, or browser bundles.
+- Supply the Konnect administrative PAT from the existing secret store into the administration CLI environment. Do not use it as the runtime header key.
+- URLs and registrations alone do not prove startup, authorization, or final E2E behavior. Select coverage from the [testing index](docs/testing/README.en.md).
+
+## Existing use cases
+
+| Scenario | Input and value | Details |
+|---|---|---|
+| World Weather | Calculate the top five March temperatures from a fixture of 100 cities and 12,000 records. Code Mode performs repeated API calls and aggregation | [Weather checks](docs/testing/scenarios/TEST_WORLD_WEATHER.en.md) |
+| Insurance | Select tools from six APIs and 32 tools, join products, applications, policies, and claims, and calculate conversion or paid totals; also simulate a premium | [Insurance checks](docs/testing/scenarios/TEST_INSURANCE.en.md) |
+
+The fixtures are synthetic. A March aggregation processes 1,000 records. The 12,000-record dataset does not prove that a measured baseline sent every record to an LLM. Some Insurance APIs can return individual records; the repository does not guarantee that every path suppresses raw data.
+
+## Try the existing demo
+
+1. Prepare Docker, Minikube, kubectl, Helm, and access to Konnect. For the local UI, also install Node.js 22 and npm.
+2. Follow [Operations](docs/testing/OPERATIONS.en.md) to prepare the Gateway, Weather API, optional Insurance services, MCP definitions, and UI.
+3. If the environment already exists, start with the health and MCP checks in the [verification procedure](docs/testing/INSTRUCTIONS.en.md).
+4. Open `http://localhost/chat-ui`, or `http://localhost:3000/chat-ui` for the local development UI.
+5. Run the prompts in the [demo guide](docs/DEMO.en.md) and check [results and logs](docs/testing/README.en.md).
+
+Obtain model access and authentication from your environment owner. The new E2E design uses KongAI. External LLM calls may incur charges. Operations documents the commands, variables, and ownership boundaries.
+
+## Repository map
 
 | Path | Contents |
 |---|---|
-| [README.md](README.en.md) | This file (purpose, structure, overview) |
-| [INSTRUCTIONS.md](INSTRUCTIONS.en.md) | **Demo verification steps** (connectivity, queries, Top5 / token reduction checks after deployment) |
-| [TEST_WORLD_WEATHER.md](TEST_WORLD_WEATHER.en.md) | World Weather test cases (inputs/outputs/screenshots/actual logs) |
-| [TEST_INSURANCE.md](TEST_INSURANCE.en.md) | Insurance test cases (inputs/outputs/screenshots/actual logs) |
-| [deploy/README.md](deploy/README.en.md) | Minikube deployment steps (mock-api) |
-| [deploy/insurance/](deploy/insurance/) | Insurance API manifests and Context Mesh registration steps |
-| [CODE_MODE.md](CODE_MODE.en.md) | Context Mesh / Code Mode research notes, architecture, and implementation approach |
-| [CODE_MODE_LOCAL_TEST.md](CODE_MODE_LOCAL_TEST.en.md) | Demo design and local unit verification steps (normally unnecessary) |
-| [CLAUDE.md](CLAUDE.md) | Agent project guidance, requirements, constraints, and conventions (Japanese) |
-| [mock-api/](mock-api/) | Demo mock API (temperature), test data, and OpenAPI spec |
-| [chat-ui/](chat-ui/) | Demo Chat UI (Next.js + Vercel AI SDK + MCP client) |
-| [deploy/](deploy/) | Minikube deployment manifests (mock-api / Chat UI / logging stack) |
+| `chat-ui/` | Next.js, Vercel AI SDK, and MCP clients; authentication and tool execution stay server-side |
+| `mock-api/` | Weather API, OpenAPI, and deterministic fixtures |
+| `deploy/` | Operator, APIs, UI, and legacy logging manifests and procedures |
+| `docs/` | Architecture, status, demo, operations, tests, requirements, and ADRs |
+| `docs/testing/p1/` | E2E feasibility checks and registration templates |
+| `scripts/` and `tests/` | Baseline capture and bounded probes |
+| `docs/assets/diagrams/` | Diagram JSON IR, HTML, and PNG |
 
-## Build and verification flow
+For development decisions, read the [Design Brief](docs/development/design-brief.en.md) and [ADRs](docs/development/decisions/). [Code Mode research](docs/development/history/CODE_MODE.en.md) and [local isolation tests](docs/testing/code-mode/CODE_MODE_LOCAL_TEST.en.md) are dated technical references. [Status](docs/testing/STATUS.en.md) defines current availability and versions.
 
-[![Demo environment build and verification flow](assets/diagrams/readme-build-verify-flow.png)](https://picketfence-labs.github.io/diagrams/dc9cd2ffdc49/)
-
-*(Click the image to open the interactive version.)*
-
-- **Deployment**: [deploy/README.md](deploy/README.en.md) (mock-api deployment to Minikube).
-- **Verification**: [INSTRUCTIONS.md](INSTRUCTIONS.en.md) (connectivity, demo queries, and Top5 / token reduction checks after deployment). See [World Weather](TEST_WORLD_WEATHER.en.md) and [Insurance](TEST_INSURANCE.en.md) for individual test cases.
-- **Research notes / architecture**: [CODE_MODE.md](CODE_MODE.en.md) (how Code Mode works, token reduction principles, and code generation details).
-- **Local unit verification (usually unnecessary)**: [CODE_MODE_LOCAL_TEST.md](CODE_MODE_LOCAL_TEST.en.md) only if you want to check Code Mode locally without Konnect / K8s.
-
-## References
-
-- Upstream repository: <https://github.com/kong-gateway/context-mesh>
-- FastMCP Code Mode: <https://gofastmcp.com/servers/transforms/code-mode>

@@ -1,0 +1,52 @@
+# Availability and validation status
+
+> 日本語: [STATUS.md](STATUS.md)
+
+As of 2026-12-03. Versions and workload metadata refer to observations saved on that date. They do not prove a clean-clone rebuild or the live state when you read this page.
+
+Target placement (user instruction, 12/3): dedicated AI Gateway 2.3.3 and Insurance/Weather Guide run in the same Minikube cluster. Custom Guide images use ghcr with pinned digests. This fixes the deployment target; image build/push and dedicated DP/Guide deployment are still pending.
+
+The two-DP architecture was approved on 2026-12-03: DP1 is standard Gateway3.15; DP2 is dedicated AI Gateway2.3.3. Both DPs and Guides target the same Kubernetes cluster. Read the [decision](../development/decisions/0010-two-dataplanes-kubernetes.en.md) separately from runtime status below.
+
+## What you can try and what is in progress
+
+| Feature | Status | Evidence boundary |
+|---|---|---|
+| Chat UI directly connected to Weather/Insurance MCP | Existing | Prior UI demonstrations and case evidence; workload metadata checked on 12/3 |
+| Weather API/aggregation and Insurance queries | Existing | Fixtures and earlier cases retained; not acceptance of the new E2E path |
+| Standard Gateway Weather MCP Proxy | Bounded validation | Ten March records for one city and mean 11.09°C matched the direct control |
+| New server mixing API and remote MCP sources | Registered and live round trip passed | Created Source/interface/mappings from this repo; Product health and Weather ten-record mean11.09°C passed on the generated MCP |
+| Directional three-stage Sanitizer/Lakera path | Bounded validation | Real AI Gateway with protocol stubs, eight acceptance cases, buffered only |
+| SDK injection into generated MCP and parent spans | Bounded validation | Admission and two MCP/API/OTLP runs; generated-code hashes match |
+| Insurance/Weather Guide A2A integration, full-hop bodies, Tempo, KongAI switching | Not implemented/accepted | Integration and real Provider tests remain |
+
+## Observed and planned versions
+
+| Component | Observed/tested version | Plan |
+|---|---|---|
+| Kubernetes | Minikube v1.35.1, 4 CPU, 12 GiB | Reuse the existing profile |
+| Standard Gateway | Running image tag 3.15; P1 fixture 3.15.0.1 | Retain as MCP entry/Proxy |
+| Chat UI | Image/package 0.4.0 | Extend the existing UI |
+| Weather runtime | Runner0.5.0 / FastMCP3.3.1 | Preserve existing runtime |
+| Insurance runtime | Runner0.10.0 / FastMCP3.4.11 | Preserve existing runtime |
+| Insurance API | Image v0.1.1, OpenAPI v0.1.3 | Distinguish API and specification versions |
+| Kong Operator | Nightly20260904 / chart1.4.0 | Planned update to 2.4.0 / chart1.5.0 |
+| Shared AI Gateway (current) | local-ai-gateway / 2.3.2 | Separate worktree; registers two Guides and two Conversion Listeners. Guide upstreams are not running |
+| AI Gateway | 2.3.3 tested in a temporary environment | Dedicated deployment pending |
+| OTel Operator | 0.164.0 / chart0.130.0 installed | Apply only to selected labels |
+| Legacy telemetry | Loki2.6.1 / Promtail3.5.1 / Grafana10.3.3 | Alloy/Tempo versions not fixed yet |
+
+## Remaining acceptance checks
+
+1. Use the registered mixed server and successful API/remote MCP round trip as the baseline for post-update regressions and integration of all six Insurance APIs.
+2. Check legacy MCP/API regressions, stop/resume, and rollback after infrastructure updates.
+3. Integrate actual A2A, LLM calls from Chat UI conversation logic and both Guides, full-hop bodies, and parent-linked traces.
+4. Test real guard pass/reject/failure cases, protected bodies, and cost deduplication.
+5. Verify Gemini to Opus to Gemini with unchanged Agents and a user rerun of the demo guide.
+
+## Read the evidence
+
+[P1 results](p1/p1-results.en.md) retain probe boundaries and failed attempts. Earlier statements such as “not installed” describe the time of that record. Use this page for the current summary. Eight SDK test resources were removed; the added OTel Operator and registration Proxy remain. P1 made zero live KongAI/Lakera calls.
+
+The public repository contains reusable sources, fixtures, and templates. Credentials, concrete management IDs, and environment receipts are not public. This document does not imply that a third party can independently reproduce every result from non-public evidence.
+

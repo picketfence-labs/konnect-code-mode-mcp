@@ -1,0 +1,296 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "移行前の実配置：共有GatewayはDocker",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1030,
+      590
+    ]
+  },
+  "components": [
+    {
+      "id": "ai-registry",
+      "type": "cloud",
+      "label": "Konnect Agent / MCP登録",
+      "sublabel": "Agent登録2件 / MCP登録2件",
+      "pos": [
+        20,
+        26.417910447761194
+      ],
+      "size": [
+        280,
+        79.25373134328358
+      ],
+      "tag": "両Guideはa2a / MCPはConversion"
+    },
+    {
+      "id": "mesh-control",
+      "type": "cloud",
+      "label": "Konnect Context Mesh",
+      "sublabel": "API Source×7 / MCP Source×1",
+      "pos": [
+        680,
+        17.611940298507463
+      ],
+      "size": [
+        300,
+        79.25373134328358
+      ],
+      "tag": "Interface×3 / 新混在を含む"
+    },
+    {
+      "id": "shared-ai",
+      "type": "cloud",
+      "label": "共有開発用AI Gateway",
+      "sublabel": "2.3.2 / Docker / localhost:17443",
+      "pos": [
+        20,
+        228.955223880597
+      ],
+      "size": [
+        280,
+        88.05970149253731
+      ],
+      "tag": "専用K8s DPとは別の既存環境"
+    },
+    {
+      "id": "standard-gateway",
+      "type": "cloud",
+      "label": "標準Gateway 3.15",
+      "sublabel": "MCP / API Routes",
+      "pos": [
+        370,
+        237.76119402985074
+      ],
+      "size": [
+        200,
+        88.05970149253731
+      ],
+      "tag": "Minikube"
+    },
+    {
+      "id": "generated",
+      "type": "backend",
+      "label": "Context Mesh生成MCP",
+      "sublabel": "Weather / Insurance / Mixed",
+      "pos": [
+        680,
+        220.1492537313433
+      ],
+      "size": [
+        300,
+        114.4776119402985
+      ],
+      "tag": "FastMCP / 4 meta-tool"
+    },
+    {
+      "id": "apis",
+      "type": "backend",
+      "label": "合成API群",
+      "sublabel": "Weather + Insurance 6 API",
+      "pos": [
+        680,
+        405.07462686567163
+      ],
+      "size": [
+        300,
+        70.44776119402985
+      ],
+      "tag": "業務データとhealthを提供"
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "既存Chat UI",
+      "sublabel": "Next.js内の対話処理",
+      "pos": [
+        370,
+        405.07462686567163
+      ],
+      "size": [
+        200,
+        70.44776119402985
+      ],
+      "tag": "別のAgent登録ではない"
+    },
+    {
+      "id": "operators",
+      "type": "cloud",
+      "label": "Kong / OTel Operator",
+      "sublabel": "Kongが配置 / OTelでSDK検証",
+      "pos": [
+        680,
+        132.08955223880596
+      ],
+      "size": [
+        300,
+        52.83582089552239
+      ],
+      "tag": "生成codeを手編集しない"
+    },
+    {
+      "id": "logs",
+      "type": "database",
+      "label": "Loki / Grafana",
+      "sublabel": "Podログを収集・確認",
+      "pos": [
+        370,
+        132.08955223880596
+      ],
+      "size": [
+        200,
+        52.83582089552239
+      ],
+      "tag": "Tempo/全hop本文は未実装"
+    },
+    {
+      "id": "insurance-guide",
+      "type": "external",
+      "label": "Insurance Guide",
+      "pos": [
+        20,
+        396.2686567164179
+      ],
+      "size": [
+        280,
+        61.64179104477612
+      ],
+      "sublabel": "保険Agent本体 / 未起動",
+      "tag": "目標はKubernetes"
+    },
+    {
+      "id": "weather-guide",
+      "type": "external",
+      "label": "Weather Guide",
+      "pos": [
+        20,
+        488.7313432835821
+      ],
+      "size": [
+        280,
+        61.64179104477612
+      ],
+      "sublabel": "気象Agent本体 / 未起動",
+      "tag": "目標はKubernetes"
+    }
+  ],
+  "connections": [
+    {
+      "id": "ai-registry-shared-ai",
+      "from": "ai-registry",
+      "to": "shared-ai",
+      "label": "設定",
+      "variant": "dashed",
+      "labelAt": [
+        160,
+        167.3134328358209
+      ]
+    },
+    {
+      "id": "shared-ai-standard-gateway",
+      "from": "shared-ai",
+      "to": "standard-gateway",
+      "label": "HTTP",
+      "variant": "default"
+    },
+    {
+      "id": "ui-standard-gateway",
+      "from": "ui",
+      "to": "standard-gateway",
+      "label": "MCP",
+      "variant": "emphasis"
+    },
+    {
+      "id": "standard-gateway-generated",
+      "from": "standard-gateway",
+      "to": "generated",
+      "label": "MCP",
+      "variant": "emphasis"
+    },
+    {
+      "id": "generated-apis",
+      "from": "generated",
+      "to": "apis",
+      "label": "HTTP",
+      "variant": "emphasis",
+      "labelAt": [
+        830,
+        369.85074626865674
+      ]
+    },
+    {
+      "id": "standard-gateway-apis",
+      "from": "standard-gateway",
+      "to": "apis",
+      "label": "API Route",
+      "variant": "default"
+    },
+    {
+      "id": "mesh-control-operators",
+      "from": "mesh-control",
+      "to": "operators",
+      "label": "定義同期",
+      "variant": "dashed",
+      "labelAt": [
+        830,
+        116.23880597014926
+      ]
+    },
+    {
+      "id": "operators-generated",
+      "from": "operators",
+      "to": "generated",
+      "label": "配置",
+      "variant": "dashed",
+      "labelAt": [
+        830,
+        204.29850746268656
+      ]
+    },
+    {
+      "id": "shared-insurance",
+      "from": "shared-ai",
+      "to": "insurance-guide",
+      "label": "A2A転送先",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 33.46268656716418
+    },
+    {
+      "id": "shared-weather",
+      "from": "shared-ai",
+      "to": "weather-guide",
+      "label": "A2A転送先",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "right"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Minikubeの実行環境",
+      "wraps": [
+        "standard-gateway",
+        "generated",
+        "apis",
+        "ui",
+        "operators",
+        "logs"
+      ],
+      "pad": 25
+    },
+    {
+      "kind": "region",
+      "label": "共有Docker実行環境",
+      "wraps": [
+        "shared-ai"
+      ],
+      "pad": 15
+    }
+  ],
+  "cards": []
+}
