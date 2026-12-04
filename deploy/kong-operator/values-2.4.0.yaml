@@ -1,0 +1,13 @@
+image:
+  repository: docker.io/kong/kong-operator
+  tag: 2.4.0
+  digest: sha256:39c7032eb5d668bf186bab7d9476a738effefe68acfc4c351243367de68ad510
+env:
+  FEATURE_GATES: mcp-server
+  ENABLE_CONTROLLER_KONNECT: true
+test:
+  enabled: false
+gwapi-standard-crds:
+  enabled: false
+gwapi-experimental-crds:
+  enabled: false

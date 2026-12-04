@@ -56,3 +56,7 @@ python3 scripts/check_docs.py --links --pairs
 ```
 
 Keep Japanese/English navigation, headings, and command blocks aligned. Save diagram JSON IR/HTML/PNG and wrap Markdown images with the corresponding Pages URL. Separately check real clicks, Viewer interaction, and deployed byte identity.
+
+## P2 Operator preview
+
+- [P2 Operator preview, G2 and backout](p2/README.en.md)
