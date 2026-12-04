@@ -1,0 +1,688 @@
+{
+  "schema": "agent-mcp-e2e-p3-native-trace/v1",
+  "observed_at": "2026-12-04T12:36:08.932637+00:00",
+  "provider_calls": 0,
+  "limits": [
+    "isolated generated MCP/API replicas",
+    "health GET only",
+    "no UI/A2A/LLM",
+    "MCP entry bypasses Gateway"
+  ],
+  "runs": [
+    {
+      "index": 1,
+      "trace_id": "cc5711ad692942cb84c50539123da8ce",
+      "run_id": "6d547d7903204b8d90cb5722430927c8",
+      "runtime_version": "3.4.11",
+      "health_tool": "property_dash_insurance_dash_product_dash_api_health_health_get",
+      "mcp_spans": 41,
+      "http_client_spans": 1,
+      "api_server_spans": 1,
+      "all_parent_edges_connected": true,
+      "api_parent_is_mcp_http_client": true,
+      "pass": true,
+      "spans": [
+        {
+          "service": "p3-canary",
+          "name": "canary.root",
+          "kind": 3,
+          "span_id": "6e43e7f05f294224",
+          "parent_span_id": null
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "090ad4ed641c83c8",
+          "parent_span_id": "98bac687e3b2aa0a"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "b23edcc75d6670c4",
+          "parent_span_id": "98bac687e3b2aa0a"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "add8c5e0e2ce3d66",
+          "parent_span_id": "98bac687e3b2aa0a"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "7495e9f9d2f5e650",
+          "parent_span_id": "98bac687e3b2aa0a"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "98bac687e3b2aa0a",
+          "parent_span_id": "6e43e7f05f294224"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "6e6b675dbeb9d15d",
+          "parent_span_id": "98bac687e3b2aa0a"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "7f22afb44faf9f03",
+          "parent_span_id": "6323386ebb2512ed"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "14750589514a268c",
+          "parent_span_id": "6323386ebb2512ed"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "fbc3f79b7f3fc296",
+          "parent_span_id": "6323386ebb2512ed"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "6323386ebb2512ed",
+          "parent_span_id": "6e43e7f05f294224"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "8966aa887e46fb32",
+          "parent_span_id": "bf0a161f1c731329"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "fc7034fd6d993f03",
+          "parent_span_id": "bf0a161f1c731329"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "df2fdb4f4b0e9ce4",
+          "parent_span_id": "bf0a161f1c731329"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "f9906788e4a12b92",
+          "parent_span_id": "bf0a161f1c731329"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "bf0a161f1c731329",
+          "parent_span_id": "6e43e7f05f294224"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "3ff274f3be061659",
+          "parent_span_id": "bf0a161f1c731329"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "01bd46d0bbfb8fa8",
+          "parent_span_id": "93c7cdfb5a64c0de"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "b441148ac88251c3",
+          "parent_span_id": "93c7cdfb5a64c0de"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "6ba8ede3f09c3ea6",
+          "parent_span_id": "93c7cdfb5a64c0de"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "4fb365acb9a81fa3",
+          "parent_span_id": "93c7cdfb5a64c0de"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "93c7cdfb5a64c0de",
+          "parent_span_id": "6e43e7f05f294224"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "5f419336e284afcd",
+          "parent_span_id": "93c7cdfb5a64c0de"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "51818100c9c4e637",
+          "parent_span_id": "f4e6b674628a79e8"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "452e016361963920",
+          "parent_span_id": "f4e6b674628a79e8"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "97c16f9ebdb4af06",
+          "parent_span_id": "f4e6b674628a79e8"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "ef2b40fb5ff884b3",
+          "parent_span_id": "f4e6b674628a79e8"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "935b8977d6c710fa",
+          "parent_span_id": "f4e6b674628a79e8"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "6e2ff726d66c44bd",
+          "parent_span_id": "f4e6b674628a79e8"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "f4e6b674628a79e8",
+          "parent_span_id": "a003fd2c1702b86f"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "a003fd2c1702b86f",
+          "parent_span_id": "98bac687e3b2aa0a"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "d8b0dc873f70ee7f",
+          "parent_span_id": "6626576e93def6d4"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "118843c476dd3f1d",
+          "parent_span_id": "6626576e93def6d4"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "491d43e81afd5ed2",
+          "parent_span_id": "6626576e93def6d4"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "d534d3d599d11bb1",
+          "parent_span_id": "6626576e93def6d4"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "0c69d375bcc94815",
+          "parent_span_id": "6626576e93def6d4"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "a7f6f768e5bf8ae5",
+          "parent_span_id": "6626576e93def6d4"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "6626576e93def6d4",
+          "parent_span_id": "e38c459841100521"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "d8440257e82db986",
+          "parent_span_id": "b6f08af91a924393"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "b6f08af91a924393",
+          "parent_span_id": "3e812a7e27dc2591"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "3e812a7e27dc2591",
+          "parent_span_id": "e38c459841100521"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "e38c459841100521",
+          "parent_span_id": "98bac687e3b2aa0a"
+        },
+        {
+          "service": "context-mesh",
+          "name": "api.request",
+          "kind": 3,
+          "span_id": "b15690f301b18726",
+          "parent_span_id": "d8440257e82db986"
+        },
+        {
+          "service": "insurance-api",
+          "name": "api.request",
+          "kind": 1,
+          "span_id": "830ac916fee6dabd",
+          "parent_span_id": "25b661f5935645f9"
+        },
+        {
+          "service": "insurance-api",
+          "name": "api.request",
+          "kind": 1,
+          "span_id": "e3327e5cb6cecbd7",
+          "parent_span_id": "25b661f5935645f9"
+        },
+        {
+          "service": "insurance-api",
+          "name": "api.request",
+          "kind": 2,
+          "span_id": "25b661f5935645f9",
+          "parent_span_id": "b15690f301b18726"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "trace_id": "a60ec8be6030499bbfb94866b3f39d47",
+      "run_id": "4cc7372dfae84ef382366fe864899a8c",
+      "runtime_version": "3.4.11",
+      "health_tool": "property_dash_insurance_dash_product_dash_api_health_health_get",
+      "mcp_spans": 41,
+      "http_client_spans": 1,
+      "api_server_spans": 1,
+      "all_parent_edges_connected": true,
+      "api_parent_is_mcp_http_client": true,
+      "pass": true,
+      "spans": [
+        {
+          "service": "p3-canary",
+          "name": "canary.root",
+          "kind": 3,
+          "span_id": "760a72e05f504e30",
+          "parent_span_id": null
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "1986df292fb70835",
+          "parent_span_id": "0926c60f3190f566"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "81a8e39b4990bf6e",
+          "parent_span_id": "0926c60f3190f566"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "48520cf7034297fb",
+          "parent_span_id": "0926c60f3190f566"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "40374cb8d4020134",
+          "parent_span_id": "0926c60f3190f566"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "0926c60f3190f566",
+          "parent_span_id": "760a72e05f504e30"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "c774d116f7c961e0",
+          "parent_span_id": "0926c60f3190f566"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "51c7acd89532c9b0",
+          "parent_span_id": "86d7972b15aefc4c"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "c1681bac3884a3c1",
+          "parent_span_id": "86d7972b15aefc4c"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "19178cb87fadf02c",
+          "parent_span_id": "86d7972b15aefc4c"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "86d7972b15aefc4c",
+          "parent_span_id": "760a72e05f504e30"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "6937e7b60a5ebc70",
+          "parent_span_id": "6602423b68bf3ef6"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "43797b940d7072d8",
+          "parent_span_id": "6602423b68bf3ef6"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "6810de1f2924844a",
+          "parent_span_id": "6602423b68bf3ef6"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "1b2c499b38c71531",
+          "parent_span_id": "6602423b68bf3ef6"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "6602423b68bf3ef6",
+          "parent_span_id": "760a72e05f504e30"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "4517db5ec58dae55",
+          "parent_span_id": "6602423b68bf3ef6"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "abdfbd02282872e8",
+          "parent_span_id": "c50ee500fb73ae6e"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "d44babe746482e4a",
+          "parent_span_id": "c50ee500fb73ae6e"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "4c51d2d8503c9dc5",
+          "parent_span_id": "c50ee500fb73ae6e"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "d360b1bc6f5e5802",
+          "parent_span_id": "c50ee500fb73ae6e"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "c50ee500fb73ae6e",
+          "parent_span_id": "760a72e05f504e30"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "02cc65c0701cbabd",
+          "parent_span_id": "c50ee500fb73ae6e"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "ca5ba00d417a48d0",
+          "parent_span_id": "39745c58c3395b42"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "4c64c4185bb65954",
+          "parent_span_id": "39745c58c3395b42"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "81b049601e7c9a4f",
+          "parent_span_id": "39745c58c3395b42"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "e9a99b03f6415e52",
+          "parent_span_id": "39745c58c3395b42"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "3588d1a3ecdc2746",
+          "parent_span_id": "39745c58c3395b42"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "6b605ad86a7f2e10",
+          "parent_span_id": "39745c58c3395b42"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "39745c58c3395b42",
+          "parent_span_id": "e551cb51af89cb2d"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "e551cb51af89cb2d",
+          "parent_span_id": "0926c60f3190f566"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "9ad39211243cae5d",
+          "parent_span_id": "3fc5b39b27022111"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "132a083778b415d2",
+          "parent_span_id": "3fc5b39b27022111"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "4e529368d21fc5a1",
+          "parent_span_id": "3fc5b39b27022111"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "5aedf6e320cfcb1c",
+          "parent_span_id": "3fc5b39b27022111"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "d87515a64e6ff280",
+          "parent_span_id": "3fc5b39b27022111"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "66fa0e5dd68effa5",
+          "parent_span_id": "3fc5b39b27022111"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "3fc5b39b27022111",
+          "parent_span_id": "d62ef92977c3eedb"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "de4159e4161bc79c",
+          "parent_span_id": "0720d6d3a000f444"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 1,
+          "span_id": "0720d6d3a000f444",
+          "parent_span_id": "76210efdaa5af054"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "76210efdaa5af054",
+          "parent_span_id": "d62ef92977c3eedb"
+        },
+        {
+          "service": "context-mesh",
+          "name": "mcp.call",
+          "kind": 2,
+          "span_id": "d62ef92977c3eedb",
+          "parent_span_id": "0926c60f3190f566"
+        },
+        {
+          "service": "context-mesh",
+          "name": "api.request",
+          "kind": 3,
+          "span_id": "ec7f1c83764c35a3",
+          "parent_span_id": "de4159e4161bc79c"
+        },
+        {
+          "service": "insurance-api",
+          "name": "api.request",
+          "kind": 1,
+          "span_id": "9ae217b84ba62e46",
+          "parent_span_id": "e524903288a3137f"
+        },
+        {
+          "service": "insurance-api",
+          "name": "api.request",
+          "kind": 1,
+          "span_id": "e96d3a9d91d420a7",
+          "parent_span_id": "e524903288a3137f"
+        },
+        {
+          "service": "insurance-api",
+          "name": "api.request",
+          "kind": 2,
+          "span_id": "e524903288a3137f",
+          "parent_span_id": "ec7f1c83764c35a3"
+        }
+      ]
+    }
+  ],
+  "pass": true
+}

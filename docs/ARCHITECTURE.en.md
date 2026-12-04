@@ -81,7 +81,7 @@ Each Guide has its own A2A, LLM, and MCP connections. Grafana Alloy is a separat
 | AI Gateway | Dedicated Kubernetes DP for conversation/Guide LLM calls, A2A forwarding, three guard stages, and model switching | Dedicated CP/DP deployed and connected; guards tested with real Plugins/stubs, while live Model integration remains pending |
 | KongAI / Lakera | External model supply and guard evaluation | Live calls in the new design not accepted yet |
 | Kong / OTel Operator | Minikube controllers for DP/MCP resources and selected SDK injection | Existing Kong; additional OTel installed |
-| Observability | Bodies in Loki, spans in Tempo, linked in Grafana, collected by Alloy | Legacy Loki/Promtail/Grafana exist; new path pending |
+| Observability | Bodies in Loki, spans in Tempo, linked in Grafana, collected by Alloy | Dedicated Alloy/Tempo foundation and isolated real MCP/API trace storage verified. [P3](testing/p3/README.en.md); full-hop integration pending |
 
 ## Tools and business data
 
@@ -116,7 +116,7 @@ Use Models labeled `labels.source=kongai`. The planned sequence is Gemini, then 
 | Insurance/Weather Guide to Context Mesh | MCP over HTTP | Meta-tools, protected arguments/results, and execution spans | Mixed MCP read-only round trip passed; Guide integration pending |
 | Generated MCP to Insurance API / Weather MCP Proxy | HTTP API / remote MCP | API operations, MCP tools, status, results, and parent spans | Bounded Product health and Weather aggregate validation |
 | Chat UI conversation logic and each Guide to AI Gateway to KongAI | OpenAI-compatible HTTP | Model/usage/cost, protected LLM bodies, and spans | Three-stage guard tested with buffered stubs; real Models and incremental SSE pending |
-| Each runtime to telemetry | Log collection and OTLP | Run/trace/request/agent links, missing data, and truncation | MCP/API/OTLP validated; full-hop Loki/Tempo integration is later |
+| Each runtime to telemetry | Protected logs and OTLP | Run/trace/request/agent links, missing data and truncation | Alloy→Loki/Tempo and isolated real MCP/API tested; permanent full-hop exporters pending |
 
 Use A2A to delegate Agent tasks, MCP to discover and run tools, and HTTP APIs for business operations. The overview A2A arrow aggregates the Gateway proxy entry. The dedicated AI Gateway and Guide runtimes are fixed to Kubernetes. Verify images/digests, authentication, readiness, and parent-linked traces; registrations alone do not prove live communication.
 

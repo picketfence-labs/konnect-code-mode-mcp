@@ -10,6 +10,12 @@
 
 2026-12-03に2DP構成を本人が承認。DP1=標準Gateway3.15、DP2=専用AI Gateway2.3.3。Insurance/Weather Guideも同一Minikubeの別Deployment/Serviceへ置き、自作imageはghcr digest固定。[ADR0010](decisions/0010-two-dataplanes-kubernetes.md)に変更影響と段階を記録した。[Kubernetes配備契約](kubernetes-target.md)にwriter/image/段階/未配備を定義。
 
+## 2026-12-04: 専用runtimeと観測基盤
+
+Operator2.4.0/chart1.5.0と専用AI Gateway2.3.3を配備済み。P3のAlloy1.22.0/Tempo3.1.1は既存Lokiへの保護ログ保存とGrafanaの相互参照を実証し、隔離生成MCP/APIではSDKの実親子を2回確認した。試験資源は撤去済み。常設Gateway/UI/Guide exporterと実KongAI/Lakera結合は未完了。[P3手順](../testing/p3/README.md)を参照。
+
+標準`demo-repo/v0.1`を適用し、既存Operator/Kubernetes recipeを維持する。labkitや二重Helm writerは追加しない。人が編集する正本は`config/observability/`、`scripts/e2e_p3_observability.py`が専用Kubernetes6資源をrenderし、`e2e_p3_grafana.py`が専用UID2件だけを管理する。生成manifest/実環境receiptはGit外、再利用可能な合成結果は`docs/testing/evidence/`。既存UI/API pathは再実装を避ける理由付き例外として維持する。
+
 ## 2026-12-01: Agent MCP End-to-Endの着手
 
 Project計画v1.0を本人が合意し、`feat/agent-mcp-e2e-demo`でP0/P1に着手した。

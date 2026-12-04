@@ -12,6 +12,7 @@ Distinguish Pod status, API health, MCP handshakes, tool execution, real LLM cal
 | Weather aggregation and sandbox | [Weather cases](scenarios/TEST_WORLD_WEATHER.en.md), [isolation tests](code-mode/CODE_MODE_LOCAL_TEST.en.md) | Expected tables, screenshots, logs in the cases |
 | Insurance joins and simulation | [Insurance cases](scenarios/TEST_INSURANCE.en.md) | [Historical evidence](evidence/insurance-2026-09-29/README.md) |
 | New E2E feasibility, rejection, trace | [P1 entry](p1/README.en.md) | [P1 results](p1/p1-results.en.md) |
+| Protected bodies, Loki/Tempo storage and native SDK traces | [P3 procedure](p3/README.en.md) | [P3 results](evidence/p3-2026-12-04/README.en.md) |
 | Setup, stop, and resume | [OPERATIONS](OPERATIONS.en.md), [setup](setup/) | [Latest live checks](evidence/live-2026-12-03/README.en.md) |
 | Evidence storage | [Evidence index](evidence/README.en.md) | Separate public summaries and private receipts |
 | Failure/recovery investigation | [Troubleshooting](troubleshooting-log.md) | Dated history |

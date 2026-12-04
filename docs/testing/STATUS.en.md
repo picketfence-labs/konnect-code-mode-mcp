@@ -2,7 +2,7 @@
 
 > 日本語: [STATUS.md](STATUS.md)
 
-As of 2026-12-03, with the Operator upgrade, dedicated AI Gateway deployment and limited P2 regressions additionally verified on 2026-12-04. Other versions and workload metadata refer to observations saved on December3. They do not prove a clean-clone rebuild or the live state when you read this page.
+As of 2026-12-03, with the Operator, dedicated AI Gateway, Alloy/Tempo and bounded P2/P3 regressions additionally checked on December 4. Other versions/metadata refer to December 3 observations. These do not prove a clean-clone rebuild or live state when this page is read.
 
 Target placement (user instruction, 12/3): dedicated AI Gateway 2.3.3 and Insurance/Weather Guide run in the same Minikube cluster. Custom Guide images use ghcr with pinned digests. Dedicated DP2 deployment/connection was verified on December4. Guide image build/push, runtime deployment and A2A/LLM integration remain pending.
 
@@ -18,7 +18,7 @@ The two-DP architecture was approved on 2026-12-03: DP1 is standard Gateway3.15;
 | New server mixing API and remote MCP sources | Registered and live round trip passed | Created Source/interface/mappings from this repo; Product health and Weather ten-record mean11.09°C passed on the generated MCP |
 | Directional three-stage Sanitizer/Lakera path | Bounded validation | Real AI Gateway with protocol stubs, eight acceptance cases, buffered only |
 | SDK injection into generated MCP and parent spans | Bounded validation | Admission and two MCP/API/OTLP runs; generated-code hashes match |
-| Insurance/Weather Guide A2A integration, full-hop bodies, Tempo, KongAI switching | Not implemented/accepted | Integration and real Provider tests remain |
+| Insurance/Weather Guide A2A, full-hop bodies and KongAI switching | Not implemented/accepted | Telemetry foundation does not prove real Agent/provider integration |
 
 ## Observed and planned versions
 
@@ -34,7 +34,7 @@ The two-DP architecture was approved on 2026-12-03: DP1 is standard Gateway3.15;
 | Shared AI Gateway (current) | local-ai-gateway / 2.3.2 | Separate worktree; registers two Guides and two Conversion Listeners. Guide upstreams are not running |
 | AI Gateway |2.3.3 pinned by index digest; dedicated CP/DP deployed | December4: Pod Ready, Node Fully Compatible, no plan drift. Model/Agent/guard integration remains |
 | OTel Operator | 0.164.0 / chart0.130.0 installed | Apply only to selected labels |
-| Legacy telemetry | Loki2.6.1 / Promtail3.5.1 / Grafana10.3.3 | Alloy/Tempo versions not fixed yet |
+| Telemetry | Legacy Loki2.6.1 / Promtail3.5.1 / Grafana10.3.3; dedicated Alloy1.22.0 / Tempo3.1.1 | December4: 13 protection checks, 2 real MCP/API SDK trace runs, navigation and dedicated Alloy resume verified. [P3](p3/README.en.md) |
 
 ## Remaining acceptance checks
 

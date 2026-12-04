@@ -10,6 +10,12 @@ See the [architecture guide (Japanese)](../ARCHITECTURE.md) for the adopted desi
 
 On 2026-12-03, the user approved two DPs: DP1=standard Gateway3.15 and DP2=dedicated AI Gateway2.3.3. Deploy both Guides as separate Deployments/Services in the same Minikube cluster, using custom ghcr images pinned by digest. [ADR0010](decisions/0010-two-dataplanes-kubernetes.en.md) records impact and stages. See the [Kubernetes contract](kubernetes-target.en.md); dedicated deployment remains incomplete.
 
+## 2026-12-04: Dedicated runtime and telemetry
+
+Operator2.4.0/chart1.5.0 and dedicated AI Gateway2.3.3 are deployed. The P3 Alloy1.22.0/Tempo3.1.1 foundation stores protected logs in existing Loki and supports Grafana navigation. Isolated generated MCP/API replicas verified real SDK parent chains twice; test resources were removed. Permanent Gateway/UI/Guide exporters and real KongAI/Lakera integration remain pending. See [P3](../testing/p3/README.en.md).
+
+Standard `demo-repo/v0.1`: preserve the existing Operator/Kubernetes recipe; do not introduce labkit or a second Helm writer. Editable source is `config/observability/`; `scripts/e2e_p3_observability.py` renders six dedicated Kubernetes resources, and `e2e_p3_grafana.py` manages only two dedicated data-source UIDs. Keep generated manifests and environment receipts outside Git; reusable synthetic results belong under `docs/testing/evidence/`. Existing UI/API paths remain an intentional reuse exception.
+
 ## 2026-12-01: Agent MCP End-to-End work begins
 
 The user accepted Project Plan v1.0 and authorized P0/P1 on `feat/agent-mcp-e2e-demo`.
