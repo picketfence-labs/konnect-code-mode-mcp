@@ -2,9 +2,9 @@
 
 > English: [STATUS.en.md](STATUS.en.md)
 
-基準日: 2026-12-03。Operator更新と下記P2回帰のみ2026-12-04に追加確認しました。他の版・稼働metadataは12/3に保存した観測です。新しいcloneでの再構築や、この文書を開いた時点の稼働を保証するものではありません。
+基準日: 2026-12-03。Operator更新・専用AI Gateway配備と下記P2回帰を2026-12-04に追加確認しました。他の版・稼働metadataは12/3に保存した観測です。新しいcloneでの再構築や、この文書を開いた時点の稼働を保証するものではありません。
 
-目標配置（12/3本人指定）: 専用AI Gateway 2.3.3とInsurance/Weather Guideは同じMinikube内。自作Guideはghcr imageをdigest固定する。これは配備方針の確定であり、image build/push・専用DP/Guide本体の配置済みを表さない。
+目標配置（12/3本人指定）: 専用AI Gateway 2.3.3とInsurance/Weather Guideは同じMinikube内。自作Guideはghcr imageをdigest固定する。専用DP2は12/4に配備・接続確認済み。Guideのimage build/pushと本体配置、A2A/LLM結合は未完了。
 
 2DP構成は2026-12-03に承認済みです。DP1=標準Gateway3.15、DP2=専用AI Gateway2.3.3。両DPとGuideは同じKubernetesへ配置します。[採用決定](../development/decisions/0010-two-dataplanes-kubernetes.md)と以下の実装状況を分けて確認してください。
 
@@ -32,7 +32,7 @@
 | Insurance API | image v0.1.1、OpenAPI v0.1.3 | APIと仕様の版を区別 |
 | Kong Operator | 2.4.0 / chart1.5.0 / ko-crds1.3.0、revision7 | 12/4 G2承認後に更新・限定回帰済み。[P2結果](p2/README.md) |
 | 共有AI Gateway（現行） | local-ai-gateway / 2.3.2 | 別Worktree管理。Guide2件・Conversion Listener2件はここに登録。本体Guide未起動 |
-| AI Gateway | 2.3.3を一時環境で実証 | 専用本配置を追加予定 |
+| AI Gateway | 2.3.3/index digest固定、専用CP/DP配備済み | 12/4 Pod Ready・Node Fully Compatible、設定差分0。Model/Agent/guard結合はこれから |
 | OTel Operator | 0.164.0 / chart0.130.0導入済み | 対象labelのみへ適用 |
 | 旧観測 | Loki2.6.1 / Promtail3.5.1 / Grafana10.3.3 | Alloy/Tempoの版は未固定 |
 

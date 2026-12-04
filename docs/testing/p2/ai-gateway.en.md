@@ -2,7 +2,13 @@
 
 > 日本語: [ai-gateway.md](ai-gateway.md)
 
-Add a dedicated AI Gateway2.3.3 to the existing Minikube without changing shared Gateway configuration. This packet has been previewed; control plane, certificate and Pod creation remain pending. It includes no live LLM/Lakera traffic.
+Add a dedicated AI Gateway2.3.3 to the existing Minikube without changing shared Gateway configuration. On December4, explicit confirmation authorized the five dedicated resources. The Gateway, certificate, Secret, Deployment and Service were created. Pod Ready, Node2.3.3/Fully Compatible, expected internal404 and zero remaining plan changes were verified. Models and Agent traffic remain unconfigured. It includes no live LLM/Lakera traffic.
+
+## Recorded results
+
+The saved-plan hash and key/certificate match were verified before applying two Konnect and three Kubernetes creates. Shared Gateways and the namespace itself were unchanged. Rollout succeeded, minimum runtime is2.3, Node version2.3.3 is Fully Compatible, and the ClusterIP8000 has no external IP. An unconfigured Route returned404 from the existing UI Pod. Replanning the same inputs produced zero creates/updates/deletes. LLM/Lakera calls:0.
+
+Saved-plan execution cannot combine `--require-namespace` with `--plan`. Enforce namespace during plan generation and verify scope/hash before execution. The first attempt stopped at argument validation; absence was read back before applying the same plan with supported syntax.
 
 ## Resources and ownership
 

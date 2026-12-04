@@ -2,9 +2,9 @@
 
 > 日本語: [STATUS.md](STATUS.md)
 
-As of 2026-12-03, with the Operator upgrade and limited P2 regressions additionally verified on 2026-12-04. Other versions and workload metadata refer to observations saved on December3. They do not prove a clean-clone rebuild or the live state when you read this page.
+As of 2026-12-03, with the Operator upgrade, dedicated AI Gateway deployment and limited P2 regressions additionally verified on 2026-12-04. Other versions and workload metadata refer to observations saved on December3. They do not prove a clean-clone rebuild or the live state when you read this page.
 
-Target placement (user instruction, 12/3): dedicated AI Gateway 2.3.3 and Insurance/Weather Guide run in the same Minikube cluster. Custom Guide images use ghcr with pinned digests. This fixes the deployment target; image build/push and dedicated DP/Guide deployment are still pending.
+Target placement (user instruction, 12/3): dedicated AI Gateway 2.3.3 and Insurance/Weather Guide run in the same Minikube cluster. Custom Guide images use ghcr with pinned digests. Dedicated DP2 deployment/connection was verified on December4. Guide image build/push, runtime deployment and A2A/LLM integration remain pending.
 
 The two-DP architecture was approved on 2026-12-03: DP1 is standard Gateway3.15; DP2 is dedicated AI Gateway2.3.3. Both DPs and Guides target the same Kubernetes cluster. Read the [decision](../development/decisions/0010-two-dataplanes-kubernetes.en.md) separately from runtime status below.
 
@@ -32,7 +32,7 @@ The two-DP architecture was approved on 2026-12-03: DP1 is standard Gateway3.15;
 | Insurance API | Image v0.1.1, OpenAPI v0.1.3 | Distinguish API and specification versions |
 | Kong Operator |2.4.0 / chart1.5.0 / ko-crds1.3.0, revision7 | Applied after G2 on December4; limited regressions passed. [P2 results](p2/README.en.md) |
 | Shared AI Gateway (current) | local-ai-gateway / 2.3.2 | Separate worktree; registers two Guides and two Conversion Listeners. Guide upstreams are not running |
-| AI Gateway | 2.3.3 tested in a temporary environment | Dedicated deployment pending |
+| AI Gateway |2.3.3 pinned by index digest; dedicated CP/DP deployed | December4: Pod Ready, Node Fully Compatible, no plan drift. Model/Agent/guard integration remains |
 | OTel Operator | 0.164.0 / chart0.130.0 installed | Apply only to selected labels |
 | Legacy telemetry | Loki2.6.1 / Promtail3.5.1 / Grafana10.3.3 | Alloy/Tempo versions not fixed yet |
 

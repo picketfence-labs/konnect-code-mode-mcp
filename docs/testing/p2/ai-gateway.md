@@ -2,7 +2,14 @@
 
 > English: [ai-gateway.en.md](ai-gateway.en.md)
 
-共有Gatewayの設定を変えずに、Agent MCP E2E専用のAI Gateway2.3.3を同じMinikubeへ追加する手順です。現時点はpreview済みで、管理面・証明書・Podの作成はまだ行っていません。実LLM/Lakeraの利用はこのpacketに含めません。
+共有Gatewayの設定を変えずに、Agent MCP E2E専用のAI Gateway2.3.3を同じMinikubeへ追加する手順です。2026-12-04に本人が専用5資源を承認し、管理面・証明書・Secret・Deployment・Serviceを作成しました。Pod Ready、Konnect Node2.3.3/Fully Compatible、内部GETの期待404、再plan差分0を確認済みです。モデル/Agent等の通信はまだ設定していません。実LLM/Lakeraの利用はこのpacketに含めません。
+
+## 記録した結果
+
+- saved planのhashと鍵/証明書対応を照合し、Konnect2件・Kubernetes3件だけを配備。共有Gatewayとnamespace自体を変更していない。
+- rollout成功、CPのminimum-runtime2.3、Node2.3.3/Fully Compatible。ProxyはClusterIP8000、外部IPなし。既存UI Podから未設定RouteへのGETは404。
+- 同じ入力で再planし、CREATE/UPDATE/DELETE全0。実LLM/Lakera呼出し0。
+- saved-plan実行時には`--require-namespace`を併用できないため、plan生成時のnamespace強制と実行前のscope/hash確認を使う。初回の引数検証停止後、未作成をGET確認してから同じplanを適用した。
 
 ## 対象と所有
 
