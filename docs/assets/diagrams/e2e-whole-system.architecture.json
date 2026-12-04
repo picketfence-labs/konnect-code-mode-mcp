@@ -16,12 +16,12 @@
       "label": "利用者",
       "sublabel": "ブラウザ / 一つの会話",
       "pos": [
-        6.68,
+        18.44,
         179
       ],
       "size": [
-        153.52,
-        59.84
+        130,
+        60
       ],
       "tag": "画面で依頼と結果を確認"
     },
@@ -31,12 +31,12 @@
       "label": "Chat UI",
       "sublabel": "対話・委譲 / Next.js",
       "pos": [
-        229.17,
+        252.635,
         170
       ],
       "size": [
-        226.93,
-        76.94
+        180,
+        70
       ],
       "tag": "Kubernetes / demo"
     },
@@ -46,12 +46,12 @@
       "label": "DP2 / AI Gateway 2.3.3",
       "sublabel": "A2A入口 / LLM保護・切替",
       "pos": [
-        667.59,
+        692.765,
         170
       ],
       "size": [
-        300.35,
-        89.76
+        250,
+        80
       ],
       "tag": "DP2 / 専用Deployment"
     },
@@ -61,12 +61,12 @@
       "label": "DP1 / Kong Gateway 3.15",
       "sublabel": "Context MeshのMCP入口",
       "pos": [
-        667.59,
+        692.765,
         360
       ],
       "size": [
-        300.35,
-        94.03
+        250,
+        80
       ],
       "tag": "DP1 / Operator管理"
     },
@@ -76,12 +76,12 @@
       "label": "Context Mesh生成MCP",
       "sublabel": "FastMCP / Code Mode",
       "pos": [
-        667.59,
+        702.765,
         510
       ],
       "size": [
-        300.35,
-        85.48
+        230,
+        75
       ],
       "tag": "標準Gatewayとは別Pod"
     },
@@ -91,12 +91,12 @@
       "label": "Insurance APIs",
       "sublabel": "商品・申込・契約・請求等",
       "pos": [
-        348.74,
+        402.24,
         710
       ],
       "size": [
-        287.0,
-        59.84
+        180,
+        60
       ],
       "tag": "既存6 API / HTTP"
     },
@@ -106,12 +106,12 @@
       "label": "Weather",
       "sublabel": "MCP Proxy → MCP → API",
       "pos": [
-        1016.33,
+        1076.505,
         710
       ],
       "size": [
-        300.35,
-        59.84
+        180,
+        60
       ],
       "tag": "Proxyは標準Gateway上"
     },
@@ -121,12 +121,12 @@
       "label": "KongAI Models",
       "sublabel": "Gemini ⇄ Claude Opus",
       "pos": [
-        667.59,
+        722.765,
         17.1
       ],
       "size": [
-        300.35,
-        59.84
+        190,
+        60
       ],
       "tag": "外部モデル供給"
     },
@@ -136,12 +136,12 @@
       "label": "Lakera",
       "sublabel": "保護済み内容の評価",
       "pos": [
-        6.68,
+        25.12,
         17.1
       ],
       "size": [
-        186.88,
-        59.84
+        150,
+        60
       ],
       "tag": "外部SaaS"
     },
@@ -151,12 +151,12 @@
       "label": "Konnect",
       "sublabel": "設定・生成 / Model・費用",
       "pos": [
-        1014.52,
+        1064.695,
         17.1
       ],
       "size": [
-        300.35,
-        59.84
+        200,
+        60
       ],
       "tag": "SaaS管理面"
     },
@@ -166,58 +166,58 @@
       "label": "保存・可視化",
       "sublabel": "Loki / Tempo / Grafana",
       "pos": [
-        69.75,
+        89.315,
         710
       ],
       "size": [
-        239.13,
-        59.84
+        200,
+        60
       ],
-      "tag": "Loki: 保護済みlog / Tempo: span"
+      "tag": "logはLoki / spanはTempo"
     },
     {
       "id": "insurance-guide",
       "type": "backend",
       "label": "Insurance Guide",
       "pos": [
-        278.99,
+        303.54,
         270
       ],
       "size": [
-        249.1,
-        85.48
+        200,
+        75
       ],
       "sublabel": "保険の業務Agent",
-      "tag": "別Deployment / ghcr digest固定"
+      "tag": "別Deployment / ghcr固定"
     },
     {
       "id": "weather-guide",
       "type": "backend",
       "label": "Weather Guide",
       "pos": [
-        1016.33,
+        1065.79,
         270
       ],
       "size": [
-        298.92,
-        85.48
+        200,
+        75
       ],
       "sublabel": "気象の業務Agent",
-      "tag": "別Deployment / ghcr digest固定"
+      "tag": "別Deployment / ghcr固定"
     },
     {
       "id": "alloy",
       "type": "messagebus",
       "label": "Grafana Alloy",
-      "sublabel": "UI・DP1・DP2・両Guide・MCP・APIのlog / OTLP",
-      "tag": "収集・転送 / P3実装予定",
+      "sublabel": "UI・両DP・両Guide・MCP・API",
+      "tag": "log / OTLPを収集・転送 / P3予定",
       "pos": [
-        69.75,
+        199.75,
         510
       ],
       "size": [
-        510,
-        85.48
+        250,
+        90
       ]
     }
   ],
@@ -244,7 +244,7 @@
       "from": "standard",
       "labelAt": [
         817.765,
-        482
+        475
       ]
     },
     {
@@ -302,12 +302,16 @@
       "via": [
         [
           1355.11,
-          47.02
+          47.1
         ],
         [
           1355.11,
-          407.015
+          400
         ]
+      ],
+      "labelAt": [
+        1280,
+        230
       ]
     },
     {

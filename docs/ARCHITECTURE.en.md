@@ -60,7 +60,7 @@ Separate Guide registration from its runtime and Conversion Listeners from Conte
 
 [![Adopted design overview. A2A and full observability remain in progress.](assets/diagrams/e2e-whole-system.png)](https://picketfence-labs.github.io/diagrams/fe9c078f945b/)
 
-DP2 and DP1 share a central axis, with the independent Guides on either side. The lower MCP and API/MCP Source connections have space to read their direction and labels.
+DP2 and DP1 share a central axis, with the independent Guides on either side. Connectivity is the focus: component boxes are sized to their content, leaving space for connections and labels. Insurance APIs and Weather are compact endpoints. Alloy separates its sources and collection/forwarding role into two rows. The lower MCP and API/MCP Source connections have space to read their direction and labels.
 
 Select the image to open its interactive Archify diagram.
 

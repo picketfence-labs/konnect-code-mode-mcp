@@ -60,7 +60,7 @@ Guide登録と実行体、Conversion ListenerとContext Mesh生成MCPを分け�
 
 [![承認済み2DP構成。A2Aと全観測は実装途中。](assets/diagrams/e2e-whole-system.png)](https://picketfence-labs.github.io/diagrams/fe9c078f945b/)
 
-中央の共通軸にDP2とDP1を寄せ、左右に独立したGuideを置いています。下段のMCPとAPI/MCP Sourceには、方向とラベルを読める余白を確保しています。
+中央の共通軸にDP2とDP1を寄せ、左右に独立したGuideを置いています。 接続性を主役とし、各箱は必要な文字量まで幅を詰めています。Insurance APIs・Weatherは小さな終点として、Alloyは収集元と収集・転送を二段に分けて示し、矢印とラベルの余白を優先します。下段のMCPとAPI/MCP Sourceには、方向とラベルを読める余白を確保しています。
 
 画像をクリックするとArchifyのインタラクティブ図を開きます。
 
