@@ -1,0 +1,68 @@
+{
+  "schema": "agent-mcp-e2e-p3-probe/v1",
+  "observed_at": "2026-12-04T12:25:17.827527+00:00",
+  "run_id": "60ac3102cc77412094727cb411f4ca34",
+  "trace_id": "1c29169003cf4af9b0757b986c456831",
+  "native_shaped_trace_id": "645890d9d3b945279e2d42805f26a774",
+  "checks": {
+    "exactly_three_logs": true,
+    "exactly_three_spans": true,
+    "span_parent_chain": true,
+    "trace_id_preserved": true,
+    "unknown_fields_removed": true,
+    "unsafe_and_nonproject_dropped": true,
+    "email_phone_token_redacted": true,
+    "truncation_marked_and_bounded": true,
+    "all_bodies_bounded": true,
+    "logs_reference_trace": true,
+    "native_shaped_spans_kept": true,
+    "native_parent_preserved": true,
+    "native_events_removed": true
+  },
+  "passed": true,
+  "log_count": 3,
+  "spans": [
+    {
+      "name": "canary.root",
+      "span_id": "cc8bc3670ba34b46",
+      "parent_span_id": null
+    },
+    {
+      "name": "mcp.call",
+      "span_id": "8cc671d5d47b493b",
+      "parent_span_id": "cc8bc3670ba34b46"
+    },
+    {
+      "name": "api.request",
+      "span_id": "2f9ee5d559bd4ad2",
+      "parent_span_id": "8cc671d5d47b493b"
+    }
+  ],
+  "log_ingest": [
+    {
+      "accepted": true,
+      "partial_success": {}
+    },
+    {
+      "accepted": true,
+      "partial_success": {}
+    },
+    {
+      "accepted": true,
+      "partial_success": {}
+    },
+    {
+      "accepted": true,
+      "partial_success": {}
+    },
+    {
+      "accepted": true,
+      "partial_success": {}
+    }
+  ],
+  "limits": [
+    "synthetic telemetry, not a live UI/A2A/MCP/LLM transaction",
+    "regex scrubbing is a final safety net for declared fixtures; emitters must sanitize first",
+    "Tempo storage is ephemeral; configured retention is not yet timed experimentally"
+  ]
+}

@@ -12,6 +12,7 @@
 | Weatherの集計とsandbox | [Weatherケース](scenarios/TEST_WORLD_WEATHER.md)・[単体検証](code-mode/CODE_MODE_LOCAL_TEST.md) | ケース内の期待表/画面/ログ |
 | Insuranceの結合・試算 | [Insuranceケース](scenarios/TEST_INSURANCE.md) | [当時のevidence](evidence/insurance-2026-09-29/README.md) |
 | 新E2Eの成立性・拒否・trace | [P1入口](p1/README.md) | [P1結果](p1/p1-results.md) |
+| 本文保護・Loki/Tempo保存・実SDK trace | [P3手順](p3/README.md) | [P3結果](evidence/p3-2026-12-04/README.md) |
 | 環境の構築・停止・再開 | [OPERATIONS](OPERATIONS.md)・[setup](setup/) | [最新実地確認](evidence/live-2026-12-03/README.md) |
 | 実行結果の保存場所 | [evidence案内](evidence/README.md) | 公開要約と非公開receiptを区別 |
 | 失敗と回復の調査 | [troubleshooting](troubleshooting-log.md) | 日付付き履歴 |

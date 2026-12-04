@@ -31,7 +31,7 @@ Kong Konnect Context MeshとCode Modeを使い、AI AgentがAPIの大量デー�
 
 Chat UIのサーバー側が対話を担当し、DP2経由でInsurance Guide／Weather GuideへA2A委譲します。両GuideはDP1経由でContext MeshのAPI/MCP Toolを使い、DP2経由でKongAIのLLMを使います。両Guideは別Deployment/Service、自作imageはghcrの検証済みdigestで固定します。KongAI・Lakera・管理SaaSのKonnectはクラスタ外です。
 
-**構成の承認と本配備の完了は別です。** 専用DP2・Guide・全hop観測の本結合は未完了です。既存Chat UIの直接MCP経路と共有Docker Gatewayは、[移行前の実配置](docs/ARCHITECTURE.md#現在の実配置)と[実装状況](docs/testing/STATUS.md)で確認できます。[2DPの理由・通信経路・管理責任](docs/ARCHITECTURE.md#2つのgatewayとkubernetesの配置)と[決定記録](docs/development/decisions/0010-two-dataplanes-kubernetes.md)も参照してください。
+**構成の承認と全体の完成は別です。** 12/4に専用DP2とAlloy/Tempoの基盤を配備しました。実生成MCP/APIの限定traceは保存・参照済みで、Guide・Gateway exporter・全hopの本結合は未完了です。既存Chat UIの直接MCP経路と共有Docker Gatewayは、[移行前の実配置](docs/ARCHITECTURE.md#現在の実配置)と[実装状況](docs/testing/STATUS.md)で確認できます。[2DPの理由・通信経路・管理責任](docs/ARCHITECTURE.md#2つのgatewayとkubernetesの配置)と[決定記録](docs/development/decisions/0010-two-dataplanes-kubernetes.md)も参照してください。
 
 ## 実登録名と役割
 
@@ -41,7 +41,7 @@ Konnectの `local-ai-gateway` には、A2A型の **Insurance Guide (demo)** と 
 
 ## 現在の環境とアクセス先
 
-以下は2026-12-03に照合したこのローカルデモの入口です。別環境ではhost、namespace、Service名を自分の環境に置き換えます。
+以下は2026-12-03の照合と12/4の専用DP・観測追加を反映したローカルデモの入口です。別環境ではhost、namespace、Service名を自分の環境に置き換えます。
 
 | 環境・機能 | 入口/endpoint | 認証・状態 |
 |---|---|---|
@@ -54,7 +54,10 @@ Konnectの `local-ai-gateway` には、A2A型の **Insurance Guide (demo)** と 
 | Context Mesh Insurance MCP | `http://localhost/mcp/kong-insurance` | 既存ローカルMCP入口、4 meta-tool |
 | Context Mesh混在MCP | `http://localhost/mcp/agent-mcp-e2e-p1-mixed` | Product API＋remote Weather MCP、実登録・読取往復確認済み |
 | 標準GatewayのP1 MCP Proxy | `http://localhost/mcp/e2e-weather-proxy-canary` | 専用canary Route |
-| AI Gateway | `https://localhost:17443` | 既存共有DP2.3.2。開発証明書の信頼は環境ownerが管理 |
+| 共有AI Gateway | `https://localhost:17443` | 既存共有DP2.3.2。開発証明書の信頼は環境ownerが管理 |
+| 専用AI Gateway2.3.3 | `http://e2e-ai-gateway.agent-mcp-e2e-demo.svc.cluster.local:8000` | クラスタ内部のみ。CP/DP接続済み、Model/Guide結合は未完了 |
+| 専用OTLP receiver | `http://e2e-alloy.agent-mcp-e2e-demo.svc.cluster.local:4318` | `/v1/logs`・`/v1/traces`。保護したemitter契約で送る |
+| 専用Tempo | `http://e2e-tempo.agent-mcp-e2e-demo.svc.cluster.local:3200` | Grafana **Agent MCP E2E Traces**から照会。[P3手順](docs/testing/p3/README.md) |
 | Insurance Guide登録 | `https://localhost:17443/workshop/agents/insurance` | A2A proxy。転送先Guide未起動 |
 | Weather Guide登録 | `https://localhost:17443/workshop/agents/world-weather` | A2A proxy。転送先Guide未起動 |
 | Insurance Conversion MCP | `https://localhost:17443/workshop/mcp/insurance` | key-auth/ACL、2 Tool |

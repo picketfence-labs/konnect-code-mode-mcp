@@ -81,7 +81,7 @@ Guide登録と実行体、Conversion ListenerとContext Mesh生成MCPを分け�
 | AI Gateway | 専用Kubernetes DP。対話処理/両GuideのLLM入口、A2A転送、3段guardとモデル切替 | 専用CP/DP配備・接続済み。guardは実Plugin＋stubの限定実証で、実Model結合は未実施 |
 | KongAI / Lakera | クラスタ外のモデル供給・guard評価 | 新構成での実呼出しは未受入 |
 | Kong / OTel Operator | Minikubeのcontroller。DP/MCPの管理と対象SDK注入を分担 | 既存Kong、追加OTel導入済み |
-| 観測基盤 | Lokiに本文、Tempoにtrace、Grafanaで相互参照、Alloyで収集 | 旧Loki/Promtail/Grafanaは既存。新経路は未実装 |
+| 観測基盤 | Lokiに本文、Tempoにtrace、Grafanaで相互参照、Alloyで収集 | 専用Alloy/Tempo基盤と隔離MCP/APIの実trace保存を確認。[P3](testing/p3/README.md)。全hop接続は未完了 |
 
 ## Toolと業務データの流れ
 

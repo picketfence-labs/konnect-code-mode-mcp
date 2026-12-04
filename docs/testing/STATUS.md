@@ -2,7 +2,7 @@
 
 > English: [STATUS.en.md](STATUS.en.md)
 
-基準日: 2026-12-03。Operator更新・専用AI Gateway配備と下記P2回帰を2026-12-04に追加確認しました。他の版・稼働metadataは12/3に保存した観測です。新しいcloneでの再構築や、この文書を開いた時点の稼働を保証するものではありません。
+基準日: 2026-12-03。Operator・専用AI Gateway・Alloy/TempoとP2/P3の限定回帰を2026-12-04に追加確認しました。他の版・稼働metadataは12/3の観測です。新規cloneでの全構築や閲覧時点のlive stateを保証しません。
 
 目標配置（12/3本人指定）: 専用AI Gateway 2.3.3とInsurance/Weather Guideは同じMinikube内。自作Guideはghcr imageをdigest固定する。専用DP2は12/4に配備・接続確認済み。Guideのimage build/pushと本体配置、A2A/LLM結合は未完了。
 
@@ -18,7 +18,7 @@
 | API＋remote MCP Sourceの新混在Server | 実登録・実往復成功 | 新Source/interface/mappingを本repoから登録。Product healthとWeather10件/平均11.09℃を実生成MCPで確認 |
 | Sanitizer→Lakeraの方向別3段経路 | 限定実証 | 実AI Gatewayとprotocol stub。8受入case、bufferedのみ |
 | 生成MCPへのSDK注入と親子span | 限定実証 | admissionとMCP/API/OTLPの2 run。生成code hash一致 |
-| Insurance/Weather GuideのA2A結合、全hop本文、Tempo、KongAI切替 | 未実装/未受入 | 後続の結合・実Provider検証が必要 |
+| Insurance/Weather GuideのA2A結合、全hop本文、KongAI切替 | 未実装/未受入 | 観測基盤の成立と、実Agent/Providerの全結合は別 |
 
 ## 確認版と採用予定版
 
@@ -34,7 +34,7 @@
 | 共有AI Gateway（現行） | local-ai-gateway / 2.3.2 | 別Worktree管理。Guide2件・Conversion Listener2件はここに登録。本体Guide未起動 |
 | AI Gateway | 2.3.3/index digest固定、専用CP/DP配備済み | 12/4 Pod Ready・Node Fully Compatible、設定差分0。Model/Agent/guard結合はこれから |
 | OTel Operator | 0.164.0 / chart0.130.0導入済み | 対象labelのみへ適用 |
-| 旧観測 | Loki2.6.1 / Promtail3.5.1 / Grafana10.3.3 | Alloy/Tempoの版は未固定 |
+| 観測 | 既存Loki2.6.1 / Promtail3.5.1 / Grafana10.3.3、専用Alloy1.22.0 / Tempo3.1.1 | 12/4に保護fixture13項目、実MCP/APIのSDK trace2 run、相互参照・専用Alloy再開を確認。[P3](p3/README.md) |
 
 ## 残る受入
 

@@ -1,0 +1,33 @@
+name: P3 contract
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/p3-contract.yml'
+      - 'config/observability/**'
+      - 'scripts/e2e_p3_*.py'
+      - 'scripts/check_docs.py'
+      - 'tests/e2e/p3/**'
+      - '**/*.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: p3-contract-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Record runner Python
+        run: python3 --version
+      - name: Check asynchronous trace acceptance
+        run: python3 -B -m unittest discover -s tests/e2e/p3 -p 'test_*.py'
+      - name: Check documentation links and language pairs
+        run: python3 -B scripts/check_docs.py --links --pairs

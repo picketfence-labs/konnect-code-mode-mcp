@@ -1,0 +1,42 @@
+[
+  {
+    "uid": "agent-mcp-e2e-loki",
+    "name": "Agent MCP E2E Logs",
+    "type": "loki",
+    "access": "proxy",
+    "url": "http://loki.observability.svc.cluster.local:3100",
+    "isDefault": false,
+    "jsonData": {
+      "demoProject": "agent-mcp-e2e-demo",
+      "derivedFields": [
+        {
+          "name": "TraceID",
+          "matcherRegex": "\"traceid\"\\s*:\\s*\"([a-f0-9]{32})\"",
+          "datasourceUid": "agent-mcp-e2e-tempo",
+          "url": "${__value.raw}",
+          "urlDisplayLabel": "Open trace"
+        }
+      ]
+    }
+  },
+  {
+    "uid": "agent-mcp-e2e-tempo",
+    "name": "Agent MCP E2E Traces",
+    "type": "tempo",
+    "access": "proxy",
+    "url": "http://e2e-tempo.agent-mcp-e2e-demo.svc.cluster.local:3200",
+    "isDefault": false,
+    "jsonData": {
+      "demoProject": "agent-mcp-e2e-demo",
+      "tracesToLogsV2": {
+        "datasourceUid": "agent-mcp-e2e-loki",
+        "spanStartTimeShift": "-1m",
+        "spanEndTimeShift": "1m",
+        "filterByTraceID": true,
+        "filterBySpanID": false,
+        "customQuery": true,
+        "query": "{pipeline=\"agent-mcp-e2e\"} |= \"${__trace.traceId}\""
+      }
+    }
+  }
+]
