@@ -84,6 +84,32 @@ python3 scripts/e2e_p4_guides_render.py --image ghcr.io/picketfence-labs/konnect
 
 配備前に対象4資源の所有/不存在、image pull条件、server dry-runを確認します。既存namespaceや共有Gatewayは一括変更しません。配備後はPod Ready、両Card、通常/stream/cancelと、実AI Gateway2.3.3越しのwireを確認します。SDK単体の9成功をGateway互換の成功へ置き換えません。
 
+## UIからのA2A委譲を検証する
+
+UIのsourceは`CHAT_EXECUTION_MODE=a2a`でGuide委譲を選べます。既定`direct-mcp`と稼働UIは従来経路です。A2Aモードは`LLM_PROVIDER=openai-compatible`が必須で、Google直結へ暗黙fallbackしません。対話モデルには`insurance_guide`と`weather_guide`だけを提示し、Guide内でのMCP/業務処理は後続です。
+
+`A2A_GATEWAY_BASE_URL`へ、サーバーから到達できる承認済み専用Gatewayのscheme/host/portを設定します。clientが`/e2e/agents/{role}/a2a/jsonrpc`を付けます。`A2A_HEADERS_JSON`はサーバー側Secret参照で供給し、URL/credentialをモデルの引数やブラウザへ渡しません。UIのLLM接続は既存`OPENAI_COMPATIBLE_*`の固定endpoint/論理Modelを使います。今回、live Model/credentialは配備していません。
+
+wireは実Gatewayで検証したA2A0.3 JSON-RPC/SSEを使用。進行通知をAI SDKのpreliminary tool resultとして同じ画面へ送り、Guide名・処理中・完了を表示します。停止/timeout/不完全streamでは取得済みTask IDへ`tasks/cancel`を送り、remoteの`canceled`を照合します。停止未確認は成功扱いしません。Task ID取得前の中断はremote停止を証明できません。120秒timeout、stream256KiB/結果64KiBの上限とredirect拒否を持ち、例外の生本文やURLをtool結果へ流しません。対話側は最大4step、モデルretry0です。
+
+`chat-ui/`で`npm test`と型検査を行います。新クライアント6契約と既存2契約が対象です。buffer済みeventを停止後に処理し続けた初回失敗を回帰試験にしました。
+
+```bash
+npm test
+```
+
+```bash
+./node_modules/.bin/tsc --noEmit --incremental false
+```
+
+実Gatewayとのsmokeは**配備済みGuideがprotocol canaryのままであること**を確認し、専用Gatewayへloopback19000のport-forwardを用意してから行います。repo rootから下記を実行します。先に`chat-ui/`で`npm run build`が必要です。harnessはstandaloneへのstatic/public assetコピー、固定ローカルモデルfixtureと隔離UIの起動、2Guideへの委譲、専用processの停止を行います。継承credentialとsourceの`.env.local`はruntimeへ渡しません。`--serve`を付けるとfixture UIを表示確認用に保持し、Ctrl-Cで停止します。
+
+```bash
+node tests/e2e/p4/ui-canary-smoke.mjs --gateway-base-url=http://127.0.0.1:19000
+```
+
+12/5はUI→固定モデルfixture→実Gateway→両Guide canaryの2経路が成功し、モデルfixture4要求・実Provider/業務API0を確認。新クライアントだけの実Gateway検証でも両Guideの進行/完了とremote取消し4件が成功しました。実KongAIとGuideのMCP業務機能、常設UIへの適用、全hop本文/親子trace、拒否/費用/切替の受入は残ります。
+
 ## 停止と後続
 
 canaryの停止は専用2 Deploymentだけを対象にし、namespace/共有Operator/既存UI/APIを停止しません。Agent登録の撤去はruntime停止と別で、ownerとpreviewを確認して行います。Task stateはメモリ上で、Pod再作成により消えます。

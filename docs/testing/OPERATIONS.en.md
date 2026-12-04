@@ -74,6 +74,8 @@ Open `http://localhost:3000/chat-ui` and try Weather/Insurance in new conversati
 
 | Variable | Consumer and meaning |
 |---|---|
+| `CHAT_EXECUTION_MODE` | Default `direct-mcp`; explicit `a2a` delegation is implemented but not activated in the deployed UI. See [P4](p4/README.en.md) |
+| `A2A_GATEWAY_BASE_URL`, `A2A_HEADERS_JSON` | UI-server A2A Gateway destination and Secret-supplied headers; never browser-public |
 | `MCP_WEATHER_URL`, `MCP_INSURANCE_URL` | Server-side MCP clients; use different URLs on the Mac and in Pods |
 | `MCP_SERVER_URL` | Legacy Weather alias; prefer the separate names |
 | `LLM_PROVIDER` | Server-side `openai-compatible` or existing `google` adapter |

@@ -84,6 +84,32 @@ python3 scripts/e2e_p4_guides_render.py --image ghcr.io/picketfence-labs/konnect
 
 Before deployment, check ownership/absence for all four resources, image pull access and server dry-run. Preserve existing namespaces and shared Gateways. After deployment, verify Ready Pods, both Cards, buffered/stream/cancel behavior and the wire through actual AI Gateway2.3.3. SDK-only success does not prove Gateway compatibility.
 
+## Verify UI A2A delegation
+
+The UI source selects Guide delegation with `CHAT_EXECUTION_MODE=a2a`. Default `direct-mcp` and the deployed UI keep their existing path. A2A mode requires `LLM_PROVIDER=openai-compatible`; it never falls back to direct Google. The conversational model receives only `insurance_guide` and `weather_guide`. Guide MCP/business execution remains later work.
+
+Set `A2A_GATEWAY_BASE_URL` to the approved dedicated Gateway scheme/host/port reachable from the UI server. The client appends `/e2e/agents/{role}/a2a/jsonrpc`. Supply `A2A_HEADERS_JSON` through a server-side Secret reference. Neither destinations nor credentials come from model arguments or reach the browser. The conversational model uses the existing fixed `OPENAI_COMPATIBLE_*` endpoint/logical Model. No live Model/credential was deployed in this revision.
+
+The client uses Gateway-tested A2A0.3 JSON-RPC/SSE. AI SDK preliminary tool results display Guide names, progress and completion in the same screen. Stop, timeout and incomplete streams send `tasks/cancel` for the received Task ID and verify remote `canceled`. Unconfirmed cancellation is not success. Aborting before receiving a Task ID cannot prove remote cancellation. The client has a120-second timeout,256KiB stream/64KiB result limits, rejects redirects and exposes fixed errors instead of raw bodies/URLs. The conversational loop has at most four steps and zero model retries.
+
+Run `npm test` and the type check in `chat-ui/`. Six new client contracts plus two existing contracts cover the source. The initial buffered-event-after-abort failure is a regression case.
+
+```bash
+npm test
+```
+
+```bash
+./node_modules/.bin/tsc --noEmit --incremental false
+```
+
+Before the Gateway smoke test, confirm both deployed Guides **still use protocol-canary mode** and open a loopback19000 port-forward to the dedicated Gateway. Build with `npm run build` in `chat-ui/`, then run this command from the repo root. The harness copies static/public assets into standalone output, starts a deterministic local model fixture and isolated UI, delegates to both Guides, then stops its processes. It passes no inherited credentials or source `.env.local` to runtime. Add `--serve` to keep the fixture UI for browser inspection; Ctrl-C stops it.
+
+```bash
+node tests/e2e/p4/ui-canary-smoke.mjs --gateway-base-url=http://127.0.0.1:19000
+```
+
+December5: both UI→local model fixture→actual Gateway→Guide canary paths passed with four fixture-model requests and zero real Provider/business calls. The client-only Gateway probe also passed four progress/result/remote-cancel cases across both Guides. Real KongAI, Guide MCP/business execution, deployed-UI activation, full-hop body/parent-trace capture, guards, costs and switching remain unaccepted.
+
 ## Stop and continue
 
 Stop only the two dedicated canary Deployments. Preserve the namespace, shared Operators and existing UI/APIs. Removing Agent registrations is separate from stopping runtime and needs ownership/preview checks. Task state is in memory and is lost on Pod replacement.

@@ -19,3 +19,13 @@ The image uses Node22.23.5, SDK1.3.0, Express5.3.0 and arm64. For this protocol 
 LLM/Lakera/MCP/business API calls:0. Gateway Card retrieval, JSON-RPC, incremental SSE and0.3 cancellation were measured after registration. The initial Card check failed because name was absent; a later run passed all ten cases. The initial response body was not saved, so configuration propagation is not a proven cause. Full Card-field rewriting is not exhaustively verified. Keep SDK, direct and Gateway results separate. The old UI path, Model/Provider/auth/guard and full-hop exporters remain unintegrated.
 
 JSON here contains pass/fail, role and fixed public artifact identifiers. It includes no credentials, management CP IDs, environment dumps or real records.
+
+## UI A2A mode (additional December5 validation)
+
+Add explicit A2A mode, Guide/progress/completion labels and a stop action to the existing UI. Six new client contracts plus two existing contracts, type checking and production build passed. Four client cases through the actual Gateway and both isolated UI→local model fixture→actual Gateway→Guide canary paths passed. That smoke used four local fixture-model requests and zero real Provider/business calls. Additional browser requests are separate from those four.
+
+The initial client abort probe failed because an already-buffered event was processed after abort. Signal checks before/after reads fixed it; the same four live Gateway cases and a dedicated regression test passed. Raw transport bodies/URLs become fixed errors. See [checks and limits](ui-a2a-validation-20261205.json) and [reproduction](../../p4/README.en.md).
+
+The final Insurance browser run showed the Guide name, A2A, working→completed and final response, with zero console errors. This screenshot shows fixed canary output, not real insurance aggregation or model inference. Dedicated UI/model fixtures and the19000 forward were stopped; normal localhost/chat-ui still returned200. No deployed-UI mode or image was changed.
+
+![Insurance Guide canary through a local model fixture and actual Gateway](ui-a2a-fixture-20261205.png)

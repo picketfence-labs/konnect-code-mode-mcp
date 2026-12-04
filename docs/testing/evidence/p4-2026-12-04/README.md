@@ -19,3 +19,13 @@ imageはNode22.23.5、SDK1.3.0、Express5.3.0、arm64。protocol fixtureだけ�
 実LLM/Lakera/MCP/業務API呼出し0。Gateway越しのCard取得、JSON-RPC、逐次SSE、0.3取消しは登録後の実測です。初回はCardのnameが取得できず失敗し、後続runで同じ契約10件が成功しました。初回の応答本文が保存されていないため、失敗原因を設定伝播遅延とは断定しません。Cardの全field rewriteは網羅確認していません。SDK単体と直接通信の結果はGateway実測と別に数えます。UIの旧経路、Model/Provider/auth/guard・全hop exporterは未結合です。
 
 このdirectoryのJSONは合否・role・固定公開artifact識別です。credential、管理CP ID、環境全dumpや実dataは含めません。
+
+## UIのA2Aモード（12/5の追加検証）
+
+既存UIへ明示A2Aモード、Guide名と進行/完了表示、停止操作を追加しました。新client6契約＋既存2契約、型検査、production buildが成功。実Gateway越しclient4件と、隔離UI→固定モデルfixture→実Gateway→両Guide canaryの2経路が成功しました。後者のsmokeはローカルモデルfixture4要求で、実Provider/業務APIは0です。ブラウザの追加要求はこの4件と別に数えます。
+
+初回client試験では、abort後にbuffer済みeventを処理していたため期待した中断にならず失敗。各read前後のsignal確認を追加し、同じ実Gateway4件と専用回帰testで修正を確認しました。例外の生本文/URLは固定errorへ置き換えます。[合否と制約](ui-a2a-validation-20261205.json)、[再現手順](../../p4/README.md)。
+
+最終buildのInsurance画面でGuide名・A2A・処理中→委譲完了・最終応答を確認、console error0。固定応答の画像であり、実保険集計や実モデル応答を示しません。専用UI/モデルfixture/19000 forwardは停止し、通常localhost/chat-uiの200を再確認しました。稼働UIのモード変更や新imageの適用は未実施です。
+
+![固定モデルfixtureと実Gateway越しのInsurance Guide canary](ui-a2a-fixture-20261205.png)

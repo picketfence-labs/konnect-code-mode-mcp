@@ -16,7 +16,7 @@ Operator2.4.0/chart1.5.0と専用AI Gateway2.3.3を配備済み。P3のAlloy1.22
 
 標準`demo-repo/v0.1`を適用し、既存Operator/Kubernetes recipeを維持する。labkitや二重Helm writerは追加しない。人が編集する正本は`config/observability/`、`scripts/e2e_p3_observability.py`が専用Kubernetes6資源をrenderし、`e2e_p3_grafana.py`が専用UID2件だけを管理する。生成manifest/実環境receiptはGit外、再利用可能な合成結果は`docs/testing/evidence/`。既存UI/API pathは再実装を避ける理由付き例外として維持する。
 
-P4は`services/guide-agent/`のSDK1.3.0/Express5.3.0/Node22.23.5 protocol hostを2役の独立Deployment/Serviceへ置く。限定fixtureのためMinikube cacheと実content ID/Never pullを使う例外を採用し、正式Guideのghcr digest配布は維持・未完了とする。9契約、7境界test、実Podの通常/逐次stream/取消し10件が成功。専用Konnect Agent2件は`config/konnect/e2e-guide-agents.yaml`のsaved planだけで、会話確認前は適用しない。LLM/MCP/業務APIと既存UIの経路はまだ結合しない。[P4手順](../testing/p4/README.md)を参照。
+P4は`services/guide-agent/`のSDK1.3.0/Express5.3.0/Node22.23.5 protocol hostを2役の独立Deployment/Serviceへ置く。限定fixtureのためMinikube cacheと実content ID/Never pullを使う例外を採用し、正式Guideのghcr digest配布は維持・未完了とする。9契約、7境界test、実Podの通常/逐次stream/取消し10件が成功。専用Konnect Agent2件は`config/konnect/e2e-guide-agents.yaml`のsaved planを本人承認後12/5に適用し、readback・再plan変更0とGateway越し10件を確認。LLM/MCP/業務APIと既存UIの経路はまだ結合しない。[P4手順](../testing/p4/README.md)を参照。
 
 ## 2026-12-01: Agent MCP End-to-Endの着手
 

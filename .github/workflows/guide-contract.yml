@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/guide-contract.yml'
       - 'services/guide-agent/**'
+      - 'chat-ui/**'
       - 'scripts/e2e_p4_*.py'
       - 'tests/e2e/p4/**'
       - 'config/konnect/e2e-guide-agents.yaml'
@@ -31,3 +32,23 @@ jobs:
         run: npm test
       - name: Check dedicated plan boundary
         run: python3 -B -m unittest discover -s tests/e2e/p4 -p 'test_*.py'
+
+  ui-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install existing UI lock
+        working-directory: chat-ui
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check local A2A client contracts
+        working-directory: chat-ui
+        run: npm test
+      - name: Check UI types
+        working-directory: chat-ui
+        run: ./node_modules/.bin/tsc --noEmit --incremental false

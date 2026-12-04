@@ -74,6 +74,8 @@ npm run dev
 
 | 変数 | consumerと意味 |
 |---|---|
+| `CHAT_EXECUTION_MODE` | 既定`direct-mcp`。`a2a`は実装済みの明示委譲モード、稼働UIには未適用。[P4](p4/README.md) |
+| `A2A_GATEWAY_BASE_URL`、`A2A_HEADERS_JSON` | UIサーバー→専用GatewayのA2A接続先とSecret由来header。browserへ公開しない |
 | `MCP_WEATHER_URL`、`MCP_INSURANCE_URL` | サーバー側MCP client。Mac起動とPodでURLを切り替える |
 | `MCP_SERVER_URL` | Weather URLの旧alias。新しい設定は個別名を使う |
 | `LLM_PROVIDER` | サーバー側。`openai-compatible` または既存 `google` adapter |

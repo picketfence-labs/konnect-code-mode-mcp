@@ -19,7 +19,8 @@
 | Sanitizer→Lakeraの方向別3段経路 | 限定実証 | 実AI Gatewayとprotocol stub。8受入case、bufferedのみ |
 | 生成MCPへのSDK注入と親子span | 限定実証 | admissionとMCP/API/OTLPの2 run。生成code hash一致 |
 | Insurance/Weather GuideのA2A protocol canary | 限定実証 | 直接10件とGateway越し10件。A2A0.3/1.0、逐次stream、0.3取消し。[P4結果](evidence/p4-2026-12-04/README.md) |
-| Guideの業務/LLM実行、UI委譲、全hop本文、KongAI切替 | 未実装/未受入 | protocol canaryと実Agent/Providerの全結合は別 |
+| UIのA2A委譲source | 固定モデルで限定実証 | 8契約/型/build、実Gatewayへの委譲2経路と進行/完了の画面表示。稼働UIには未適用 |
+| Guideの業務/LLM実行、全hop本文、KongAI切替 | 未実装/未受入 | protocol canaryと実Agent/Providerの全結合は別 |
 
 ## 確認版と採用予定版
 
