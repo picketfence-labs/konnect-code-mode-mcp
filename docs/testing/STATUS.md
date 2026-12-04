@@ -4,7 +4,7 @@
 
 基準日: 2026-12-03。Operator・専用AI Gateway・Alloy/TempoとP2/P3の限定回帰を2026-12-04に追加確認しました。他の版・稼働metadataは12/3の観測です。新規cloneでの全構築や閲覧時点のlive stateを保証しません。
 
-目標配置（12/3本人指定）: 専用AI Gateway 2.3.3とInsurance/Weather Guideは同じMinikube内。自作Guideはghcr imageをdigest固定する。専用DP2は12/4に配備・接続確認済み。Guideのimage build/pushと本体配置、A2A/LLM結合は未完了。
+目標配置（12/3本人指定）: 専用AI Gateway 2.3.3とInsurance/Weather Guideは同じMinikube内。自作Guideはghcr imageをdigest固定する。専用DP2は12/4に配備・接続確認済み。Guideのprotocol canaryをcache配備し、A2A両版の直接通信を確認。正式ghcr image、Gateway越し通信、LLM/MCP本結合は未完了。
 
 2DP構成は2026-12-03に承認済みです。DP1=標準Gateway3.15、DP2=専用AI Gateway2.3.3。両DPとGuideは同じKubernetesへ配置します。[採用決定](../development/decisions/0010-two-dataplanes-kubernetes.md)と以下の実装状況を分けて確認してください。
 

@@ -1,0 +1,93 @@
+# Prepare the Guide A2A compatibility canary
+
+> 日本語: [README.md](README.md)
+
+This P4 entry verifies the communication contract before deploying Insurance Guide and Weather Guide as separate runtimes. Current source is a **protocol canary** with no LLM, MCP or business API calls. The existing Chat UI still uses its previous path.
+
+## Verified and pending
+
+| Component | Current state |
+|---|---|
+| SDK/HTTP host | `@a2a-js/sdk`1.3.0, Express5.3.0; nine contracts passed on a nonroot Node22.23.5 image |
+| Communication | A2A0.3/1.0 Cards, buffered JSON-RPC, streaming working→artifact→completed, fixed errors and0.3 task cancellation |
+| Shared image, two roles | `services/guide-agent/`; separate Deployments/Services selected by `GUIDE_ROLE` |
+| Konnect declaration | Saved plan adds two Agents to the existing dedicated Gateway; zero updates/deletes. Conversation confirmation is pending |
+| Kubernetes | Protocol-only canaries run from Minikube cache. Two Deployments/ClusterIP Services are Ready, UID10001/live image IDs match. Final Guide ghcr delivery remains pending |
+| Full Agent behavior | Guide LLM/MCP execution, UI A2A delegation, guards/full-hop exporters and KongAI switching remain later work |
+
+The existing Chat UI handles conversation; the two Guides are A2A delegates. Names match the [architecture](../../ARCHITECTURE.en.md).
+
+## Source and inputs
+
+- `services/guide-agent/src/guide-app.mjs`: SDK Card/JSON-RPC/Task host with an injected business function.
+- `src/main.mjs`: requires `AGENT_MODE=canary` and accepts only `canary`/`health`. It never silently falls back to a real model.
+- `GUIDE_ROLE`: `insurance` or `weather`. `AGENT_PUBLIC_BASE_URL` advertises the Gateway-side base URL and rejects credentials, queries and fragments.
+- Expose both the canonical Card and legacy `/.well-known/agent.json`; explicit compatibility translates internal1.0 types and0.3 wire shapes.
+- Runtime uses internal HTTP8000, UID10001, a read-only root and no ServiceAccount token. Caller/model authentication belongs to a later preview; management PATs never enter Pods.
+- Initial canary ingress is internal, with Konnect payload logging disabled. This plan contains no new Models, Providers, Policies or credentials.
+
+## Recheck the local contract
+
+Use the pinned lock in `services/guide-agent/`. Do not forward management PATs or real provider environment variables to tests.
+
+```bash
+npm ci --ignore-scripts --omit=optional --no-audit --no-fund
+```
+
+```bash
+npm test
+```
+
+Run the plan guard from the repo root:
+
+```bash
+python3 -B -m unittest discover -s tests/e2e/p4 -p 'test_*.py'
+```
+
+Nine real HTTP contracts, entrypoint mode/two-role smoke tests, and seven Python tests cover shared parents, updates, other namespaces, new authentication/raw payload logging, duplicates and Model-resource intrusion. Record host Node23.6.1 separately from target-image Node22.23.5 results.
+
+## Preview registration
+
+Use existing Konnect management authentication without printing secrets. Load only `config/konnect/e2e-ai-gateway.yaml` and `e2e-guide-agents.yaml`. Choose a new private output directory outside Git.
+
+```bash
+python3 scripts/e2e_p4_agent_plan.py --output-dir /private/tmp/e2e-agent-plan-01
+```
+
+The helper reads dedicated Gateway ownership and validates each change's namespace, parent/protecting parent, type/name, upstream/Route and payload logging. Only creates for `e2e-insurance-guide` and `e2e-weather-guide` are accepted. Apply the same saved plan only after conversation confirmation.
+
+This preview leaves the shared `local-ai-gateway` Guides, Conversion Listeners and unrelated Codex/Claude paths unchanged. A statistics field was absent from the initial plan despite appearing in schema; it was removed from the declaration rather than treated as enabled.
+
+## Bounded cache canary
+
+Preserve the final Guide ghcr digest contract. This protocol fixture has no LLM/MCP/API behavior, so its content-derived tag was loaded into existing Minikube. This exception avoids making registry authentication/publication a prerequisite for a short test; use `imagePullPolicy=Never` and verify the live config ID. A registry manifest digest and image config ID are different.
+
+```bash
+python3 scripts/e2e_p4_guides_render.py --image agent-mcp-e2e-guide:p4-canary-SHORT_CONFIG_ID --local-image-id sha256:IMAGE_CONFIG_ID --output /private/tmp/e2e-guides-cache-01.json
+```
+
+Replace placeholders with measured IDs. After server dry-run, only four dedicated resources were applied. Both role Cards and four direct0.3/1.0 calls passed. The final fixture also passed ten buffered/incremental-stream/cancel cases. The canary waits250ms with cancellation support to measure progress arriving before results. See [results](../evidence/p4-2026-12-04/README.en.md). Konnect Agents are not registered yet, so Gateway compatibility remains unaccepted.
+
+## Prepare the image and runtime
+
+Limit Docker context to the new Guide directory. Use the pinned Node22 digest, ignore-scripts npm ci and UID10001. Forward no management/provider authentication values into builds.
+
+```bash
+docker build --tag agent-mcp-e2e-guide:p4-canary services/guide-agent
+```
+
+After publishing to ghcr, render with its returned **manifest digest**. Never substitute the local image config ID. Replace `VERIFIED_DIGEST` below with the verified value.
+
+```bash
+python3 scripts/e2e_p4_guides_render.py --image ghcr.io/picketfence-labs/konnect-code-mode-mcp-guide@sha256:VERIFIED_DIGEST --output /private/tmp/e2e-guides-01.json
+```
+
+Before deployment, check ownership/absence for all four resources, image pull access and server dry-run. Preserve existing namespaces and shared Gateways. After deployment, verify Ready Pods, both Cards, buffered/stream/cancel behavior and the wire through actual AI Gateway2.3.3. SDK-only success does not prove Gateway compatibility.
+
+## Stop and continue
+
+Stop only the two dedicated canary Deployments. Preserve the namespace, shared Operators and existing UI/APIs. Removing Agent registrations is separate from stopping runtime and needs ownership/preview checks. Task state is in memory and is lost on Pod replacement.
+
+Real KongAI/guard calls remain zero. Model supply stays `source=kongai`, starting with Gemini and switching the same logical Model to Opus with kongctl. Model/Provider/auth/guard and real transmission costs need their own concrete preview before activation.
+
+First-party sources: [SDK1.3.0 compatibility](https://github.com/a2aproject/a2a-js/blob/v1.3.0/docs/compatibility-v0_3.md), [official server example](https://github.com/a2aproject/a2a-js/blob/v1.3.0/src/samples/agents/compat-v1-server/index.ts). Return to [P3 telemetry](../p3/README.en.md) or [Testing](../README.en.md).

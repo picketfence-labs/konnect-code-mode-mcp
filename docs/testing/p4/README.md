@@ -1,0 +1,93 @@
+# GuideのA2A互換canaryを準備する
+
+> English: [README.en.md](README.en.md)
+
+Insurance GuideとWeather Guideを別runtimeへ配備する前に、A2Aの通信契約を確かめるP4入口です。現在のsourceは**protocol canary**で、LLM・MCP・業務APIを呼びません。通常のChat UIはまだ既存経路です。
+
+## 確認済みと適用待ち
+
+| 対象 | 現在地 |
+|---|---|
+| SDK/HTTP host | `@a2a-js/sdk`1.3.0、Express5.3.0、Node22.23.5の非root imageで9契約成功 |
+| 通信 | A2A0.3/1.0のCard、JSON-RPC通常応答、streamの進行→artifact→完了、固定エラー、0.3 Task取消し |
+| 共通imageと2つの役割 | `services/guide-agent/`。各Deployment/Serviceは別。`GUIDE_ROLE`でInsurance/Weatherを選ぶ |
+| Konnect宣言 | 既存専用GatewayへAgent2件CREATE、UPDATE/DELETE0のsaved plan。実適用は会話確認待ち |
+| Kubernetes | protocol canaryだけをMinikube cacheで配備済み。2 Deployment/ClusterIPがReady、UID10001・live image ID一致。正式Guideのghcr配布は未完了 |
+| 全Agent機能 | GuideのLLM/MCP実行、UIのA2A委譲、保護/全hop exporter、KongAI切替は後続 |
+
+これは新しい対話画面を追加する構成ではありません。既存Chat UIが対話を担い、2つのGuideがA2A委譲先になります。[全体構成](../../ARCHITECTURE.md)の名前と対応します。
+
+## sourceと入力
+
+- `services/guide-agent/src/guide-app.mjs`: SDKのCard/JSON-RPC/Task host。業務関数を注入する。
+- `src/main.mjs`: 今回は`AGENT_MODE=canary`が必須で、`canary`/`health`以外の入力を拒否する。暗黙の実モデルfallbackはない。
+- `GUIDE_ROLE`: `insurance`または`weather`。`AGENT_PUBLIC_BASE_URL`はGateway側の広告用base URL。credential、query、fragmentを拒否する。
+- canonical Cardと旧`/.well-known/agent.json`の両入口を提供し、SDKの互換opt-inで内部の1.0型とwire0.3を変換する。
+- runtimeはクラスタ内HTTP8000、UID10001、read-only root、ServiceAccount tokenなし。caller認証/モデル認証は後続の別previewで管理し、管理PATをPodへ渡さない。
+- 最初のcanaryは外部公開しない内部入口で、Konnectのpayload loggingもfalse。新Model/Provider/Policy/credentialはこのplanに含めない。
+
+## ローカル契約を再確認する
+
+`services/guide-agent/`で固定lockを使います。実モデルの環境変数や管理PATをtest processへ渡しません。
+
+```bash
+npm ci --ignore-scripts --omit=optional --no-audit --no-fund
+```
+
+```bash
+npm test
+```
+
+repo rootからplan guardを確認します。
+
+```bash
+python3 -B -m unittest discover -s tests/e2e/p4 -p 'test_*.py'
+```
+
+9件の実HTTP契約、entrypointのmode/2役smokeと、7件のPythonテストで共有Gateway/UPDATE/別namespace、新auth/raw本文ログ、重複/Model資源の混入を拒否することを確認します。ホストNode23.6.1の結果と、配備対象Node22.23.5 imageの結果を区別して記録します。
+
+## 登録のpreview
+
+既存のKonnect管理認証を使い、secret値を出力せず、`config/konnect/e2e-ai-gateway.yaml`と`e2e-guide-agents.yaml`だけを読みます。出力は新しいprivate directoryをGit外に指定します。
+
+```bash
+python3 scripts/e2e_p4_agent_plan.py --output-dir /private/tmp/e2e-agent-plan-01
+```
+
+helperは現在の専用Gatewayのownerを読み、各changeのnamespace・parent/protecting parent・type/名前・upstream/Route・payload loggingを照合します。`e2e-insurance-guide`と`e2e-weather-guide`のCREATE以外を拒否します。saved planの会話確認後にのみ、同じplanを適用します。
+
+旧`local-ai-gateway`のGuide/Conversion Listenerや他のCodex/Claude経路はこのpreviewで更新しません。統計のfieldはschema上にあっても初回planに現れなかったため宣言から除外し、統計を有効化済みとは扱っていません。
+
+## cacheによる限定canary
+
+正式Guideのghcr digest契約は維持します。今回はLLM/MCP/APIを持たないprotocol fixtureのため、固定content IDから導いたtagを既存Minikubeへloadしました。新registry認証・公開をこの短い試験の前提にせず、`imagePullPolicy=Never`とlive config ID一致で照合する例外です。registry manifest digestとconfig IDは区別します。
+
+```bash
+python3 scripts/e2e_p4_guides_render.py --image agent-mcp-e2e-guide:p4-canary-SHORT_CONFIG_ID --local-image-id sha256:IMAGE_CONFIG_ID --output /private/tmp/e2e-guides-cache-01.json
+```
+
+placeholderは実測IDで置き換えます。schema/admissionのserver dry-run後に専用4資源だけを適用し、両RoleのCardと0.3/1.0直接通信4件、最終fixtureでは通常/逐次stream/取消しの10件が成功しました。`canary`は測定用に250msだけ中断可能な待機を持ち、進行通知が先着することを確認します。[結果](../evidence/p4-2026-12-04/README.md)。現在Konnect Agentは未登録なので、Gateway越しの互換は未受入です。
+
+## imageとruntimeの準備
+
+Docker contextは新Guide directoryだけに限定します。固定Node22 digest、ignore-scriptsのnpm ci、UID10001を使い、管理/provider認証値はbuildへ渡しません。
+
+```bash
+docker build --tag agent-mcp-e2e-guide:p4-canary services/guide-agent
+```
+
+ghcrへの保存後に返された**manifest digest**でrenderします。ローカルimage config IDをregistry digestへ流用しません。下記の`VERIFIED_DIGEST`は実値に置き換えます。
+
+```bash
+python3 scripts/e2e_p4_guides_render.py --image ghcr.io/picketfence-labs/konnect-code-mode-mcp-guide@sha256:VERIFIED_DIGEST --output /private/tmp/e2e-guides-01.json
+```
+
+配備前に対象4資源の所有/不存在、image pull条件、server dry-runを確認します。既存namespaceや共有Gatewayは一括変更しません。配備後はPod Ready、両Card、通常/stream/cancelと、実AI Gateway2.3.3越しのwireを確認します。SDK単体の9成功をGateway互換の成功へ置き換えません。
+
+## 停止と後続
+
+canaryの停止は専用2 Deploymentだけを対象にし、namespace/共有Operator/既存UI/APIを停止しません。Agent登録の撤去はruntime停止と別で、ownerとpreviewを確認して行います。Task stateはメモリ上で、Pod再作成により消えます。
+
+この段階では実KongAI/guard送信0件です。モデル供給元は引き続き`source=kongai`、初期Gemini、同じ論理ModelをkongctlでOpusへ切り替える計画です。Model/Provider/auth/guardと実送信費用は具体planで別途確認し、ここで有効化しません。
+
+公式根拠: [SDK1.3.0互換仕様](https://github.com/a2aproject/a2a-js/blob/v1.3.0/docs/compatibility-v0_3.md)、[公式server例](https://github.com/a2aproject/a2a-js/blob/v1.3.0/src/samples/agents/compat-v1-server/index.ts)。[P3観測基盤](../p3/README.md)・[検証全体](../README.md)へ戻ります。

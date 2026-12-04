@@ -4,7 +4,7 @@
 
 As of 2026-12-03, with the Operator, dedicated AI Gateway, Alloy/Tempo and bounded P2/P3 regressions additionally checked on December 4. Other versions/metadata refer to December 3 observations. These do not prove a clean-clone rebuild or live state when this page is read.
 
-Target placement (user instruction, 12/3): dedicated AI Gateway 2.3.3 and Insurance/Weather Guide run in the same Minikube cluster. Custom Guide images use ghcr with pinned digests. Dedicated DP2 deployment/connection was verified on December4. Guide image build/push, runtime deployment and A2A/LLM integration remain pending.
+Target placement (user instruction, 12/3): dedicated AI Gateway 2.3.3 and Insurance/Weather Guide run in the same Minikube cluster. Custom Guide images use ghcr with pinned digests. Dedicated DP2 deployment/connection was verified on December4. Guide protocol canaries run from cache and both direct A2A versions passed. Final ghcr images, Gateway transit and LLM/MCP integration remain pending.
 
 The two-DP architecture was approved on 2026-12-03: DP1 is standard Gateway3.15; DP2 is dedicated AI Gateway2.3.3. Both DPs and Guides target the same Kubernetes cluster. Read the [decision](../development/decisions/0010-two-dataplanes-kubernetes.en.md) separately from runtime status below.
 

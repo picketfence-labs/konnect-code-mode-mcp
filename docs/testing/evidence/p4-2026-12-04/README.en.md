@@ -1,0 +1,20 @@
+# P4 protocol-canary results and pending application
+
+> 日本語: [README.md](README.md)
+
+These results fix the A2A contract for two Guides. They do not prove model responses. Return to the [P4 procedure](../../p4/README.en.md).
+
+| Perspective | Result/state | Evidence |
+|---|---|---|
+| SDK0.3/1.0 compatibility |9/9: Cards/legacy alias, buffered tasks, ordered working→artifact→completed streams, fixed errors and legacy cancellation | `services/guide-agent/test/a2a-contract.test.mjs`, passed on target Node22 image |
+| Runtime entrypoint | Missing mode exits1. Both roles passed health and fixed A2A canary responses | `tests/e2e/p4/runtime-smoke.mjs`, [runtime summary](canary-runtime.json) |
+| Direct Kubernetes communication | Role Cards/four0.3/1.0 calls, then ten final buffered/incremental-stream/cancel cases with measured progress lead time | [Initial four](direct-probe-01.json), [final ten](cluster-direct-01.json) |
+| Deployment/image | Two Deployments/ClusterIP Services in the existing namespace; Ready, UID10001, matching live config IDs and zero declarative drift | [Runtime summary](canary-runtime.json); environment-specific receipts remain private |
+| Declarative boundary |7 tests reject other namespaces/parents/updates, auth/proxy/raw logging, duplicates/Model intrusion, mutable tags and mismatched content IDs | `tests/e2e/p4/` |
+| Two Konnect Agents | Saved plan only:2 creates,0 updates/deletes. Not applied | [Plan summary](agent-plan-receipt.json); full plan remains private |
+
+The image uses Node22.23.5, SDK1.3.0, Express5.3.0 and arm64. For this protocol fixture only, load a content-derived tag into Minikube cache with Never pull. Final Guide ghcr digest delivery is not complete. Distinguish registry manifest digests from image config IDs.
+
+LLM/Lakera/MCP/business API calls:0. The Cards support both versions, but actual AI Gateway2.3.3 Card rewriting, JSON-RPC, SSE and cancellation remain post-registration checks. Do not treat nine SDK-only/four direct successes as Gateway acceptance. The old UI path, Model/Provider/auth/guard and full-hop exporters remain unintegrated.
+
+JSON here contains pass/fail, role and fixed public artifact identifiers. It includes no credentials, management CP IDs, environment dumps or real records.

@@ -31,7 +31,7 @@ The user approved **two data planes in one Kubernetes cluster** on 2026-12-03.
 
 The Chat UI server handles conversation and delegates over A2A through DP2 to Insurance Guide or Weather Guide. Guides use API/MCP tools through DP1 and Context Mesh, and KongAI models through DP2. Each Guide has its own Deployment/Service and a custom ghcr image pinned by verified digest. Konnect, KongAI, and Lakera remain outside the cluster.
 
-**Architecture approval does not mean the whole demo is complete.** Dedicated DP2 and the Alloy/Tempo foundation were deployed on December 4. Bounded real MCP/API traces are stored and queryable; Guide runtimes, Gateway exporters and full-hop integration remain unfinished. See the [pre-migration deployment](docs/ARCHITECTURE.en.md#current-deployment) and [Status](docs/testing/STATUS.en.md) for the existing direct-MCP UI and shared Docker Gateway. Read the [two-DP paths and ownership](docs/ARCHITECTURE.en.md#two-gateways-and-kubernetes-placement) and [decision record](docs/development/decisions/0010-two-dataplanes-kubernetes.en.md).
+**Architecture approval does not mean the whole demo is complete.** Dedicated DP2 and the Alloy/Tempo foundation were deployed on December 4. Bounded real MCP/API traces are stored and queryable. Two Guide protocol canaries are running with direct A2A-version checks; see [P4 status](docs/testing/p4/README.en.md). Guide LLM/MCP behavior, Gateway exporters and full-hop integration remain unfinished. See the [pre-migration deployment](docs/ARCHITECTURE.en.md#current-deployment) and [Status](docs/testing/STATUS.en.md) for the existing direct-MCP UI and shared Docker Gateway. Read the [two-DP paths and ownership](docs/ARCHITECTURE.en.md#two-gateways-and-kubernetes-placement) and [decision record](docs/development/decisions/0010-two-dataplanes-kubernetes.en.md).
 
 ## Registered names and roles
 
@@ -58,6 +58,7 @@ These local demo entry points reflect December 3 checks and the dedicated DP/tel
 | Dedicated AI Gateway2.3.3 | `http://e2e-ai-gateway.agent-mcp-e2e-demo.svc.cluster.local:8000` | Cluster-internal only; CP/DP connected, Model/Guide integration pending |
 | Dedicated OTLP receiver | `http://e2e-alloy.agent-mcp-e2e-demo.svc.cluster.local:4318` | `/v1/logs` and `/v1/traces`; protected emitter contract |
 | Dedicated Tempo | `http://e2e-tempo.agent-mcp-e2e-demo.svc.cluster.local:3200` | Query through Grafana **Agent MCP E2E Traces**; see [P3](docs/testing/p3/README.en.md) |
+| Guide protocol canaries | `http://insurance-guide.agent-mcp-e2e-demo.svc.cluster.local:8000`, `http://weather-guide.agent-mcp-e2e-demo.svc.cluster.local:8000` | Internal Card/A2A only, `AGENT_MODE=canary`, no LLM/MCP/API calls. Dedicated Konnect registration preview pending |
 | Insurance Guide registration | `https://localhost:17443/workshop/agents/insurance` | A2A proxy; upstream Guide is not running |
 | Weather Guide registration | `https://localhost:17443/workshop/agents/world-weather` | A2A proxy; upstream Guide is not running |
 | Insurance Conversion MCP | `https://localhost:17443/workshop/mcp/insurance` | Key-auth/ACL, two tools |

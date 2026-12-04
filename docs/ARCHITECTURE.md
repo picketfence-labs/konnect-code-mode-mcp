@@ -27,7 +27,7 @@
 | 標準Kong Gateway 3.15 | Kubernetes、既存`default`。Context Mesh生成MCPの入口、Weather MCP Proxy、UI/APIのHTTP入口 | 既存DP。MCP/Proxyの有限実証済み |
 | 専用AI Gateway 2.3.3 | Kubernetes、専用`agent-mcp-e2e-demo`。A2A Agent入口、LLM保護・モデル切替・費用帰属 | 12/4専用CP/DP配備済み、Pod Ready・Node Fully Compatible。Agent/Model設定は未実装 |
 | Chat UIの対話処理 | Kubernetesの既存`demo` Deploymentを拡張。一つの画面でGuideへ委譲する | 既存UIは配置済み。A2A結合は未実装 |
-| Insurance Guide / Weather Guide | Kubernetes、専用namespaceの別Deployment/Service。自作imageをghcrへ置き、検証済みdigestで固定 | 登録のみ。image build/pushと本体配置は未実施 |
+| Insurance Guide / Weather Guide | Kubernetes、専用namespaceの別Deployment/Service。自作imageをghcrへ置き、検証済みdigestで固定 | protocol canaryはReady、A2A両版の直接試験成功。[P4](testing/p4/README.md)。正式ghcr/LLM/MCP結合は未完了 |
 | Context Mesh生成MCP / 業務API / 観測 | Kubernetes。生成MCPはKong Operator管理、業務/観測はrepoのmanifest管理 | 既存と後続追加を区別 |
 | Konnect / KongAI / Lakera | クラスタ外の管理SaaS・モデル供給・guard評価 | 外部接続の認証/送信/費用は既存の受入条件に従う |
 
