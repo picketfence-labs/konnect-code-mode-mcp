@@ -1,0 +1,20 @@
+{
+  "_defaults": {
+    "kongctl": {
+      "namespace": "agent-mcp-e2e-demo"
+    }
+  },
+  "ai_gateways": [
+    {
+      "ref": "e2e-ai-gateway",
+      "name": "agent-mcp-e2e-demo",
+      "display_name": "Agent MCP End-to-End Demo",
+      "description": "Dedicated local E2E Agent and LLM gateway; runtime is pinned in Kubernetes",
+      "labels": {
+        "project": "agent-mcp-e2e-demo",
+        "purpose": "demo",
+        "runtime-series": "2.3"
+      }
+    }
+  ]
+}

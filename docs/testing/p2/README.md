@@ -2,7 +2,15 @@
 
 > English: [README.en.md](README.en.md)
 
-このpacketは、既存のKong Operatorを2.4.0（chart1.5.0/ko-crds1.3.0）へ更新する準備です。実適用前に共有変更のG2確認が必要です。AI GatewayやAgentの配備完了を示しません。
+2026-12-04、G2の本人承認後に既存Kong Operatorを2.4.0（chart1.5.0/ko-crds1.3.0）へ更新し、revision7/deployedと下記の回帰を確認しました。別環境で適用する場合も共有差分のG2確認が必要です。AI GatewayやAgentの配備完了とは別です。
+
+## 記録した回帰結果
+
+- Operator、既存Gateway/MCP/API/UIはReady。Gateway3.15と既存runner版を維持。
+- UIはHTTP200、Weather healthは100都市/12000件。旧2MCPは4 meta-toolを公開し、混在MCPはProduct healthとWeather10件/平均11.09℃がfixtureに一致。実LLM/Lakera呼出し0。
+- 再reconcileによるPod入替で診断用port-forwardが切断されたため、同じServiceへ再接続して回帰をやり直した。通常Tunnelの80/443待受は別に確認する。
+- Helm再renderのraw差分4件はcaBundleのPEM空白表現だけ。証明書DER hashを順序維持で比較した差分は0。旧served版へのconversion GETと永続作成なしGatewayClass server dry-runも成功。Secret本文は公開しない。
+- P1のSDK注入は限定canaryの証拠で、全MCPの常設計装完了ではない。
 
 ## 変更と影響
 
@@ -51,3 +59,5 @@ Helm rollbackはCRD削除や保存済みobjectの逆移行を保証しない。�
 ## 次の段階
 
 専用AI Gateway2.3.3のKonnect/Kubernetes資源、両Guide、Alloy/Tempo、実KongAI/guardは別の実装・受入である。[現状](../STATUS.md)、[配置契約](../../development/kubernetes-target.md)、[検証全体](../README.md)を参照する。
+
+- [専用AI Gatewayのpreviewと接続確認](ai-gateway.md)

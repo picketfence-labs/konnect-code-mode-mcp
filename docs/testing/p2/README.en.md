@@ -2,7 +2,15 @@
 
 > 日本語: [README.md](README.md)
 
-This packet prepares Kong Operator 2.4.0 with chart1.5.0 and ko-crds1.3.0. Shared changes require G2 confirmation before application. AI Gateway and Agent deployment remain separate work.
+On December 4, 2026, explicit G2 confirmation authorized the recorded upgrade to Kong Operator2.4.0 with chart1.5.0 and ko-crds1.3.0. Revision7 is deployed and the regressions below passed. Other environments still require review of their own shared changes. AI Gateway and Agent deployment remain separate work.
+
+## Recorded regression results
+
+- Operator and existing Gateway/MCP/API/UI workloads are Ready; Gateway3.15 and the original runner versions remain unchanged.
+- UI GET returns200; Weather health reports100 cities/12000 records. Both old MCP servers expose4 meta-tools. Mixed MCP Product health and Weather10 records/mean11.09 C match the fixture. LLM/Lakera calls:0.
+- Pod replacement during reconciliation disconnected the diagnostic port-forward. Reconnecting it to the same Service restored the regression path. Normal Tunnel listeners on80/443 require a separate check.
+- Four raw rerender differences are PEM whitespace in caBundle fields. Ordered certificate DER hashes match, leaving zero semantic differences. Old-served-version conversion GET and a non-persistent GatewayClass server dry-run passed. Secret bodies are not published.
+- P1 SDK injection is limited canary evidence; persistent instrumentation for all MCP workloads is not complete.
 
 ## Changes and impact
 
@@ -51,3 +59,5 @@ Helm rollback restores controller/configuration; it does not guarantee CRD delet
 ## Later stages
 
 Dedicated AI Gateway2.3.3 Konnect/Kubernetes resources, both Guides, Alloy/Tempo and live KongAI/guard acceptance remain separate. See [status](../STATUS.en.md), [deployment contract](../../development/kubernetes-target.en.md), and [testing index](../README.en.md).
+
+- [Dedicated AI Gateway preview and connection checks](ai-gateway.en.md)

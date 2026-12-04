@@ -2,7 +2,7 @@
 
 > 日本語: [STATUS.md](STATUS.md)
 
-As of 2026-12-03. Versions and workload metadata refer to observations saved on that date. They do not prove a clean-clone rebuild or the live state when you read this page.
+As of 2026-12-03, with the Operator upgrade and limited P2 regressions additionally verified on 2026-12-04. Other versions and workload metadata refer to observations saved on December3. They do not prove a clean-clone rebuild or the live state when you read this page.
 
 Target placement (user instruction, 12/3): dedicated AI Gateway 2.3.3 and Insurance/Weather Guide run in the same Minikube cluster. Custom Guide images use ghcr with pinned digests. This fixes the deployment target; image build/push and dedicated DP/Guide deployment are still pending.
 
@@ -30,7 +30,7 @@ The two-DP architecture was approved on 2026-12-03: DP1 is standard Gateway3.15;
 | Weather runtime | Runner0.5.0 / FastMCP3.3.1 | Preserve existing runtime |
 | Insurance runtime | Runner0.10.0 / FastMCP3.4.11 | Preserve existing runtime |
 | Insurance API | Image v0.1.1, OpenAPI v0.1.3 | Distinguish API and specification versions |
-| Kong Operator | Nightly20260904 / chart1.4.0 | Planned update to 2.4.0 / chart1.5.0 |
+| Kong Operator |2.4.0 / chart1.5.0 / ko-crds1.3.0, revision7 | Applied after G2 on December4; limited regressions passed. [P2 results](p2/README.en.md) |
 | Shared AI Gateway (current) | local-ai-gateway / 2.3.2 | Separate worktree; registers two Guides and two Conversion Listeners. Guide upstreams are not running |
 | AI Gateway | 2.3.3 tested in a temporary environment | Dedicated deployment pending |
 | OTel Operator | 0.164.0 / chart0.130.0 installed | Apply only to selected labels |
