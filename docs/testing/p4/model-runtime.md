@@ -8,7 +8,7 @@
 
 `AGENT_MODE=canary`は引き続き`canary`/`health`だけを受け付け、モデル・MCP・業務APIを呼びません。`live`は設定済みのモデル/MCP runtimeを使うためのモード名で、接続先が実Providerかfixtureかを保証する名称ではありません。未指定・未知mode、不足設定では起動しません。
 
-A2A hostは進行をSSEで送り、モデルへの要求はbuffered Chat Completionsで実行します。GuideはContext Meshの4 meta-toolだけを使い、schema確認からCode Modeの`execute`へ進みます。実行なしのモデル回答、MCP tool error、空の最終回答は成功にしません。MCPの実行回数だけで正しい業務数値や全下流APIの実行を証明できるわけではなく、実データのgolden照合は後続です。
+A2A hostは進行をSSEで送り、モデルへの要求はbuffered Chat Completionsで実行します。 UIのA2Aモードも標準middlewareでモデル上流をbuffered JSONに統一し、UIのSSE進行を維持します。GuideはContext Meshの4 meta-toolだけを使い、schema確認からCode Modeの`execute`へ進みます。実行なしのモデル回答、MCP tool error、空の最終回答は成功にしません。MCPの実行回数だけで正しい業務数値や全下流APIの実行を証明できるわけではなく、実データのgolden照合は後続です。
 
 | 変数 | 契約 |
 |---|---|

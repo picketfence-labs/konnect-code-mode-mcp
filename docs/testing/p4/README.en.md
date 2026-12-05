@@ -90,6 +90,8 @@ The UI source selects Guide delegation with `CHAT_EXECUTION_MODE=a2a`. Default `
 
 Set `A2A_GATEWAY_BASE_URL` to the approved dedicated Gateway scheme/host/port reachable from the UI server. The client appends `/e2e/agents/{role}/a2a/jsonrpc`. Supply `A2A_HEADERS_JSON` through a server-side Secret reference. Neither destinations nor credentials come from model arguments or reach the browser. The conversational model uses the existing fixed `OPENAI_COMPATIBLE_*` endpoint/logical Model. No live Model/credential was deployed in this revision.
 
+In A2A mode, AI SDK7.0.92's standard `simulateStreamingMiddleware` keeps model upstream traffic as buffered JSON while preserving UI SSE and incremental Guide progress. Model text reaches the UI after the complete response arrives. Both Guide paths passed with a model fixture that rejects streaming requests. Real three-stage guard/Provider acceptance remains separate.
+
 The client uses Gateway-tested A2A0.3 JSON-RPC/SSE. AI SDK preliminary tool results display Guide names, progress and completion in the same screen. Stop, timeout and incomplete streams send `tasks/cancel` for the received Task ID and verify remote `canceled`. Unconfirmed cancellation is not success. Aborting before receiving a Task ID cannot prove remote cancellation. The client has a120-second timeout,256KiB stream/64KiB result limits, rejects redirects and exposes fixed errors instead of raw bodies/URLs. The conversational loop has at most four steps and zero model retries.
 
 Run `npm test` and the type check in `chat-ui/`. Six new client contracts plus two existing contracts cover the source. The initial buffered-event-after-abort failure is a regression case.

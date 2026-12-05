@@ -90,6 +90,8 @@ UIのsourceは`CHAT_EXECUTION_MODE=a2a`でGuide委譲を選べます。既定`di
 
 `A2A_GATEWAY_BASE_URL`へ、サーバーから到達できる承認済み専用Gatewayのscheme/host/portを設定します。clientが`/e2e/agents/{role}/a2a/jsonrpc`を付けます。`A2A_HEADERS_JSON`はサーバー側Secret参照で供給し、URL/credentialをモデルの引数やブラウザへ渡しません。UIのLLM接続は既存`OPENAI_COMPATIBLE_*`の固定endpoint/論理Modelを使います。今回、live Model/credentialは配備していません。
 
+A2AモードではAI SDK7.0.92の標準`simulateStreamingMiddleware`でモデル上流をbuffered JSONに揃え、UIのSSEとGuideの逐次進行を維持します。モデルtextは全体到着後に表示へ渡します。固定モデルfixtureがstreaming要求を拒否する条件でも両Guide経路が成功しました。実3段guard/Providerの受入は別です。
+
 wireは実Gatewayで検証したA2A0.3 JSON-RPC/SSEを使用。進行通知をAI SDKのpreliminary tool resultとして同じ画面へ送り、Guide名・処理中・完了を表示します。停止/timeout/不完全streamでは取得済みTask IDへ`tasks/cancel`を送り、remoteの`canceled`を照合します。停止未確認は成功扱いしません。Task ID取得前の中断はremote停止を証明できません。120秒timeout、stream256KiB/結果64KiBの上限とredirect拒否を持ち、例外の生本文やURLをtool結果へ流しません。対話側は最大4step、モデルretry0です。
 
 `chat-ui/`で`npm test`と型検査を行います。新クライアント6契約と既存2契約が対象です。buffer済みeventを停止後に処理し続けた初回失敗を回帰試験にしました。

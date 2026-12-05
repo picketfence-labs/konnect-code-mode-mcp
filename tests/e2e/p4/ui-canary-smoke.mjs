@@ -23,18 +23,16 @@ const stub = http.createServer(async (req, res) => {
     let raw = ''; for await (const part of req) raw += part
     const body = JSON.parse(raw)
     assert.equal(body.model, 'fixture-guide-router')
-    assert.equal(body.stream, true)
+    assert.notEqual(body.stream, true)
     modelCalls++
     const role = body.messages.filter(message => message.role === 'user').at(-1).content.includes('insurance') ? 'insurance' : 'weather'
     const hasResult = body.messages.some(message => message.role === 'tool')
-    const delta = hasResult ? { content: `${role} Guide canary verified` }
-      : { tool_calls: [{ index: 0, id: `fixture-${role}`, type: 'function', function: { name: `${role}_guide`, arguments: '{"question":"canary"}' } }] }
-    res.writeHead(200, { 'Content-Type': 'text/event-stream' })
-    for (const packet of [
-      { id: 'fixture', object: 'chat.completion.chunk', created: 0, model: body.model, choices: [{ index: 0, delta: { role: 'assistant', ...delta }, finish_reason: null }] },
-      { id: 'fixture', object: 'chat.completion.chunk', created: 0, model: body.model, choices: [{ index: 0, delta: {}, finish_reason: hasResult ? 'stop' : 'tool_calls' }] },
-    ]) res.write(`data: ${JSON.stringify(packet)}\n\n`)
-    res.end('data: [DONE]\n\n')
+    const message = hasResult ? { role: 'assistant', content: `${role} Guide canary verified` }
+      : { role: 'assistant', content: null, tool_calls: [{ id: `fixture-${role}`, type: 'function', function: { name: `${role}_guide`, arguments: '{"question":"canary"}' } }] }
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({ id: 'fixture', object: 'chat.completion', created: 0, model: body.model,
+      choices: [{ index: 0, message, finish_reason: hasResult ? 'stop' : 'tool_calls' }],
+      usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 } }))
   } catch { res.writeHead(400); res.end('{}') }
 })
 stub.listen(0, '127.0.0.1'); await once(stub, 'listening')
@@ -84,7 +82,7 @@ try {
   }
   assert.equal(modelCalls, 4)
   console.log(JSON.stringify({ schema: 'agent-mcp-e2e-p4-ui-smoke/v1', pass: true, cases,
-    model_fixture_requests: modelCalls, real_provider_calls: 0, business_calls: 0,
+    model_fixture_requests: modelCalls, real_provider_calls: 0, business_calls: 0, llm_transport: 'buffered-json', ui_transport: 'sse',
     limits: ['Model is a local deterministic fixture', 'Guide is a protocol canary; no MCP/business execution'] }))
   if (process.argv.includes('--serve')) {
     console.log(JSON.stringify({ fixture_ui_url: base, mode: 'local-model-fixture-only' }))

@@ -8,7 +8,7 @@
 
 `AGENT_MODE=canary` still accepts only `canary`/`health`, with no model/MCP/business calls. `live` names the configured model/MCP runtime mode; it does not prove the endpoint is a real Provider rather than a fixture. Missing/unknown modes or incomplete configuration fail startup.
 
-The A2A host streams progress with SSE while model requests use buffered Chat Completions. A Guide exposes only four Context Mesh meta-tools, checks schemas and executes Code Mode. Model-only answers, MCP tool errors and empty final answers cannot pass. An execute count alone does not prove correct business values or all downstream API calls; real golden-data checks remain pending.
+The A2A host streams progress with SSE while model requests use buffered Chat Completions. UI A2A mode uses the standard middleware to keep model upstream requests buffered while preserving UI SSE. A Guide exposes only four Context Mesh meta-tools, checks schemas and executes Code Mode. Model-only answers, MCP tool errors and empty final answers cannot pass. An execute count alone does not prove correct business values or all downstream API calls; real golden-data checks remain pending.
 
 | Variable | Contract |
 |---|---|

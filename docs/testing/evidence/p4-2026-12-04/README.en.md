@@ -33,3 +33,7 @@ The final Insurance browser run showed the Guide name, A2A, working→completed 
 ## Guide model/MCP runtime source
 
 Source0.2.0 adds explicit runtime mode. Twenty contracts (nine existing plus eleven new) passed on host and pinned Node22.23.5/UID10001/read-only root/network none. A2A→model fixture→MCP fixture→artifact and A2A cancellation during model execution/session close passed. Deployed canaries, new authentication, real KongAI and business APIs remain unchanged/unexecuted. See [contract and limits](../../p4/model-runtime.en.md) and [validation receipt](guide-runtime-20261205.json).
+
+## Buffered UI model upstream
+
+The standard middleware keeps LLM upstream traffic as buffered JSON and UI/Guide progress as SSE. Both actual Gateway/Guide canary paths passed progress→completion→final text with a deterministic model fixture that rejects streaming requests. Four fixture-model requests, zero real Provider/business calls and zero Source changes. Types/build passed; temporary processes/19000 stopped; normal UI returned200. See [receipt](ui-buffered-upstream-20261205.json). This is not real three-stage guard/Provider acceptance.

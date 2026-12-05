@@ -33,3 +33,7 @@ imageはNode22.23.5、SDK1.3.0、Express5.3.0、arm64。protocol fixtureだけ�
 ## Guideのモデル/MCP runtime source
 
 source0.2.0の明示runtimeを追加。既存9＋新11の20契約をhostと固定Node22.23.5/UID10001/read-only root/network noneで確認しました。A2A→モデルfixture→MCP fixture→artifactと、実行中モデルのA2A取消し/session終了も成功。稼働canary、新認証、実KongAI、MCP業務APIは未変更/未実施。[設定と限界](../../p4/model-runtime.md)、[検証receipt](guide-runtime-20261205.json)。
+
+## UIモデル上流のbuffered対応
+
+標準middlewareで、LLM上流をbuffered JSON、UI/Guideの進行をSSEへ揃えました。streaming要求を拒否する固定モデルfixtureと実Gateway/両Guide canaryの2経路で、進行→完了→最終textが成功。モデルfixture4要求、実Provider/業務API0、Source変更0。型/build成功、一時process/19000を停止し通常UI200を確認。[receipt](ui-buffered-upstream-20261205.json)。実3段guard/Providerの受入ではありません。
