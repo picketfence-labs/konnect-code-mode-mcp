@@ -143,3 +143,7 @@ Stop only the two dedicated canary Deployments. Preserve the namespace, shared O
 Real KongAI/guard calls remain zero. Model supply stays `source=kongai`, starting with Gemini and switching the same logical Model to Opus with kongctl. Model/Provider/auth/guard and real transmission costs need their own concrete preview before activation.
 
 First-party sources: [SDK1.3.0 compatibility](https://github.com/a2aproject/a2a-js/blob/v1.3.0/docs/compatibility-v0_3.md), [official server example](https://github.com/a2aproject/a2a-js/blob/v1.3.0/src/samples/agents/compat-v1-server/index.ts). Return to [P3 telemetry](../p3/README.en.md) or [Testing](../README.en.md).
+
+## Konnect-managed KongAI authentication preview
+
+Keep the existing Konnect CP and automatic DP license provisioning. A dedicated Store/Vault/two Providers produce four planned creates, not applied. No keys, Models or inference were activated. See [scope, confirmation and key input](kongai-auth-preview.en.md).

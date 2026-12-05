@@ -143,3 +143,7 @@ canaryの停止は専用2 Deploymentだけを対象にし、namespace/共有Oper
 この段階では実KongAI/guard送信0件です。モデル供給元は引き続き`source=kongai`、初期Gemini、同じ論理ModelをkongctlでOpusへ切り替える計画です。Model/Provider/auth/guardと実送信費用は具体planで別途確認し、ここで有効化しません。
 
 公式根拠: [SDK1.3.0互換仕様](https://github.com/a2aproject/a2a-js/blob/v1.3.0/docs/compatibility-v0_3.md)、[公式server例](https://github.com/a2aproject/a2a-js/blob/v1.3.0/src/samples/agents/compat-v1-server/index.ts)。[P3観測基盤](../p3/README.md)・[検証全体](../README.md)へ戻ります。
+
+## Konnect管理のKongAI認証preview
+
+CPとDPライセンスは既存Konnect管理/自動供給を維持します。専用Store1＋Vault1＋Provider2の4CREATEは未適用、キー投入/Model/推論0。[構成・確認・キー投入の境界](kongai-auth-preview.md)。
