@@ -32,6 +32,18 @@ A2A hostは進行をSSEで送り、モデルへの要求はbuffered Chat Complet
 
 ログはrole/status、論理Model、実際のモデルHTTP要求数、MCP execute数、step、usage、catalogの件数/hashだけです。生の質問・結果・credential・URLを記録しません。全hop本文の保護付き保存や親子traceは別の観測実装であり、ここでは完成していません。
 
+## Guideのtrace伝播を確認する
+
+GuideのsourceはOpenTelemetry API1.9.0を使い、受け取ったW3C trace contextから`guide.task`と実際の`mcp.call` spanを作ります。モデル要求にはHTTP header、MCPの`tools/call`にはheaderと`params._meta.traceparent`で親contextを渡します。固定版MCP SDK2.0.44の公開`callTool`に任意の`_meta`引数がないため、HTTP transportで既存のprotocol metadataを保持して追加します。Toolの業務引数は変更しません。
+
+traceparent・tracestate・baggage・run IDを認証header設定へ固定することは拒否します。baggageとtracestateは転送せず、有効な32桁hexのrun IDだけを引き継ぎます。Guide metricsに有効なtrace/span/run IDを追加し、spanには操作名とrun IDだけを記録します。質問、回答、credential、例外本文はspanへ記録しません。
+
+このsourceはSDK/exporterを起動しません。runtimeでSDKとcontext managerを初期化する必要があり、未初期化時はAPIのno-opです。常設Podの注入/起動・OTLP export、UI/Gatewayを含む全hop、保護した本文保存は未受入です。
+
+既存20件に4件を追加した24契約が、host Node23.6.1と固定Node22.23.5/UID10001/read-only/network noneで成功しました。メモリ内SDK2.12.0で、同時A2A2要求のtrace分離、実SDKの親span、モデルheader/MCP `_meta`、既存metadata/credential保持、baggage除去、固定失敗statusとspan終了を確認します。モデル/MCPは合成fixtureです。[結果と制約](../evidence/p4-2026-12-04/guide-trace-20261205.json)。
+
+検証用SDK/context manager/propagatorはdev依存です。production imageは既存Dockerfileの`--omit=dev`を維持し、API以外のSDK実体を含めません。
+
 ## 固定fixtureでの検証
 
 `services/guide-agent/`の固定lockを使います。AI SDK7.0.92、MCP2.0.44、OpenAI-compatible3.0.44、A2A SDK1.3.0、Express5.3.0です。

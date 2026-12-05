@@ -1,3 +1,4 @@
+import { extractGuideTrace, guideSpan } from './tracing.mjs'
 import { randomUUID } from 'node:crypto'
 import express from 'express'
 import { AgentEvent, DefaultRequestHandler, InMemoryTaskStore } from '@a2a-js/sdk/server'
@@ -57,7 +58,7 @@ export function createGuideApp({ role, baseUrl, runGuide, mode = 'protocol-host'
       try {
         const text = context.userMessage.parts.filter(part => part.content?.$case === 'text')
           .map(part => part.content.value).join('\n')
-        const reply = await runGuide({ role, text, signal: controller.signal, taskId, contextId })
+        const reply = await guideSpan('guide.task', () => runGuide({ role, text, signal: controller.signal, taskId, contextId }))
         if (controller.signal.aborted) {
           status(TaskState.TASK_STATE_CANCELED)
         } else {
@@ -77,6 +78,7 @@ export function createGuideApp({ role, baseUrl, runGuide, mode = 'protocol-host'
   const handler = new DefaultRequestHandler(card, new InMemoryTaskStore(), executor)
   const app = express()
   app.disable('x-powered-by')
+  app.use(extractGuideTrace)
   app.use(express.json({ limit: '256kb' }))
   app.get('/health', (_req, res) => res.json({ status: 'ok', role, mode }))
   app.use(['/.well-known/agent-card.json', '/.well-known/agent.json'],

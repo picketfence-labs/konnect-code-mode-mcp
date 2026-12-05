@@ -32,6 +32,18 @@ Model execution has at most six steps,2048 output tokens per request and zero re
 
 Logs contain role/status, logical Model, actual model HTTP request count, MCP execute count, steps, usage and catalog count/hash. They contain no raw questions/results, credentials or URLs. Protected full-hop body storage and parent traces require the separate observability implementation and remain unfinished.
 
+## Verify Guide trace propagation
+
+The source uses OpenTelemetry API1.9.0 to create `guide.task` and actual `mcp.call` spans from incoming W3C trace context. Model calls carry HTTP trace headers. MCP `tools/call` also carries `params._meta.traceparent`. The pinned MCP SDK2.0.44 has no public per-call `_meta` argument, so the HTTP transport adds trace context while preserving existing protocol metadata and business arguments.
+
+Authentication header configuration rejects pinned traceparent, tracestate, baggage and run IDs. The transport drops baggage and tracestate and accepts only32-character hexadecimal run IDs. Metrics include valid trace/span/run IDs. Spans record operation/run identity without questions, results, credentials or exception bodies.
+
+This source does not initialize an SDK or exporter. A runtime SDK/context manager is required; an uninitialized API remains a no-op. Permanent Pod injection/bootstrap, OTLP export, UI/Gateway full-hop traces and protected body storage remain pending.
+
+Twenty existing contracts plus four new ones passed on host Node23.6.1 and pinned Node22.23.5 with UID10001, read-only root and no external network. An in-memory SDK2.12.0 verifies concurrent A2A trace isolation, real SDK parent spans, model headers/MCP `_meta`, preserved metadata/credentials, dropped baggage, fixed error status and ended spans. Models and MCP are synthetic fixtures. See [checks and limits](../evidence/p4-2026-12-04/guide-trace-20261205.json).
+
+The test SDK, context manager and propagator are dev dependencies. The production Dockerfile retains `--omit=dev` and includes the API without these SDK implementations.
+
 ## Validate with deterministic fixtures
 
 Use the lock in `services/guide-agent/`: AI SDK7.0.92, MCP2.0.44, OpenAI-compatible3.0.44, A2A SDK1.3.0 and Express5.3.0.

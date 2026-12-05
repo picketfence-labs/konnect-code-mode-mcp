@@ -1,3 +1,4 @@
+import { guideSpan, tracedRequest, traceMetadata } from './tracing.mjs'
 import { createHash } from 'node:crypto'
 import { generateText, stepCountIs } from 'ai'
 import { createMCPClient } from '@ai-sdk/mcp'
@@ -26,7 +27,7 @@ function configuredHeaders(raw) {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('invalid_guide_headers')
   const headers = new Headers()
   for (const [name, value] of Object.entries(parsed)) {
-    if (typeof value !== 'string' || ['host', 'content-length', 'content-type'].includes(name.toLowerCase())) throw new Error('invalid_guide_headers')
+    if (typeof value !== 'string' || ['host', 'content-length', 'content-type', 'traceparent', 'tracestate', 'baggage', 'x-demo-run-id'].includes(name.toLowerCase())) throw new Error('invalid_guide_headers')
     headers.set(name, value)
   }
   return Object.fromEntries(headers)
@@ -74,21 +75,21 @@ export function createModelGuide(config, onMetrics = () => {}) {
     let modelRequests = 0
     let toolFailed = false
     let executeCalls = 0
-    const transportFetch = (input, init) => fetch(input, { ...init, redirect: 'error',
+    const transportFetch = (input, init, mcp = false) => fetch(input, { ...tracedRequest(input, init, mcp), redirect: 'error',
       signal: init?.method === 'DELETE' ? AbortSignal.timeout(3000)
         : AbortSignal.any([bounded, ...(init?.signal ? [init.signal] : [])]) })
     try {
       bounded.throwIfAborted()
-      client = await createMCPClient({ transport: { type: 'http', url: config.mcpURL, headers: config.mcpHeaders, fetch: transportFetch },
+      client = await createMCPClient({ transport: { type: 'http', url: config.mcpURL, headers: config.mcpHeaders, fetch: (input, init) => transportFetch(input, init, true) },
         protocolVersionDiscovery: false, maxRetries: 0, initializationOptions: { signal: bounded, timeout: 15000 } })
       const tools = await client.tools()
       if (JSON.stringify(Object.keys(tools).sort()) !== JSON.stringify(META_TOOLS)) throw new Error('unexpected_meta_tools')
-      catalog = inspectReadOnlyCatalog(await client.callTool({ name: 'list_tools', arguments: {}, options: { signal: bounded } }))
+      catalog = inspectReadOnlyCatalog(await guideSpan('mcp.call', () => client.callTool({ name: 'list_tools', arguments: {}, options: { signal: bounded } })))
       for (const [name, tool] of Object.entries(tools)) {
         const execute = tool.execute
         tool.execute = async (args, options) => {
           try {
-            const output = await execute(args, options)
+            const output = await guideSpan('mcp.call', () => execute(args, options))
             if (output?.isError || Buffer.byteLength(JSON.stringify(output)) > 65536) throw new Error('invalid_tool_output')
             if (name === 'execute') executeCalls++
             return output
@@ -113,7 +114,7 @@ export function createModelGuide(config, onMetrics = () => {}) {
       throw new Error(bounded.aborted ? 'guide_execution_aborted' : 'guide_execution_failed')
     } finally {
       try { await client?.close() } catch { /* Never emit raw MCP errors. */ }
-      try { onMetrics({ event: 'guide_execution', role, status, logical_model: config.model,
+      try { onMetrics({ event: 'guide_execution', role, status, ...traceMetadata(), logical_model: config.model,
         model_requests: modelRequests, mcp_execute_calls: executeCalls,
         steps: result?.steps.length ?? 0, usage: result?.totalUsage, catalog }) } catch { /* Observability cannot change the task outcome. */ }
     }

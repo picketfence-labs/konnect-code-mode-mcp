@@ -41,3 +41,9 @@ The standard middleware keeps LLM upstream traffic as buffered JSON and UI/Guide
 ## Dedicated Source activation and real SDK roundtrip
 
 After user approval, five mappings/six controls were created/read back. Verified dedicated catalog21, fifteen blocked schemas, seventeen generated API functions/zero mutations, legacy Insurance32, four meta-tools on both legacy MCPs and old API100 cities/12000 records. Product health/Weather10/11.09°C matched goldens. Local new Guide/A2A hosts with model fixtures also returned actual MCP results as artifacts, three fixture-model requests per role. Real Provider/Lakera/mutating API calls:0. See [Source result](source-activation-20261205.json), [SDK result](guide-real-source-20261205.json) and [reproduction](../../p4/README.en.md#verify-read-only-sources-and-actual-mcp).
+
+## Guide trace propagation
+
+The source adds OpenTelemetry API1.9.0 propagation and Guide/MCP client spans. All24 contracts (20 existing plus four tracing contracts) passed on the host and pinned Node22.23.5 with UID10001, read-only root and no external network. Two concurrent A2A requests retain separate real SDK parents, model headers/MCP `_meta`, metadata/credentials, dropped baggage and ended error spans. Questions, results and exception bodies are not recorded in spans. See [configuration and limits](../../p4/model-runtime.en.md#verify-guide-trace-propagation) and [receipt](guide-trace-20261205.json).
+
+Models/MCP are local fixtures and the exporter is in memory. Permanent SDK bootstrap/Pod injection, actual Context Mesh/Gateway/UI full-hop traces, Tempo export and protected body acceptance remain pending. The receipt separates the initial sandbox loopback denial, missing cached base image and test-SDK constructor mismatch from the final24 passing contracts.

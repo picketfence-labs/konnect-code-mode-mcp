@@ -41,3 +41,9 @@ source0.2.0の明示runtimeを追加。既存9＋新11の20契約をhostと固�
 ## 専用Sourceの適用と実SDK roundtrip
 
 本人承認後にmapping5/controls6 CREATEを適用しreadback。専用catalog21、禁止schema15、生成API function17/更新0、旧Insurance32/旧2MCPのmeta4、旧API100都市12000件を確認。Product health/Weather10件平均11.09℃がgolden一致。新Guide/A2A host＋固定モデルからも実MCP結果をartifactへ返し、各role3モデルfixture要求で成功。実Provider/Lakera・更新APIは0。[Source結果](source-activation-20261205.json)、[SDK結果](guide-real-source-20261205.json)、[再現手順](../../p4/README.md#sourceの参照制限と実mcpを確認する)。
+
+## Guideのtrace伝播
+
+sourceへOpenTelemetry API1.9.0の伝播とGuide/MCP client spanを追加。既存20＋trace4の24契約がhostと固定Node22.23.5/UID10001/read-only/network noneで成功しました。同時A2A2要求を実SDKの別親contextへ接続し、モデルheaderとMCP `_meta`の同trace/実parent、metadata/credential保持、baggage非伝播、失敗span終了を確認。質問・回答・例外本文をtraceへ記録しません。[設定と限界](../../p4/model-runtime.md#guideのtrace伝播を確認する)、[receipt](guide-trace-20261205.json)。
+
+モデル/MCPはローカルfixture、exporterはメモリ内です。常設SDK bootstrap/Pod注入、実Context Mesh/Gateway/UIの全hop、Tempoへのexport、保護本文の受入にはしません。初回sandboxのloopback拒否、未cache base imageでの実行不能、検証用SDK移行時のconstructor不適合を、最終24成功と区別してreceiptへ保存しています。
