@@ -146,4 +146,4 @@ First-party sources: [SDK1.3.0 compatibility](https://github.com/a2aproject/a2a-
 
 ## Konnect-managed KongAI authentication preview
 
-Keep the existing Konnect CP and automatic DP license provisioning. A dedicated Store/Vault/two Providers produce four planned creates, not applied. No keys, Models or inference were activated. See [scope, confirmation and key input](kongai-auth-preview.en.md).
+Keep the existing Konnect CP and automatic DP license provisioning. The dedicated Store/Vault/two Providers are created/read back. Two secrets use deferred environment declarations; both were populated from the existing shared key with a zero-change repeat apply. No Models or inference were activated. See [scope, confirmation and key input](kongai-auth-preview.en.md).

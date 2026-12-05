@@ -146,4 +146,4 @@ canaryの停止は専用2 Deploymentだけを対象にし、namespace/共有Oper
 
 ## Konnect管理のKongAI認証preview
 
-CPとDPライセンスは既存Konnect管理/自動供給を維持します。専用Store1＋Vault1＋Provider2の4CREATEは未適用、キー投入/Model/推論0。[構成・確認・キー投入の境界](kongai-auth-preview.md)。
+CPとDPライセンスは既存Konnect管理/自動供給を維持します。専用Store1＋Vault1＋Provider2は作成/readback済み。Secret2件は遅延環境参照で宣言し、既存共通キーから2secretを投入し、再実行/再plan0を確認。Model/推論0。[構成・確認・キー投入の境界](kongai-auth-preview.md)。
