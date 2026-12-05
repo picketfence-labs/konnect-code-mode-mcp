@@ -147,3 +147,7 @@ canaryの停止は専用2 Deploymentだけを対象にし、namespace/共有Oper
 ## Konnect管理のKongAI認証preview
 
 CPとDPライセンスは既存Konnect管理/自動供給を維持します。専用Store1＋Vault1＋Provider2は作成/readback済み。Secret2件は遅延環境参照で宣言し、既存共通キーから2secretを投入し、再実行/再plan0を確認。Model/推論0。[構成・確認・キー投入の境界](kongai-auth-preview.md)。
+
+## 次のGemini実接続canary
+
+キー投入後のnative caller認証＋Model等5CREATE/専用5件cleanupと、最大8要求/1024出力token/提案US$1の有限検証を準備。まだ適用/実送信していません。[scope・費用・事前fixture](provider-probe.md)。
