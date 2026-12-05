@@ -1,0 +1,82 @@
+{
+  "schema": "agent-mcp-e2e-p4-cluster-probe/v1",
+  "observed_at": "2026-12-04T22:46:39.343Z",
+  "via": "gateway",
+  "cases": [
+    {
+      "role": "insurance",
+      "version": "0.3",
+      "case": "buffered",
+      "pass": true
+    },
+    {
+      "role": "insurance",
+      "version": "0.3",
+      "case": "incremental-stream",
+      "working_ms": 4,
+      "artifact_ms": 254,
+      "pass": true
+    },
+    {
+      "role": "insurance",
+      "version": "1.0",
+      "case": "buffered",
+      "pass": true
+    },
+    {
+      "role": "insurance",
+      "version": "1.0",
+      "case": "incremental-stream",
+      "working_ms": 5,
+      "artifact_ms": 256,
+      "pass": true
+    },
+    {
+      "role": "insurance",
+      "version": "0.3",
+      "case": "cancel",
+      "pass": true
+    },
+    {
+      "role": "weather",
+      "version": "0.3",
+      "case": "buffered",
+      "pass": true
+    },
+    {
+      "role": "weather",
+      "version": "0.3",
+      "case": "incremental-stream",
+      "working_ms": 4,
+      "artifact_ms": 254,
+      "pass": true
+    },
+    {
+      "role": "weather",
+      "version": "1.0",
+      "case": "buffered",
+      "pass": true
+    },
+    {
+      "role": "weather",
+      "version": "1.0",
+      "case": "incremental-stream",
+      "working_ms": 9,
+      "artifact_ms": 260,
+      "pass": true
+    },
+    {
+      "role": "weather",
+      "version": "0.3",
+      "case": "cancel",
+      "pass": true
+    }
+  ],
+  "pass": true,
+  "provider_calls": 0,
+  "business_calls": 0,
+  "limits": [
+    "Protocol canary only",
+    "No UI/model/MCP/guard integration"
+  ]
+}

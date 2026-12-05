@@ -1,0 +1,21 @@
+{
+  "schema": "agent-mcp-e2e-kongai-auth-plan/v1",
+  "plan_sha256": "23fd5deea3f9792cfec8c75060adb9f02871df0380171ff1fea22b644c13316d",
+  "create": 4,
+  "update": 0,
+  "delete": 0,
+  "namespace": "agent-mcp-e2e-demo",
+  "resources": [
+    "e2e-kongai-store",
+    "e2e-kongai-vault",
+    "e2e-kongai-openai",
+    "e2e-kongai-anthropic"
+  ],
+  "cp_changes": 0,
+  "license_changes": 0,
+  "secret_values": 0,
+  "model_changes": 0,
+  "runtime_changes": 0,
+  "provider_calls": 0,
+  "applied": false
+}

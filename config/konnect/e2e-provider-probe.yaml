@@ -1,0 +1,89 @@
+_defaults:
+  kongctl:
+    namespace: agent-mcp-e2e-demo
+
+ai_gateway_auth_strategies:
+  - ref: e2e-provider-probe-auth
+    ai_gateway: !lookup {name: agent-mcp-e2e-demo}
+    name: e2e-provider-probe-auth
+    display_name: E2E provider probe key auth
+    type: key-auth
+    config:
+      key_names: [X-E2E-Probe-Key]
+      key_in_header: true
+      key_in_query: false
+      key_in_body: false
+      hide_credentials: true
+    labels: {project: agent-mcp-e2e-demo, purpose: provider-canary}
+
+ai_gateway_consumers:
+  - ref: e2e-provider-probe-client
+    ai_gateway: !lookup {name: agent-mcp-e2e-demo}
+    name: e2e-provider-probe-client
+    display_name: E2E provider probe client
+    type: api-key
+    labels: {project: agent-mcp-e2e-demo, purpose: provider-canary}
+
+ai_gateway_consumer_credentials:
+  - ref: e2e-provider-probe-credential
+    ai_gateway_consumer: e2e-provider-probe-client
+    name: e2e-provider-probe-credential
+    display_name: E2E provider probe temporary key
+    type: api-key
+    api_key: !secret {source: !env E2E_PROVIDER_PROBE_CALLER_KEY}
+    ttl: 1800
+
+ai_gateway_consumer_groups:
+  - ref: e2e-provider-probe-clients
+    ai_gateway: !lookup {name: agent-mcp-e2e-demo}
+    name: e2e-provider-probe-clients
+    display_name: E2E provider probe clients
+    consumers: [!ref e2e-provider-probe-client#name]
+    labels: {project: agent-mcp-e2e-demo, purpose: provider-canary}
+
+ai_gateway_models:
+  - ref: e2e-provider-probe
+    ai_gateway: !lookup {name: agent-mcp-e2e-demo}
+    name: e2e-provider-probe
+    display_name: E2E Gemini provider probe
+    type: model
+    enabled: true
+    capabilities: [generate]
+    formats: [{type: openai}]
+    access:
+      auth_strategies: [!ref e2e-provider-probe-auth#name]
+      acls:
+        allow: [!ref e2e-provider-probe-clients#name]
+    targets:
+      - name: gemini/gemini-3.8-flash
+        provider: e2e-kongai-openai
+        allow_auth_override: false
+        config:
+          type: openai
+          upstream_url: !env E2E_PROVIDER_PROBE_KONGAI_URL
+          input_cost: 0.75
+          output_cost: 3.75
+          cache_read_cost: 0.075
+          max_tokens: 1024
+    config:
+      balancer:
+        algorithm: round-robin
+        retries: 0
+        connect_timeout: 10000
+        read_timeout: 30000
+        write_timeout: 10000
+      route:
+        paths: [/e2e/provider-probe/v1]
+        methods: [POST]
+        protocols: [http]
+        strip_path: true
+        request_buffering: true
+        response_buffering: true
+        model:
+          body_param: model
+          values: [e2e-provider-probe]
+      logging:
+        payloads: false
+      response_streaming: deny
+      max_request_body_size: 16384
+    labels: {project: agent-mcp-e2e-demo, purpose: provider-canary, source: kongai}

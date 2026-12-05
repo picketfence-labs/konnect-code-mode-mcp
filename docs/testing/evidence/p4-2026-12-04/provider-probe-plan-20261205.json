@@ -1,0 +1,21 @@
+{
+  "schema": "agent-mcp-e2e-provider-probe-plan/v1",
+  "plan_sha256": "0e1a237929d6bc6e23f2e76559e9eea6e997c546abe95672560b538cf5ec2211",
+  "creates": 5,
+  "updates": 0,
+  "deletes_in_initial_plan": 0,
+  "cleanup_scope": "only the five new canary resource IDs, after execution",
+  "max_client_posts": 8,
+  "max_output_tokens_per_request": 1024,
+  "max_body_bytes": 4096,
+  "sdk_retries": 0,
+  "gateway_retries": 0,
+  "proposed_allowance_usd": 1,
+  "configured_price_estimate_upper_usd": 0.1,
+  "real_provider_calls_so_far": 0,
+  "lakera_calls": 0,
+  "mcp_calls": 0,
+  "agent_tasks": 0,
+  "trial_applied": false,
+  "fixture_contracts_passed": 2
+}

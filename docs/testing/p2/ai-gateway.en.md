@@ -61,3 +61,7 @@ python3 scripts/e2e_p2_gateway_render.py   --gateway-json /PRIVATE_DIRECTORY/gat
 Separate Deployment stop, Pod/Service/Secret deletion, and Konnect Gateway/certificate removal. Do not delete the namespace or shared Gateways. Read back partial creation before recovery; do not retry creates blindly. Reassess removal scope after later configuration or traffic has been added.
 
 See [Operator update](README.en.md), [architecture](../../ARCHITECTURE.en.md), [deployment contract](../../development/kubernetes-target.en.md), and [testing index](../README.en.md).
+
+## Konnect CP and licensing
+
+The CP runs in Konnect and both DPs run in the same Minikube. December5 metadata confirms Konnect mode/data_plane/Ready and no explicit static license env/file mounts on both DPs. Use automatic Konnect licensing without adding a KongLicense/static key. See [official licensing](https://developer.konghq.com/konnect/#how-do-i-get-a-konnect-license). KongAI model keys use a [separate Config Store/Vault configuration](../p4/kongai-auth-preview.en.md).

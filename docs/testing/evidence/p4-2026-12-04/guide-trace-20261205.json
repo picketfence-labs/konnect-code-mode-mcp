@@ -1,0 +1,75 @@
+{
+  "schema": "agent-mcp-e2e-guide-trace/v1",
+  "observed_at": "2026-12-05T07:18:18.136211+00:00",
+  "scope": "Local A2A and model/MCP fixtures with real OpenTelemetry SDK and in-memory exporter",
+  "versions": {
+    "production_api": "1.9.0",
+    "test_sdk_trace": "2.12.0",
+    "test_core": "2.12.0",
+    "test_async_context": "2.12.0"
+  },
+  "host": {
+    "node": "23.6.1",
+    "passed": 24,
+    "failed": 0
+  },
+  "container": {
+    "node": "22.23.5",
+    "image_config_id": "sha256:67947fe28720df5abbc88c322cdd7d2feb7faba4a50dadeba21c6ec68beb085e",
+    "runner_only": true,
+    "user": "10001:10001",
+    "read_only": true,
+    "network": "none",
+    "passed": 24,
+    "failed": 0
+  },
+  "checks": {
+    "concurrent_a2a_trace_isolation": true,
+    "sdk_parent_from_incoming_trace": true,
+    "model_http_trace_headers": true,
+    "mcp_meta_real_client_parent": true,
+    "mcp_protocol_metadata_preserved": true,
+    "credentials_and_business_arguments_preserved": true,
+    "baggage_and_tracestate_removed": true,
+    "pinned_trace_headers_rejected": true,
+    "metrics_trace_identity": true,
+    "error_span_ended_without_exception_body": true
+  },
+  "source_sha256": {
+    "src/guide-app.mjs": "3c7f7e6b4c1c695a080559d27cfe5befb7f6cd855d28c3cf197b29e74aa70282",
+    "src/model-guide.mjs": "28df4b2aa1257b6a20ade89d1aa73947dfb40fc7a1fe8077edaed5b4e26a9f96",
+    "src/tracing.mjs": "6b41f804c815ca6f5a37e4a88d8b73d35c4812d0476c3137627c1c64d405df38",
+    "test/trace-propagation.test.mjs": "0cf98127b172b58c373d22075b15ae37a16f3173e325c6ab5e720e533bd4e32d",
+    "package.json": "1af7b8be375e8f98e88c53bbe24d93e18b869bc0dff66a1a1c34b3666e1364a4",
+    "package-lock.json": "9bc8b5a97a920ee3792c32b7e54cc1bb278da4b3781fa5d20c017eb18ecb57e9"
+  },
+  "real_provider_calls": 0,
+  "real_lakera_calls": 0,
+  "real_business_api_calls": 0,
+  "runtime_resource_changes": 0,
+  "published_images": 0,
+  "initial_attempts": [
+    {
+      "phase": "sandbox_fixture",
+      "result": "loopback listen EPERM; not a product verdict"
+    },
+    {
+      "phase": "pinned_base_runner",
+      "result": "base image unavailable in runtime cache; no test executed"
+    },
+    {
+      "phase": "sdk_selection",
+      "result": "deprecated sdk-trace-node/base wrappers removed; final SDK uses sdk-trace/core/context-async-hooks2.12.0"
+    },
+    {
+      "phase": "sdk_migration",
+      "result": "new SimpleSpanProcessor requires {exporter}; initial forceFlush/shutdown mismatch corrected and all24 rerun successfully"
+    }
+  ],
+  "limits": [
+    "Production SDK/bootstrap/exporter is not initialized by this source",
+    "No UI/Gateway, actual generated MCP/API, OTLP collector or Tempo export in this fixture",
+    "Protected body emitters and real-provider guard/cost/model-switch acceptance remain pending",
+    "Cached Guide image supplies the Node test runner; it is not a newly built/deployed image or ghcr digest"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "agent-mcp-e2e-p4-buffered-ui/v1",
+  "pass": true,
+  "llm_transport": "buffered-json",
+  "ui_transport": "sse",
+  "middleware": "AI SDK7.0.92 simulateStreamingMiddleware",
+  "typecheck": "passed",
+  "production_build": "passed",
+  "roles": [
+    "weather",
+    "insurance"
+  ],
+  "gateway": "actual dedicated2.3.3",
+  "guide_mode": "existing protocol canary",
+  "model_fixture_requests": 4,
+  "real_provider_calls": 0,
+  "business_calls": 0,
+  "source_changes": 0,
+  "preliminary_working_events": true,
+  "completed_artifacts": true,
+  "final_ui_text_events": true,
+  "cleanup": "fixture processes and19000 forward stopped",
+  "normal_ui_http_status": 200,
+  "limits": [
+    "Model is a deterministic local fixture",
+    "No real guard/Provider interoperability acceptance",
+    "Source restriction preview is still unapplied"
+  ]
+}

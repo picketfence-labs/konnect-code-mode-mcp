@@ -1,0 +1,40 @@
+{
+  "schema": "agent-mcp-e2e-p4-direct/v1",
+  "observed_at": "2026-12-04T13:55:53.493Z",
+  "scope": "Direct ClusterIP protocol canary; Gateway not yet registered",
+  "runs": [
+    {
+      "role": "insurance",
+      "version": "0.3",
+      "card_name": "Insurance Guide",
+      "pass": true,
+      "provider_calls": 0,
+      "business_calls": 0
+    },
+    {
+      "role": "insurance",
+      "version": "1.0",
+      "card_name": "Insurance Guide",
+      "pass": true,
+      "provider_calls": 0,
+      "business_calls": 0
+    },
+    {
+      "role": "weather",
+      "version": "0.3",
+      "card_name": "Weather Guide",
+      "pass": true,
+      "provider_calls": 0,
+      "business_calls": 0
+    },
+    {
+      "role": "weather",
+      "version": "1.0",
+      "card_name": "Weather Guide",
+      "pass": true,
+      "provider_calls": 0,
+      "business_calls": 0
+    }
+  ],
+  "pass": true
+}
