@@ -140,7 +140,7 @@ node tests/e2e/p4/ui-canary-smoke.mjs --gateway-base-url=http://127.0.0.1:19000
 
 canaryの停止は専用2 Deploymentだけを対象にし、namespace/共有Operator/既存UI/APIを停止しません。Agent登録の撤去はruntime停止と別で、ownerとpreviewを確認して行います。Task stateはメモリ上で、Pod再作成により消えます。
 
-この段階では実KongAI/guard送信0件です。モデル供給元は引き続き`source=kongai`、初期Gemini、同じ論理ModelをkongctlでOpusへ切り替える計画です。Model/Provider/auth/guardと実送信費用は具体planで別途確認し、ここで有効化しません。
+先行protocol canaryでは実Provider/guard送信0件でした。12/6の独立したProvider試験は下記の3 POST／401で停止し、実推論の成功は未確認です。モデル供給元は引き続き`source=kongai`、初期Gemini、同じ論理ModelをkongctlでOpusへ切り替える計画です。Model/Provider/auth/guardと実送信費用は具体planで別途確認し、ここで有効化しません。
 
 公式根拠: [SDK1.3.0互換仕様](https://github.com/a2aproject/a2a-js/blob/v1.3.0/docs/compatibility-v0_3.md)、[公式server例](https://github.com/a2aproject/a2a-js/blob/v1.3.0/src/samples/agents/compat-v1-server/index.ts)。[P3観測基盤](../p3/README.md)・[検証全体](../README.md)へ戻ります。
 
@@ -148,6 +148,6 @@ canaryの停止は専用2 Deploymentだけを対象にし、namespace/共有Oper
 
 CPとDPライセンスは既存Konnect管理/自動供給を維持します。専用Store1＋Vault1＋Provider2は作成/readback済み。Secret2件は遅延環境参照で宣言し、既存共通キーから2secretを投入し、再実行/再plan0を確認。Model/推論0。[構成・確認・キー投入の境界](kongai-auth-preview.md)。
 
-## 次のGemini実接続canary
+## Gemini実接続canaryの結果
 
-キー投入後のnative caller認証＋Model等5CREATE/専用5件cleanupと、最大8要求/1024出力token/提案US$1の有限検証を準備。まだ適用/実送信していません。[scope・費用・事前fixture](provider-probe.md)。
+12/6、承認済み最大8 POST／US$1枠のうち3 POSTを実行しました。認証負例2件は期待どおり401、正しいcallerキー付き通常要求も401となり停止。Geminiの本文・tool・usageと拒否した認証層は未確認です。再発行後の試験5資源と一時転送は撤去し、既存資源のID一覧が元の記録と一致することを確認しました。[scope・実測・CLIのTTL差分とcleanup](provider-probe.md)。

@@ -140,7 +140,7 @@ December5: both UI→local model fixture→actual Gateway→Guide canary paths p
 
 Stop only the two dedicated canary Deployments. Preserve the namespace, shared Operators and existing UI/APIs. Removing Agent registrations is separate from stopping runtime and needs ownership/preview checks. Task state is in memory and is lost on Pod replacement.
 
-Real KongAI/guard calls remain zero. Model supply stays `source=kongai`, starting with Gemini and switching the same logical Model to Opus with kongctl. Model/Provider/auth/guard and real transmission costs need their own concrete preview before activation.
+The earlier protocol canary made no real Provider/guard calls. The separate December 6 Provider trial below stopped after three POSTs with 401; successful inference remains unverified. Model supply stays `source=kongai`, starting with Gemini and switching the same logical Model to Opus with kongctl. Model/Provider/auth/guard and real transmission costs need their own concrete preview before activation.
 
 First-party sources: [SDK1.3.0 compatibility](https://github.com/a2aproject/a2a-js/blob/v1.3.0/docs/compatibility-v0_3.md), [official server example](https://github.com/a2aproject/a2a-js/blob/v1.3.0/src/samples/agents/compat-v1-server/index.ts). Return to [P3 telemetry](../p3/README.en.md) or [Testing](../README.en.md).
 
@@ -148,6 +148,6 @@ First-party sources: [SDK1.3.0 compatibility](https://github.com/a2aproject/a2a-
 
 Keep the existing Konnect CP and automatic DP license provisioning. The dedicated Store/Vault/two Providers are created/read back. Two secrets use deferred environment declarations; both were populated from the existing shared key with a zero-change repeat apply. No Models or inference were activated. See [scope, confirmation and key input](kongai-auth-preview.en.md).
 
-## Next Gemini Provider canary
+## Gemini Provider canary result
 
-Prepared five native-auth/Model creates and cleanup of only those IDs, with at most eight requests/1024 output tokens and a proposedUS$1 allowance. No application or real traffic yet. See [scope, allowance and fixture](provider-probe.en.md).
+December 6: three POSTs ran within the approved eight-request/US$1 allowance. Both auth negatives returned the expected 401; the intended-caller text request also returned 401 and stopped the probe. Gemini text/tools/usage and the rejecting authentication layer remain unverified. The five current trial resources and forward were removed, and existing resource ID lists match baseline. See [scope, measurements, TTL drift and cleanup](provider-probe.en.md).

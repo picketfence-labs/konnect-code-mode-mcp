@@ -305,3 +305,12 @@
      「既定の時刻レンジ（Last 1 hour）に注意」「Logs volumeパネルのエラーは無視してよい」
      を明記した
 - **コスト**: 中程度（Playwrightで実際のExplore操作を再現し原因切り分けに30分程度）
+
+
+## 2026-12-06: Provider canaryでTTL差分停止と認証401
+
+専用5CREATE後のkongctl 1.30.0再planが、Credentialの残TTL減少とAPI非返却managed_byをDELETE＋CREATEとして返し、補助処理が送信前停止した。停止時にcallerキーを破棄したため、本人の具体preview承認後に同一Consumer/TTL1800秒のCredentialだけ再発行。TTL/metadata差分は分類して適用せず、一度だけprobeを実行した。
+
+3 POSTはすべて401。キーなし/誤キーは期待どおりだが、正しいcallerキー付き通常要求も401で、Gemini本文/tool/usageを取得できなかった。GatewayとKongAIのどちらが拒否したかは既存ログだけでは未確定。追加送信なし、請求額不明。通常のdelete planはCredentialを省略して4件だったため、CLI生成の正確なCredential DELETEと合成し全作成IDを照合、元Credential1件と現存5件を撤去。CP/既存Provider/Vault/Store/Guideは保持した。
+
+次はcaller認証・反映遅延・KongAI認証の層を特定し、必要な追加試行をpreviewする。自己検証の結果であり独立review/全体受入ではない。instructionや権限の新たな問題はない。補助処理のTTLガードと一時callerの寿命管理に不足があった。[条件と詳細](p4/provider-probe.md)、[結果JSON](evidence/p4-2026-12-04/provider-probe-result-20261206.json)。
