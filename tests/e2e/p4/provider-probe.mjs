@@ -32,7 +32,10 @@ const boundedFetch = async (input, init) => {
   requests++
   const observation = { phase, request: requests, status: null, usage: null }
   observations.push(observation); await persist()
-  const response = await fetch(input, { ...init, redirect: 'error', signal: AbortSignal.any([
+  const supplied = new Headers(init.headers).get('x-e2e-probe-key')
+  const headers = new Headers({ 'Content-Type': 'application/json', Accept: 'application/json' })
+  if (supplied) headers.set('X-E2E-Probe-Key', supplied)
+  const response = await fetch(input, { ...init, headers, redirect: 'error', signal: AbortSignal.any([
     AbortSignal.timeout(30000), ...(init.signal ? [init.signal] : [])]) })
   observation.status = response.status
   const requestId = response.headers.get('x-kong-request-id') ?? response.headers.get('x-kong-llm-request-id')
