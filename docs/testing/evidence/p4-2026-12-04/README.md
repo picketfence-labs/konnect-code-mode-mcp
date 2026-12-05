@@ -47,3 +47,7 @@ source0.2.0の明示runtimeを追加。既存9＋新11の20契約をhostと固�
 sourceへOpenTelemetry API1.9.0の伝播とGuide/MCP client spanを追加。既存20＋trace4の24契約がhostと固定Node22.23.5/UID10001/read-only/network noneで成功しました。同時A2A2要求を実SDKの別親contextへ接続し、モデルheaderとMCP `_meta`の同trace/実parent、metadata/credential保持、baggage非伝播、失敗span終了を確認。質問・回答・例外本文をtraceへ記録しません。[設定と限界](../../p4/model-runtime.md#guideのtrace伝播を確認する)、[receipt](guide-trace-20261205.json)。
 
 モデル/MCPはローカルfixture、exporterはメモリ内です。常設SDK bootstrap/Pod注入、実Context Mesh/Gateway/UIの全hop、Tempoへのexport、保護本文の受入にはしません。初回sandboxのloopback拒否、未cache base imageでの実行不能、検証用SDK移行時のconstructor不適合を、最終24成功と区別してreceiptへ保存しています。
+
+## UIのtrace context
+
+UIのモデル/A2A両出口へ現在のSDK contextを伝播し、metricsにも有効なIDを追加。既存8＋新3の11契約がhostと固定Node22.23.5/UID10001/read-only/network noneで成功。同時contextの分離、header/credential保持、baggage非伝播、未初期化時にIDを作らないことを確認しました。型/隔離production buildも成功。[receipt](ui-trace-context-20261205.json)、[設定と未受入](../../p4/model-runtime.md#uiからa2aとモデルへのtrace伝播)。実Provider、常設UI/SDK、全hop/Tempoの受入は別です。

@@ -44,6 +44,14 @@ Twenty existing contracts plus four new ones passed on host Node23.6.1 and pinne
 
 The test SDK, context manager and propagator are dev dependencies. The production Dockerfile retains `--omit=dev` and includes the API without these SDK implementations.
 
+## Propagate UI context to A2A and model calls
+
+The server-side UI derives A2A/model request headers from the current SDK span. Both paths carry the same trace context and a run ID derived from the trace ID. Baggage/tracestate and stale tracing values in authentication configuration are not forwarded. A2A cancellation retains the original headers. Completion/failure metrics include valid trace/span/run IDs.
+
+No ID is invented when the API/SDK is uninitialized. Next.js/Node SDK bootstrap/export and actual Gateway/Guide/Context Mesh/API/Tempo linkage remain pending. Endpoints, logical Models, the screen and SSE contracts are unchanged.
+
+All11 UI contracts (eight existing plus three new) passed on host Node23.6.1 and pinned Node22.23.5 with UID10001, read-only root and no external network. Two concurrent contexts reach real HTTP model/A2A fixtures with separate trace identities and preserved credentials. Type checking and production build passed in an isolated copy of tracked files and the fixed lock, excluding the real `.env.local`. See [checks and limits](../evidence/p4-2026-12-04/ui-trace-context-20261205.json).
+
 ## Validate with deterministic fixtures
 
 Use the lock in `services/guide-agent/`: AI SDK7.0.92, MCP2.0.44, OpenAI-compatible3.0.44, A2A SDK1.3.0 and Express5.3.0.

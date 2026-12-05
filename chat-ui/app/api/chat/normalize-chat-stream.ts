@@ -1,3 +1,4 @@
+import { traceHeaders } from './trace-context.mjs'
 import { EventSourceParserStream, type EventSourceMessage } from 'eventsource-parser/stream'
 
 function normalizeUsageEvent(data: string): string {
@@ -14,7 +15,7 @@ function normalizeUsageEvent(data: string): string {
 }
 
 export const fetchChatCompletions: typeof fetch = async (input, init) => {
-  const response = await fetch(input, init)
+  const response = await fetch(input, { ...init, headers: traceHeaders(input, init) })
   const mediaType = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
   if (!response.ok || !response.body || mediaType !== 'text/event-stream') {
     return response

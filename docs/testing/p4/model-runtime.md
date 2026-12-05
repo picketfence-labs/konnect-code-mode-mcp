@@ -44,6 +44,14 @@ traceparent・tracestate・baggage・run IDを認証header設定へ固定する�
 
 検証用SDK/context manager/propagatorはdev依存です。production imageは既存Dockerfileの`--omit=dev`を維持し、API以外のSDK実体を含めません。
 
+## UIからA2Aとモデルへのtrace伝播
+
+UIのサーバー側は、SDKが用意した現在のspanからA2A/モデル要求のheaderを作ります。両経路へ同じtrace contextとtrace ID由来のrun IDを渡し、baggage/tracestateや認証設定内の古いtrace値を転送しません。A2Aの停止要求も最初のheaderを使い、同じ要求へ対応づけます。UI完了/失敗metricsにも有効なtrace/span/run IDを含めます。
+
+API/SDK未初期化時にIDを新規生成しません。Next.js/NodeのSDK bootstrap/exporterと、実Gateway/Guide/Context Mesh/API/Tempoまでの連結は後続です。接続先、論理Model、画面とSSEの契約は維持します。
+
+既存UI8＋新3の11契約がhost Node23.6.1と固定Node22.23.5/UID10001/read-only/network noneで成功。同時2contextからの実HTTPモデル/A2A fixtureで分離とcredential保持を確認し、型検査とproduction buildも成功しました。buildは追跡済みUIファイルと固定lockだけを一時領域へコピーし、実環境の`.env.local`を含めていません。[結果と制約](../evidence/p4-2026-12-04/ui-trace-context-20261205.json)。
+
 ## 固定fixtureでの検証
 
 `services/guide-agent/`の固定lockを使います。AI SDK7.0.92、MCP2.0.44、OpenAI-compatible3.0.44、A2A SDK1.3.0、Express5.3.0です。

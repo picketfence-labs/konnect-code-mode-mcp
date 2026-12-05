@@ -1,3 +1,4 @@
+import { traceHeaders } from './trace-context.mjs'
 import { randomUUID } from 'node:crypto'
 import { EventSourceParserStream } from 'eventsource-parser/stream'
 
@@ -17,7 +18,7 @@ export function guideConfig(env: Record<string, string | undefined>): GuideConfi
     const parsed: unknown = JSON.parse(env.A2A_HEADERS_JSON)
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('invalid_a2a_headers')
     for (const [name, value] of Object.entries(parsed)) {
-      if (typeof value !== 'string' || ['host', 'content-length', 'content-type', 'a2a-version'].includes(name.toLowerCase())) {
+      if (typeof value !== 'string' || ['host', 'content-length', 'content-type', 'a2a-version', 'traceparent', 'tracestate', 'baggage', 'x-demo-run-id'].includes(name.toLowerCase())) {
         throw new Error('invalid_a2a_headers')
       }
       headers.set(name, value)
@@ -32,7 +33,7 @@ export async function* delegateGuide(config: GuideConfig, role: GuideRole, text:
   signal?: AbortSignal): AsyncGenerator<GuideUpdate> {
   if (!['insurance', 'weather'].includes(role) || !text.trim() || text.length > 4000) throw new Error('invalid_guide_input')
   const url = `${config.baseURL}/e2e/agents/${role}/a2a/jsonrpc`
-  const headers = { ...config.headers, 'Content-Type': 'application/json', 'A2A-Version': '0.3' }
+  const headers = traceHeaders(url, { headers: { ...config.headers, 'Content-Type': 'application/json', 'A2A-Version': '0.3' } })
   const bounded = AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(120000)])
   let taskId: string | undefined
   let terminal = false
