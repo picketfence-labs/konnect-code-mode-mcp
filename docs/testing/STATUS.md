@@ -15,7 +15,7 @@
 | Chat UIからWeather/Insurance MCPへ直接接続 | 既存 | 過去のUI実演とケース証拠。12/3はworkload metadata確認 |
 | WeatherのAPI/集計、Insurance業務クエリ | 既存 | fixture・既存ケースを保持。新E2Eでの再受入とは別 |
 | 標準Gateway Weather MCP Proxy | 限定実証 | 1都市・3月の10件と平均11.09℃が直接対照と一致 |
-| API＋remote MCP Sourceの新混在Server | 実登録・実往復成功 | 新Source/interface/mappingを本repoから登録。Product healthとWeather10件/平均11.09℃を実生成MCPで確認 |
+| API＋remote MCP Sourceの混在Server | 参照制限を実適用 | 12/5 mapping5/controls6追加。API17＋remote4、禁止schema15、生成更新function0。Product health/Weather10件平均11.09℃、Guide SDK＋固定モデルの実MCP結合も成功。[P4](p4/README.md#sourceの参照制限と実mcpを確認する) |
 | Sanitizer→Lakeraの方向別3段経路 | 限定実証 | 実AI Gatewayとprotocol stub。8受入case、bufferedのみ |
 | 生成MCPへのSDK注入と親子span | 限定実証 | admissionとMCP/API/OTLPの2 run。生成code hash一致 |
 | Insurance/Weather GuideのA2A protocol canary | 限定実証 | 直接10件とGateway越し10件。A2A0.3/1.0、逐次stream、0.3取消し。[P4結果](evidence/p4-2026-12-04/README.md) |
@@ -41,7 +41,7 @@
 
 ## 残る受入
 
-1. 実登録・往復済みの混在Serverを基準に、基盤更新後の回帰とInsurance 6 API全体への拡張を確認する。
+1. 6 API参照/試算へ制限済みの混在Serverを基準に、全Insurance業務queryの受入を進める。現行の実往復はProduct healthとWeather1都市だけ。
 2. 基盤更新後に旧2MCPとAPIの回帰、停止・再開・切戻しを確認する。
 3. 実A2A、Chat UI対話処理と両GuideのLLM、全hop本文と親子traceを結合する。
 4. 実guardの正常/拒否/障害と本文保護、費用の重複排除を確認する。

@@ -26,7 +26,7 @@ A2A hostは進行をSSEで送り、モデルへの要求はbuffered Chat Complet
 
 接続時に4 meta-toolとcatalogを確認し、想定外の更新操作や未知operationがあればLLM呼出し前に失敗します。この名前の照合はdrift検知でありAPI認可の代替ではありません。Source/mapping側でHTTP method/pathを参照と非永続の試算に絞り、生成Toolの原文と実結果を照合する必要があります。
 
-現在の混在P1 ServerはProduct APIだけに作成/更新/削除も含み、既存Insurance Serverも更新操作を含むため、新runnerの接続先としてそのまま有効化しません。既存Sourceの複製/上書きを避ける制限案を管理Projectで準備中です。適用・再生成・catalog/集計の受入は未完了。
+12/5に専用混在Serverへmappingと操作制限を適用し、6 APIの参照/試算17操作＋remote4のcatalog21件を確認。旧Insurance Serverは引き続き更新操作を含む32件のため、そのまま新runnerの接続先にしません。専用ServerではProduct health/Weather goldenと、固定モデルを使うGuide SDK/A2A→実MCPの限定結合が成功しました。全Insurance業務と実Providerは未受入です。[参照profileと検証](README.md#sourceの参照制限と実mcpを確認する)。
 
 モデルは最大6step、各要求最大2048出力token、retry0。MCP tool retryも0。全体90秒/初期接続15秒の上限を持ち、tool出力と最終結果は各64KiB以下です。取消しはモデル/MCP要求へ伝播し、session終了は別の3秒signalを使います。下流Code Mode処理やAPIの停止まで実環境で証明したものではありません。
 

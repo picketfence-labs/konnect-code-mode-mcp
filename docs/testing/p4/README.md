@@ -84,6 +84,30 @@ python3 scripts/e2e_p4_guides_render.py --image ghcr.io/picketfence-labs/konnect
 
 配備前に対象4資源の所有/不存在、image pull条件、server dry-runを確認します。既存namespaceや共有Gatewayは一括変更しません。配備後はPod Ready、両Card、通常/stream/cancelと、実AI Gateway2.3.3越しのwireを確認します。SDK単体の9成功をGateway互換の成功へ置き換えません。
 
+## Sourceの参照制限と実MCPを確認する
+
+12/5に本人承認済みのmapping5件と操作制限6件を専用MCPへ追加しました。既存API Source6件を再利用し、新Sourceは0件です。他のMCP ServerのSource定義/mappingは変更していません。
+
+専用ServerはAPIのGET16操作＋非永続の試算POST1操作と、remote Weather MCPの4 meta-toolを公開します。外側のcatalogは21件、Code Modeの公開meta-toolは`execute/get_schema/list_tools/search`の4つです。作成/更新/削除15操作はcatalog/schemaと生成functionから除外され、旧Insurance Serverの32操作は維持されています。
+
+欲しい状態は[参照profile](../../../config/context-mesh/e2e-readonly-profile.json)で管理します。実IDやcredential、適用済みreceiptをprofileへ入れません。新環境では既存SourceをMCP Serverへmapし、各Sourceの**Blocked capabilities**へprofileのpath/methodを設定します。制限はそのServerのmappingにだけ適用されます。[公式の設定方法](https://developer.konghq.com/context-mesh/mcp-servers/#set-up-blocked-capabilities)を参照してください。API適用の実IDと実行receiptは管理Projectのprivate記録です。
+
+Sourceのcustom headersは暗号化保存されないため、API key・Bearer tokenなどを入れません。caller認証はAgent/UI→Gatewayのruntime Secret/headerで供給します。今回の参照API/remote Sourceのheadersは新規credentialを必要としません。
+
+`services/guide-agent/`で固定lockをinstall後、repo rootから検証できます。次の既定はcatalogと禁止schemaだけを確認し、下流APIを実行しません。`MCP_HEADERS_JSON`を使う場合はGateway caller用の文字列headerオブジェクトを環境から供給します。
+
+```bash
+node tests/e2e/p4/source-readonly-probe.mjs --url=http://localhost/mcp/agent-mcp-e2e-p1-mixed
+```
+
+参照roundtripも実行する場合は次を使います。Product healthとWeather1都市・3月だけを取得し、repo内の独立fixtureから10件/平均11.09℃を照合します。モデル・管理API更新・顧客レコード取得はしません。
+
+```bash
+node tests/e2e/p4/source-readonly-probe.mjs --url=http://localhost/mcp/agent-mcp-e2e-p1-mixed --roundtrip
+```
+
+[適用結果](../evidence/p4-2026-12-04/source-activation-20261205.json)と[Guide SDK＋実MCPの限定結合](../evidence/p4-2026-12-04/guide-real-source-20261205.json)を区別します。後者はローカルA2A host/固定モデルを使い、各role3要求から実MCPの結果をartifactへ返しています。稼働Guideのimage/mode、実Provider/guard、全業務query/traceの受入は残ります。
+
 ## UIからのA2A委譲を検証する
 
 UIのsourceは`CHAT_EXECUTION_MODE=a2a`でGuide委譲を選べます。既定`direct-mcp`と稼働UIは従来経路です。A2Aモードは`LLM_PROVIDER=openai-compatible`が必須で、Google直結へ暗黙fallbackしません。対話モデルには`insurance_guide`と`weather_guide`だけを提示し、Guide内でのMCP/業務処理は後続です。

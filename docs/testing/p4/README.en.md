@@ -84,6 +84,30 @@ python3 scripts/e2e_p4_guides_render.py --image ghcr.io/picketfence-labs/konnect
 
 Before deployment, check ownership/absence for all four resources, image pull access and server dry-run. Preserve existing namespaces and shared Gateways. After deployment, verify Ready Pods, both Cards, buffered/stream/cancel behavior and the wire through actual AI Gateway2.3.3. SDK-only success does not prove Gateway compatibility.
 
+## Verify read-only Sources and actual MCP
+
+On December5, the user-approved five mappings and six controls were added to the dedicated MCP server. All six existing API Sources are reused; no Source was created. Other MCP servers' Source definitions/mappings remain unchanged.
+
+The dedicated server exposes sixteen API GET operations, one nonpersistent simulation POST and four remote Weather meta-tools. Its catalog has21 entries; Code Mode exposes four meta-tools: `execute/get_schema/list_tools/search`. Fifteen create/update/delete operations are absent from catalog/schemas and generated functions. The legacy Insurance server still exposes32 operations.
+
+The [read-only profile](../../../config/context-mesh/e2e-readonly-profile.json) records desired behavior without live IDs, credentials or execution receipts. In a new environment, map existing Sources to the MCP server and configure each Source's **Blocked capabilities** with the profile's paths/methods. Restrictions apply only to that server's mapping. See the [official procedure](https://developer.konghq.com/context-mesh/mcp-servers/#set-up-blocked-capabilities). Actual API execution IDs/receipts stay in the private management Project.
+
+Source custom headers are not encrypted at rest; never store API keys or bearer tokens there. Supply caller authentication through Agent/UI→Gateway runtime Secrets/headers. This read-only API/remote Source configuration requires no new credentials in Source headers.
+
+Install the fixed lock in `services/guide-agent/`, then run from the repo root. The default checks catalog/denied schemas without executing downstream APIs. If needed, supply Gateway caller headers through the `MCP_HEADERS_JSON` string-header environment object.
+
+```bash
+node tests/e2e/p4/source-readonly-probe.mjs --url=http://localhost/mcp/agent-mcp-e2e-p1-mixed
+```
+
+Add the read-only roundtrip with this command. It reads Product health and one city's March temperatures, comparing count10/mean11.09°C to the independent repo fixture. It makes no model/management mutation/customer-record calls.
+
+```bash
+node tests/e2e/p4/source-readonly-probe.mjs --url=http://localhost/mcp/agent-mcp-e2e-p1-mixed --roundtrip
+```
+
+Keep [Source activation](../evidence/p4-2026-12-04/source-activation-20261205.json) separate from [Guide SDK/actual-MCP integration](../evidence/p4-2026-12-04/guide-real-source-20261205.json). The latter uses local A2A hosts/model fixtures, three model requests per role, and returns actual MCP results as artifacts. Deployed Guide image/mode, real Provider/guards, full business queries and trace acceptance remain pending.
+
 ## Verify UI A2A delegation
 
 The UI source selects Guide delegation with `CHAT_EXECUTION_MODE=a2a`. Default `direct-mcp` and the deployed UI keep their existing path. A2A mode requires `LLM_PROVIDER=openai-compatible`; it never falls back to direct Google. The conversational model receives only `insurance_guide` and `weather_guide`. Guide MCP/business execution remains later work.

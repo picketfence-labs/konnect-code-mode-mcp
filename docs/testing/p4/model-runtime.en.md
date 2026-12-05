@@ -26,7 +26,7 @@ Model/MCP destinations must be HTTP(S) loopback or `.svc.cluster.local`, without
 
 Before model traffic, verify four meta-tools and inspect the catalog. Unexpected mutation or unknown operation names fail. This detects name drift; it is not API authorization. Source/mapping configuration must restrict HTTP methods/paths to reads and nonpersistent simulation, with generated-code and real-result verification.
 
-The current mixed P1 Server exposes only the Product API and still includes create/update/delete. Existing Insurance also exposes mutations. Do not enable either unchanged endpoint for the new runner. The management Project is preparing restrictions that avoid duplicating/overwriting existing Sources. Application, regeneration, catalog and aggregation acceptance remain pending.
+On December5, mappings/controls restricted the dedicated mixed server to17 API read/simulation operations plus four remote tools (catalog21). Legacy Insurance still exposes32 operations including mutations; do not use it unchanged for the new runner. Dedicated Product health/Weather goldens and local model-fixture/A2A/Guide SDK→actual MCP integration passed. Full Insurance business/real Provider acceptance remains pending. See [profile and checks](README.en.md#verify-read-only-sources-and-actual-mcp).
 
 Model execution has at most six steps,2048 output tokens per request and zero retries. MCP tool retries are also zero. The overall timeout is90 seconds; initialization is15 seconds. Tool output and final answers each have a64KiB limit. Cancellation propagates to model/MCP requests; session close uses a separate three-second signal. Real downstream Code Mode/API termination has not been demonstrated.
 

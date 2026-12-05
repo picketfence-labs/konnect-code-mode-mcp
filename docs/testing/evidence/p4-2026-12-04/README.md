@@ -37,3 +37,7 @@ source0.2.0の明示runtimeを追加。既存9＋新11の20契約をhostと固�
 ## UIモデル上流のbuffered対応
 
 標準middlewareで、LLM上流をbuffered JSON、UI/Guideの進行をSSEへ揃えました。streaming要求を拒否する固定モデルfixtureと実Gateway/両Guide canaryの2経路で、進行→完了→最終textが成功。モデルfixture4要求、実Provider/業務API0、Source変更0。型/build成功、一時process/19000を停止し通常UI200を確認。[receipt](ui-buffered-upstream-20261205.json)。実3段guard/Providerの受入ではありません。
+
+## 専用Sourceの適用と実SDK roundtrip
+
+本人承認後にmapping5/controls6 CREATEを適用しreadback。専用catalog21、禁止schema15、生成API function17/更新0、旧Insurance32/旧2MCPのmeta4、旧API100都市12000件を確認。Product health/Weather10件平均11.09℃がgolden一致。新Guide/A2A host＋固定モデルからも実MCP結果をartifactへ返し、各role3モデルfixture要求で成功。実Provider/Lakera・更新APIは0。[Source結果](source-activation-20261205.json)、[SDK結果](guide-real-source-20261205.json)、[再現手順](../../p4/README.md#sourceの参照制限と実mcpを確認する)。

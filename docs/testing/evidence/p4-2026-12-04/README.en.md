@@ -37,3 +37,7 @@ Source0.2.0 adds explicit runtime mode. Twenty contracts (nine existing plus ele
 ## Buffered UI model upstream
 
 The standard middleware keeps LLM upstream traffic as buffered JSON and UI/Guide progress as SSE. Both actual Gateway/Guide canary paths passed progress→completion→final text with a deterministic model fixture that rejects streaming requests. Four fixture-model requests, zero real Provider/business calls and zero Source changes. Types/build passed; temporary processes/19000 stopped; normal UI returned200. See [receipt](ui-buffered-upstream-20261205.json). This is not real three-stage guard/Provider acceptance.
+
+## Dedicated Source activation and real SDK roundtrip
+
+After user approval, five mappings/six controls were created/read back. Verified dedicated catalog21, fifteen blocked schemas, seventeen generated API functions/zero mutations, legacy Insurance32, four meta-tools on both legacy MCPs and old API100 cities/12000 records. Product health/Weather10/11.09°C matched goldens. Local new Guide/A2A hosts with model fixtures also returned actual MCP results as artifacts, three fixture-model requests per role. Real Provider/Lakera/mutating API calls:0. See [Source result](source-activation-20261205.json), [SDK result](guide-real-source-20261205.json) and [reproduction](../../p4/README.en.md#verify-read-only-sources-and-actual-mcp).

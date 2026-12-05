@@ -53,6 +53,7 @@ Konnectの `local-ai-gateway` には、A2A型の **Insurance Guide (demo)** と 
 | Context Mesh Weather MCP | `http://localhost/mcp/world-monthly-temperature` | 既存ローカルMCP入口、4 meta-tool |
 | Context Mesh Insurance MCP | `http://localhost/mcp/kong-insurance` | 既存ローカルMCP入口、4 meta-tool |
 | Context Mesh混在MCP | `http://localhost/mcp/agent-mcp-e2e-p1-mixed` | Product API＋remote Weather MCP、実登録・読取往復確認済み |
+| 専用Context Mesh参照MCP | `http://localhost/mcp/agent-mcp-e2e-p1-mixed` | 6 APIの参照/試算17＋remote Weather meta4。catalog21、更新15除外。[profile/検証](docs/testing/p4/README.md#sourceの参照制限と実mcpを確認する) |
 | 標準GatewayのP1 MCP Proxy | `http://localhost/mcp/e2e-weather-proxy-canary` | 専用canary Route |
 | 共有AI Gateway | `https://localhost:17443` | 既存共有DP2.3.2。開発証明書の信頼は環境ownerが管理 |
 | 専用AI Gateway2.3.3 | `http://e2e-ai-gateway.agent-mcp-e2e-demo.svc.cluster.local:8000` | クラスタ内部のみ。CP/DPとGuide canary接続済み。実Model結合は後続 |

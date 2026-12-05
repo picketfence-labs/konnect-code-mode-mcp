@@ -53,6 +53,7 @@ These local demo entry points reflect December 3 checks and the dedicated DP/tel
 | Context Mesh Weather MCP | `http://localhost/mcp/world-monthly-temperature` | Existing local MCP entry, four meta-tools |
 | Context Mesh Insurance MCP | `http://localhost/mcp/kong-insurance` | Existing local MCP entry, four meta-tools |
 | Context Mesh mixed MCP | `http://localhost/mcp/agent-mcp-e2e-p1-mixed` | Product API plus remote Weather MCP; registered and read-only round trip verified |
+| Dedicated read-only Context Mesh | `http://localhost/mcp/agent-mcp-e2e-p1-mixed` | Six APIs with17 read/simulation operations plus four remote Weather meta-tools. Catalog21; fifteen mutations blocked. [Profile/checks](docs/testing/p4/README.en.md#verify-read-only-sources-and-actual-mcp) |
 | Standard Gateway P1 MCP Proxy | `http://localhost/mcp/e2e-weather-proxy-canary` | Dedicated canary Route |
 | AI Gateway (shared transport) | `https://localhost:17443` | Existing shared DP2.3.2; environment owner manages development certificate trust |
 | Dedicated AI Gateway2.3.3 | `http://e2e-ai-gateway.agent-mcp-e2e-demo.svc.cluster.local:8000` | Cluster-internal only; CP/DP and Guide canaries connected; real Model integration pending |

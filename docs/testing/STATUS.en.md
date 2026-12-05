@@ -15,7 +15,7 @@ The two-DP architecture was approved on 2026-12-03: DP1 is standard Gateway3.15;
 | Chat UI directly connected to Weather/Insurance MCP | Existing | Prior UI demonstrations and case evidence; workload metadata checked on 12/3 |
 | Weather API/aggregation and Insurance queries | Existing | Fixtures and earlier cases retained; not acceptance of the new E2E path |
 | Standard Gateway Weather MCP Proxy | Bounded validation | Ten March records for one city and mean 11.09°C matched the direct control |
-| New server mixing API and remote MCP sources | Registered and live round trip passed | Created Source/interface/mappings from this repo; Product health and Weather ten-record mean11.09°C passed on the generated MCP |
+| API/remote MCP mixed server | Read-only controls applied | December5: five mappings/six controls;17 API plus four remote tools, fifteen denied schemas and zero generated mutation functions. Product health/Weather10/11.09°C and model-fixture/Guide SDK→actual MCP passed. [P4](p4/README.en.md#verify-read-only-sources-and-actual-mcp) |
 | Directional three-stage Sanitizer/Lakera path | Bounded validation | Real AI Gateway with protocol stubs, eight acceptance cases, buffered only |
 | SDK injection into generated MCP and parent spans | Bounded validation | Admission and two MCP/API/OTLP runs; generated-code hashes match |
 | Insurance/Weather Guide A2A protocol canaries | Bounded validation | Ten direct and ten Gateway-transit cases: A2A0.3/1.0, incremental streams and0.3 cancellation. [P4 results](evidence/p4-2026-12-04/README.en.md) |
@@ -41,7 +41,7 @@ The two-DP architecture was approved on 2026-12-03: DP1 is standard Gateway3.15;
 
 ## Remaining acceptance checks
 
-1. Use the registered mixed server and successful API/remote MCP round trip as the baseline for post-update regressions and integration of all six Insurance APIs.
+1. Use the read-only mixed server with all six Insurance Sources for full business-query acceptance; current real checks cover Product health and one-city Weather only.
 2. Check legacy MCP/API regressions, stop/resume, and rollback after infrastructure updates.
 3. Integrate actual A2A, LLM calls from Chat UI conversation logic and both Guides, full-hop bodies, and parent-linked traces.
 4. Test real guard pass/reject/failure cases, protected bodies, and cost deduplication.

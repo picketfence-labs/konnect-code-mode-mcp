@@ -1,0 +1,41 @@
+{
+  "schema": "agent-mcp-e2e-real-source-guide/v1",
+  "pass": true,
+  "host_node": "23.6.1",
+  "guide_package": "0.2.0",
+  "cases": [
+    {
+      "role": "insurance",
+      "result": {
+        "status": "ok",
+        "service": "product"
+      },
+      "pass": true
+    },
+    {
+      "role": "weather",
+      "result": {
+        "city_id": 1,
+        "month": 3,
+        "count": 10,
+        "mean": 11.09
+      },
+      "pass": true
+    }
+  ],
+  "model_fixture_requests": {
+    "insurance": 3,
+    "weather": 3
+  },
+  "model_upstream": "buffered-json",
+  "catalog_count": 21,
+  "mcp_execute_calls_per_role": 1,
+  "real_provider_calls": 0,
+  "lakera_calls": 0,
+  "deployment_changes": 0,
+  "limits": [
+    "Local A2A host and model fixture, not deployed Guide runtime",
+    "Actual Context Mesh and read-only synthetic APIs",
+    "No real native LLM guard/trace acceptance"
+  ]
+}
