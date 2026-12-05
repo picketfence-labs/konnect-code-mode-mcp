@@ -1,0 +1,173 @@
+import assert from 'node:assert/strict'
+import http from 'node:http'
+import { once } from 'node:events'
+import { test } from 'node:test'
+import { createModelGuide, guideRuntimeConfig, inspectReadOnlyCatalog } from '../src/model-guide.mjs'
+import { createGuideApp } from '../src/guide-app.mjs'
+import { randomUUID } from 'node:crypto'
+
+async function fixture(t, options = {}) {
+  const state = { model: 0, executes: 0, closes: 0, errors: [], modelBodies: [], controller: new AbortController() }
+  state.modelStarted = new Promise(resolve => { state.markModelStarted = resolve })
+  const server = http.createServer(async (req, res) => {
+    try {
+      if (req.method === 'DELETE') { state.closes++; res.writeHead(204); res.end(); return }
+      if (req.method === 'GET') { res.writeHead(405); res.end(); return }
+      let text = ''; for await (const part of req) text += part
+      const body = JSON.parse(text)
+      res.setHeader('Content-Type', 'application/json')
+      if (req.url === '/v1/chat/completions') {
+        state.model++; state.modelBodies.push(body)
+        state.markModelStarted()
+        assert.equal(req.headers.authorization, 'Bearer fixture-model-key')
+        assert.equal(req.headers['x-mcp-key'], undefined)
+        assert.equal(body.model, 'e2e-demo')
+        assert.ok(!body.stream)
+        if (options.modelUnavailable) { res.writeHead(503); res.end('{"error":{"message":"private upstream error"}}'); return }
+        if (options.abortModel) { state.controller.abort(); return }
+        if (options.hangModel) return
+        const step = body.messages.filter(value => value.role === 'tool').length
+        const name = step === 0 ? 'get_schema' : 'execute'
+        const args = step === 0 ? { tools: ['fixture_health_get'] } : { code: 'return await call_tool("fixture_health_get", {})' }
+        const final = step >= 2 || options.emptyResult || options.plainAnswer
+        const message = final ? { role: 'assistant', content: options.emptyResult ? '' : 'Synthetic aggregate: count10, mean11.09' }
+          : { role: 'assistant', content: null, tool_calls: [{ id: `fixture-${step}`, type: 'function', function: { name, arguments: JSON.stringify(args) } }] }
+        res.end(JSON.stringify({ id: `fixture-${state.model}`, object: 'chat.completion', created: 0, model: 'e2e-demo',
+          choices: [{ index: 0, message, finish_reason: final ? 'stop' : 'tool_calls' }], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 } }))
+        return
+      }
+      assert.equal(req.url, '/mcp/read-only')
+      assert.equal(req.headers['x-mcp-key'], 'fixture-mcp-key')
+      assert.equal(req.headers.authorization, undefined)
+      assert.ok(!text.includes('fixture-model-key'))
+      let result
+      if (body.method === 'initialize') {
+        res.setHeader('Mcp-Session-Id', 'fixture-session')
+        result = { protocolVersion: '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'fixture-context-mesh', version: '1' } }
+      } else if (body.method.startsWith('notifications/')) { res.writeHead(202); res.end(); return }
+      else if (body.method === 'tools/list') {
+        const schemas = { list_tools: {}, search: { query: { type: 'string' } }, get_schema: { tools: { type: 'array', items: { type: 'string' } } }, execute: { code: { type: 'string' } } }
+        result = { tools: Object.entries(schemas).map(([name, properties]) => ({ name, description: name,
+          inputSchema: { type: 'object', properties, additionalProperties: false } })) }
+        if (options.extraTool) result.tools.push({ name: 'external_write', inputSchema: { type: 'object' } })
+      } else if (body.method === 'tools/call') {
+        const { name, arguments: args } = body.params
+        if (name === 'list_tools') result = { content: [{ type: 'text', text: options.unsafeCatalog
+          ? '- fixture_delete_record_delete: Delete a record' : '- fixture_health_get: Read synthetic aggregate' }] }
+        else if (name === 'get_schema') result = { content: [{ type: 'text', text: 'fixture_health_get has empty object parameters' }] }
+        else if (name === 'execute') {
+          state.executes++; assert.equal(args.code, 'return await call_tool("fixture_health_get", {})')
+          if (options.abortTool) { state.controller.abort(); return }
+          result = options.toolError ? { isError: true, content: [{ type: 'text', text: 'private upstream error' }] }
+            : { content: [{ type: 'text', text: '{"count":10,"mean":11.09}' }] }
+        } else throw new Error('unexpected fixture operation')
+      } else throw new Error('unexpected fixture RPC')
+      res.end(JSON.stringify({ jsonrpc: '2.0', id: body.id, result }))
+    } catch (error) { state.errors.push(error.message); res.writeHead(500); res.end('{}') }
+  })
+  server.listen(0, '127.0.0.1'); await once(server, 'listening')
+  t.after(() => { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)) })
+  const base = `http://127.0.0.1:${server.address().port}`
+  state.env = { GUIDE_ROLE: 'weather', GUIDE_LLM_BASE_URL: base + '/v1', GUIDE_LLM_MODEL: 'e2e-demo',
+    GUIDE_LLM_API_KEY: 'fixture-model-key', GUIDE_MCP_URL: base + '/mcp/read-only', GUIDE_MCP_HEADERS_JSON: '{"X-MCP-Key":"fixture-mcp-key"}' }
+  return state
+}
+
+test('requires explicit internal endpoints, role, logical model and caller credentials', () => {
+  const env = { GUIDE_ROLE: 'weather', GUIDE_LLM_BASE_URL: 'http://gateway.demo.svc.cluster.local:8000/v1',
+    GUIDE_LLM_MODEL: 'e2e-demo', GUIDE_LLM_API_KEY: 'fixture', GUIDE_MCP_URL: 'http://gateway.demo.svc.cluster.local/mcp/read-only' }
+  assert.equal(guideRuntimeConfig(env).model, 'e2e-demo')
+  for (const patch of [{ GUIDE_LLM_BASE_URL: 'https://provider.example.com/v1' }, { GUIDE_LLM_BASE_URL: 'http://user:secret@localhost/v1' },
+    { GUIDE_MCP_URL: 'http://localhost/api' }, { GUIDE_LLM_MODEL: '' }, { GUIDE_LLM_API_KEY: '' }, { GUIDE_ROLE: 'unknown' }]) {
+    assert.throws(() => guideRuntimeConfig({ ...env, ...patch }))
+  }
+  assert.throws(() => inspectReadOnlyCatalog({ content: [{ type: 'text', text: '- unknown_operation: Unknown' }] }))
+})
+
+for (const role of ['insurance', 'weather']) test(`${role}: actual SDK model/schema/execute loop uses separate credentials and closes MCP`, async t => {
+  const state = await fixture(t)
+  const metrics=[]
+  const config=guideRuntimeConfig({ ...state.env, GUIDE_ROLE: role })
+  const run=createModelGuide(config, value=>metrics.push(value))
+  assert.equal(await run({ role, text: 'synthetic summary', signal: state.controller.signal }), 'Synthetic aggregate: count10, mean11.09')
+  assert.equal(state.model,3);assert.equal(state.executes,1);assert.equal(state.closes,1)
+  assert.deepEqual(state.errors,[])
+  assert.equal(metrics[0].status,'completed');assert.equal(metrics[0].model_requests,3)
+  assert.ok(state.modelBodies[0].messages[0].content.includes(role === 'weather' ? 'Weather Guide' : 'Insurance Guide'))
+  assert.ok(!JSON.stringify(metrics).includes('synthetic summary'))
+  assert.ok(!JSON.stringify(metrics).includes('fixture-model-key'))
+})
+
+test('unsafe operation catalog and extra meta-tools fail before any model request', async t => {
+  for (const options of [{unsafeCatalog:true},{extraTool:true}]) {
+    const state=await fixture(t,options)
+    await assert.rejects(createModelGuide(guideRuntimeConfig(state.env))({role:'weather',text:'synthetic'}), /guide_execution_failed/)
+    assert.equal(state.model,0);assert.equal(state.closes,1);assert.deepEqual(state.errors,[])
+  }
+})
+
+test('model HTTP503 has no hidden retry and still closes the MCP session', async t => {
+  const state=await fixture(t,{modelUnavailable:true})
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env))({role:'weather',text:'synthetic'}), /guide_execution_failed/)
+  assert.equal(state.model,1);assert.equal(state.closes,1)
+})
+
+test('model and MCP aborts close the session with an independent cleanup signal', async t => {
+  for (const options of [{abortModel:true},{abortTool:true}]) {
+    const state=await fixture(t,options)
+    await assert.rejects(createModelGuide(guideRuntimeConfig(state.env))({role:'weather',text:'synthetic',signal:state.controller.signal}), /guide_execution_aborted/)
+    assert.equal(state.closes,1);assert.deepEqual(state.errors,[])
+  }
+})
+
+test('a tool error cannot be turned into a successful fabricated aggregate', async t => {
+  const state=await fixture(t,{toolError:true})
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env))({role:'weather',text:'synthetic'}), /guide_execution_failed/)
+  assert.equal(state.closes,1)
+})
+
+test('empty final model output fails and metrics cannot leak the raw error body', async t => {
+  const state=await fixture(t,{emptyResult:true});const metrics=[]
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env),m=>metrics.push(m))({role:'weather',text:'synthetic'}), /guide_execution_failed/)
+  assert.equal(metrics[0].status,'failed');assert.equal(state.closes,1)
+  assert.ok(!JSON.stringify(metrics).includes('private upstream error'))
+})
+
+test('a model-only answer cannot pass as a grounded Context Mesh result', async t => {
+  const state=await fixture(t,{plainAnswer:true})
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env))({role:'weather',text:'synthetic'}), /guide_execution_failed/)
+  assert.equal(state.executes,0);assert.equal(state.closes,1)
+})
+
+async function a2aHost(t, state) {
+  const host = createGuideApp({ role: 'weather', mode: 'live', baseUrl: 'http://gateway.example.invalid/e2e/agents/weather',
+    runGuide: createModelGuide(guideRuntimeConfig(state.env)) })
+  const server=host.app.listen(0,'127.0.0.1');await once(server,'listening')
+  t.after(()=>{host.abortActive();server.closeAllConnections();return new Promise(resolve=>server.close(resolve))})
+  return async (method, params) => fetch(`http://127.0.0.1:${server.address().port}/a2a/jsonrpc`, {
+    method:'POST',headers:{'Content-Type':'application/json','A2A-Version':'0.3'},signal:AbortSignal.timeout(5000),
+    body:JSON.stringify({jsonrpc:'2.0',id:randomUUID(),method,params})})
+}
+const request = () => ({message:{messageId:randomUUID(),role:'user',parts:[{kind:'text',text:'synthetic summary'}]}})
+
+test('A2A host completes the actual model/MCP loop as an artifact',async t=>{
+  const state=await fixture(t);const rpc=await a2aHost(t,state)
+  const response=await rpc('message/send',request());const packet=await response.json()
+  assert.equal(packet.result.status.state,'completed')
+  assert.equal(packet.result.artifacts[0].parts[0].text,'Synthetic aggregate: count10, mean11.09')
+  assert.equal(state.model,3);assert.equal(state.closes,1)
+})
+
+test('A2A cancellation aborts an active model request and closes its MCP session',async t=>{
+  const state=await fixture(t,{hangModel:true});const rpc=await a2aHost(t,state)
+  const response=await rpc('message/stream',request())
+  const reader=response.body.getReader();const decoder=new TextDecoder();let text='';let taskId
+  while(!taskId){const {value,done}=await reader.read();assert.equal(done,false);text+=decoder.decode(value,{stream:true});
+    for(const line of text.split('\n').filter(line=>line.startsWith('data:'))){const packet=JSON.parse(line.slice(5));if(packet.result?.kind==='task')taskId=packet.result.id}}
+  await state.modelStarted
+  const canceled=await (await rpc('tasks/cancel',{id:taskId})).json()
+  assert.equal(canceled.result.status.state,'canceled')
+  while(true){const {value,done}=await reader.read();if(done)break;text+=decoder.decode(value,{stream:true})}
+  assert.ok(text.includes('canceled'));assert.ok(!text.includes('artifact-update'))
+  assert.equal(state.model,1);assert.equal(state.closes,1)
+})

@@ -31,7 +31,7 @@ Kong Konnect Context MeshとCode Modeを使い、AI AgentがAPIの大量デー�
 
 Chat UIのサーバー側が対話を担当し、DP2経由でInsurance Guide／Weather GuideへA2A委譲します。両GuideはDP1経由でContext MeshのAPI/MCP Toolを使い、DP2経由でKongAIのLLMを使います。両Guideは別Deployment/Service、自作imageはghcrの検証済みdigestで固定します。KongAI・Lakera・管理SaaSのKonnectはクラスタ外です。
 
-**構成の承認と全体の完成は別です。** 12/4に専用DP2とAlloy/Tempoの基盤を配備しました。実生成MCP/APIの限定traceは保存・参照済みです。2つのGuideはprotocol canaryを起動し、A2A両版の直接通信に加え、12/5に専用GatewayへのAgent2件の登録とGateway越し10件の通信を確認しました。[P4の現在地](docs/testing/p4/README.md)。GuideのLLM/MCP機能・Gateway exporter・全hopの本結合は未完了です。既存Chat UIの直接MCP経路と共有Docker Gatewayは、[移行前の実配置](docs/ARCHITECTURE.md#現在の実配置)と[実装状況](docs/testing/STATUS.md)で確認できます。[2DPの理由・通信経路・管理責任](docs/ARCHITECTURE.md#2つのgatewayとkubernetesの配置)と[決定記録](docs/development/decisions/0010-two-dataplanes-kubernetes.md)も参照してください。
+**構成の承認と全体の完成は別です。** 12/4に専用DP2とAlloy/Tempoの基盤を配備しました。実生成MCP/APIの限定traceは保存・参照済みです。2つのGuideはprotocol canaryを起動し、A2A両版の直接通信に加え、12/5に専用GatewayへのAgent2件の登録とGateway越し10件の通信を確認しました。[P4の現在地](docs/testing/p4/README.md)。UIとGuideのモデル/MCP runtime sourceは固定fixtureで検証済みです。[Guide runtime契約](docs/testing/p4/model-runtime.md)。実Provider・業務API・Gateway exporter・全hopの本結合は未完了です。既存Chat UIの直接MCP経路と共有Docker Gatewayは、[移行前の実配置](docs/ARCHITECTURE.md#現在の実配置)と[実装状況](docs/testing/STATUS.md)で確認できます。[2DPの理由・通信経路・管理責任](docs/ARCHITECTURE.md#2つのgatewayとkubernetesの配置)と[決定記録](docs/development/decisions/0010-two-dataplanes-kubernetes.md)も参照してください。
 
 ## 実登録名と役割
 

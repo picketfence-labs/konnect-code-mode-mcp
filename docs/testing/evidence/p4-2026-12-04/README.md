@@ -29,3 +29,7 @@ imageはNode22.23.5、SDK1.3.0、Express5.3.0、arm64。protocol fixtureだけ�
 最終buildのInsurance画面でGuide名・A2A・処理中→委譲完了・最終応答を確認、console error0。固定応答の画像であり、実保険集計や実モデル応答を示しません。専用UI/モデルfixture/19000 forwardは停止し、通常localhost/chat-uiの200を再確認しました。稼働UIのモード変更や新imageの適用は未実施です。
 
 ![固定モデルfixtureと実Gateway越しのInsurance Guide canary](ui-a2a-fixture-20261205.png)
+
+## Guideのモデル/MCP runtime source
+
+source0.2.0の明示runtimeを追加。既存9＋新11の20契約をhostと固定Node22.23.5/UID10001/read-only root/network noneで確認しました。A2A→モデルfixture→MCP fixture→artifactと、実行中モデルのA2A取消し/session終了も成功。稼働canary、新認証、実KongAI、MCP業務APIは未変更/未実施。[設定と限界](../../p4/model-runtime.md)、[検証receipt](guide-runtime-20261205.json)。

@@ -30,6 +30,9 @@ jobs:
       - name: Check both A2A protocols
         working-directory: services/guide-agent
         run: npm test
+      - name: Check explicit entrypoint and both role canaries
+        working-directory: services/guide-agent
+        run: node ../../tests/e2e/p4/runtime-smoke.mjs
       - name: Check dedicated plan boundary
         run: python3 -B -m unittest discover -s tests/e2e/p4 -p 'test_*.py'
 

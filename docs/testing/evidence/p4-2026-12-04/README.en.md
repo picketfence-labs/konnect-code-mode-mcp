@@ -29,3 +29,7 @@ The initial client abort probe failed because an already-buffered event was proc
 The final Insurance browser run showed the Guide name, A2A, working→completed and final response, with zero console errors. This screenshot shows fixed canary output, not real insurance aggregation or model inference. Dedicated UI/model fixtures and the19000 forward were stopped; normal localhost/chat-ui still returned200. No deployed-UI mode or image was changed.
 
 ![Insurance Guide canary through a local model fixture and actual Gateway](ui-a2a-fixture-20261205.png)
+
+## Guide model/MCP runtime source
+
+Source0.2.0 adds explicit runtime mode. Twenty contracts (nine existing plus eleven new) passed on host and pinned Node22.23.5/UID10001/read-only root/network none. A2A→model fixture→MCP fixture→artifact and A2A cancellation during model execution/session close passed. Deployed canaries, new authentication, real KongAI and business APIs remain unchanged/unexecuted. See [contract and limits](../../p4/model-runtime.en.md) and [validation receipt](guide-runtime-20261205.json).

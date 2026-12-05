@@ -57,7 +57,7 @@ export function createGuideApp({ role, baseUrl, runGuide, mode = 'protocol-host'
       try {
         const text = context.userMessage.parts.filter(part => part.content?.$case === 'text')
           .map(part => part.content.value).join('\n')
-        const reply = await runGuide({ role, text, signal: controller.signal })
+        const reply = await runGuide({ role, text, signal: controller.signal, taskId, contextId })
         if (controller.signal.aborted) {
           status(TaskState.TASK_STATE_CANCELED)
         } else {
@@ -87,5 +87,5 @@ export function createGuideApp({ role, baseUrl, runGuide, mode = 'protocol-host'
   app.use((error, _req, res, _next) => {
     res.status(error.type === 'entity.too.large' ? 413 : 400).json({ error: 'invalid_request' })
   })
-  return { app, card }
+  return { app, card, abortActive: () => { for (const controller of active.values()) controller.abort() } }
 }

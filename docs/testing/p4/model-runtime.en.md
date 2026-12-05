@@ -1,0 +1,51 @@
+# Guide model and MCP runtime
+
+> 日本語: [model-runtime.md](model-runtime.md)
+
+`services/guide-agent/`0.2.0 adds explicit model/MCP execution to the existing A2A host. Both deployed Guides remain the previous protocol canaries. No real KongAI call, new Pod image or ghcr publication has occurred. Return to [P4](README.en.md).
+
+## Modes and communication
+
+`AGENT_MODE=canary` still accepts only `canary`/`health`, with no model/MCP/business calls. `live` names the configured model/MCP runtime mode; it does not prove the endpoint is a real Provider rather than a fixture. Missing/unknown modes or incomplete configuration fail startup.
+
+The A2A host streams progress with SSE while model requests use buffered Chat Completions. A Guide exposes only four Context Mesh meta-tools, checks schemas and executes Code Mode. Model-only answers, MCP tool errors and empty final answers cannot pass. An execute count alone does not prove correct business values or all downstream API calls; real golden-data checks remain pending.
+
+| Variable | Contract |
+|---|---|
+| `GUIDE_ROLE` | `insurance` or `weather`, set in separate Deployments |
+| `AGENT_PUBLIC_BASE_URL` | Gateway A2A base URL advertised by the existing host's Card |
+| `GUIDE_LLM_BASE_URL` | Gateway OpenAI-compatible base URL; SDK appends `/chat/completions` |
+| `GUIDE_LLM_MODEL` | Fixed logical Model; no Gemini/Opus target names embedded in code |
+| `GUIDE_LLM_API_KEY`, `GUIDE_LLM_HEADERS_JSON` | Server-side Secret-supplied Bearer or headers; at least one setting is required |
+| `GUIDE_MCP_URL` | Approved read/nonpersistent-simulation Context Mesh endpoint, starting with `/mcp/` |
+| `GUIDE_MCP_HEADERS_JSON` | Separate MCP headers; never reuse model authentication automatically |
+
+Model/MCP destinations must be HTTP(S) loopback or `.svc.cluster.local`, without userinfo/query/fragment or redirects. Management PATs are not auto-loaded; secrets never enter the browser. See `services/guide-agent/.env.example`. Node does not load that file automatically.
+
+## Source constraints and stopping
+
+Before model traffic, verify four meta-tools and inspect the catalog. Unexpected mutation or unknown operation names fail. This detects name drift; it is not API authorization. Source/mapping configuration must restrict HTTP methods/paths to reads and nonpersistent simulation, with generated-code and real-result verification.
+
+The current mixed P1 Server exposes only the Product API and still includes create/update/delete. Existing Insurance also exposes mutations. Do not enable either unchanged endpoint for the new runner. The management Project is preparing restrictions that avoid duplicating/overwriting existing Sources. Application, regeneration, catalog and aggregation acceptance remain pending.
+
+Model execution has at most six steps,2048 output tokens per request and zero retries. MCP tool retries are also zero. The overall timeout is90 seconds; initialization is15 seconds. Tool output and final answers each have a64KiB limit. Cancellation propagates to model/MCP requests; session close uses a separate three-second signal. Real downstream Code Mode/API termination has not been demonstrated.
+
+Logs contain role/status, logical Model, actual model HTTP request count, MCP execute count, steps, usage and catalog count/hash. They contain no raw questions/results, credentials or URLs. Protected full-hop body storage and parent traces require the separate observability implementation and remain unfinished.
+
+## Validate with deterministic fixtures
+
+Use the lock in `services/guide-agent/`: AI SDK7.0.92, MCP2.0.44, OpenAI-compatible3.0.44, A2A SDK1.3.0 and Express5.3.0.
+
+```bash
+npm ci --ignore-scripts --omit=optional --no-audit --no-fund
+```
+
+```bash
+npm test
+```
+
+Twenty contracts passed: nine existing A2A contracts plus eleven runtime contracts. They cover both role loops, schema/execute/results, A2A host integration, cancellation during a model request, separate authentication, unsafe catalogs/extra meta-tools, zero503 retries, failed/empty/model-only results and session cleanup.
+
+The same20 passed in the pinned Node22.23.5 image with UID10001, read-only root and no external network. Models and MCP use local synthetic fixtures; real KongAI/Lakera/business calls are zero. Existing entrypoint mode rejection and both role canaries also passed. See [checks and limits](../evidence/p4-2026-12-04/guide-runtime-20261205.json).
+
+Changing Guide modes, model/auth/guard settings and MCP restrictions requires the concrete deployment preview. Never use a local image config ID as a ghcr manifest digest.

@@ -20,7 +20,8 @@ The two-DP architecture was approved on 2026-12-03: DP1 is standard Gateway3.15;
 | SDK injection into generated MCP and parent spans | Bounded validation | Admission and two MCP/API/OTLP runs; generated-code hashes match |
 | Insurance/Weather Guide A2A protocol canaries | Bounded validation | Ten direct and ten Gateway-transit cases: A2A0.3/1.0, incremental streams and0.3 cancellation. [P4 results](evidence/p4-2026-12-04/README.en.md) |
 | UI A2A delegation source | Bounded validation with model fixture | Eight contracts/types/build, two real-Gateway paths and browser progress/completion. Not activated in deployed UI |
-| Guide business/LLM execution, full-hop bodies and KongAI switching | Not implemented/accepted | Protocol canaries do not prove full Agent/provider integration |
+| Guide model/MCP runtime source | Bounded fixture validation | Twenty contracts on host and nonroot Node22 image; deployed canaries unchanged. [Contract and limits](p4/model-runtime.en.md) |
+| Guide real business/Provider execution, full-hop bodies and KongAI switching | Not accepted | Source/fixture success does not prove full Agent/provider integration |
 
 ## Observed and planned versions
 

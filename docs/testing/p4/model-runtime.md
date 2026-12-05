@@ -1,0 +1,51 @@
+# Guideのモデル・MCP runtime
+
+> English: [model-runtime.en.md](model-runtime.en.md)
+
+`services/guide-agent/`0.2.0は、既存のA2A hostへ明示的なモデル・MCP実行を追加します。稼働中の2つのGuideは以前のprotocol canaryのままです。実KongAI、稼働Podへの新image適用、ghcr配布はまだ行っていません。[P4全体](README.md)へ戻れます。
+
+## 実行モードと通信
+
+`AGENT_MODE=canary`は引き続き`canary`/`health`だけを受け付け、モデル・MCP・業務APIを呼びません。`live`は設定済みのモデル/MCP runtimeを使うためのモード名で、接続先が実Providerかfixtureかを保証する名称ではありません。未指定・未知mode、不足設定では起動しません。
+
+A2A hostは進行をSSEで送り、モデルへの要求はbuffered Chat Completionsで実行します。GuideはContext Meshの4 meta-toolだけを使い、schema確認からCode Modeの`execute`へ進みます。実行なしのモデル回答、MCP tool error、空の最終回答は成功にしません。MCPの実行回数だけで正しい業務数値や全下流APIの実行を証明できるわけではなく、実データのgolden照合は後続です。
+
+| 変数 | 契約 |
+|---|---|
+| `GUIDE_ROLE` | `insurance`または`weather`。別Deploymentで指定 |
+| `AGENT_PUBLIC_BASE_URL` | Cardへ載せるGateway側A2A base URL。既存hostの入力 |
+| `GUIDE_LLM_BASE_URL` | GatewayのOpenAI互換base URL。SDKが`/chat/completions`を付ける |
+| `GUIDE_LLM_MODEL` | 固定した論理Model。Gemini/Opusの実target名をコードへ埋め込まない |
+| `GUIDE_LLM_API_KEY`、`GUIDE_LLM_HEADERS_JSON` | Bearer又はheader設定をサーバー側Secretから供給。どちらかの設定が必須 |
+| `GUIDE_MCP_URL` | 承認済みの参照/試算用Context Mesh endpoint、pathは`/mcp/`から始める |
+| `GUIDE_MCP_HEADERS_JSON` | MCP用headerを別途供給。LLM認証を流用しない |
+
+モデル/MCP接続先はloopback又は`.svc.cluster.local`のHTTP(S)に限定し、userinfo/query/fragmentとredirectを拒否します。管理PATを自動読込せず、ブラウザへsecretを渡しません。env例は`services/guide-agent/.env.example`。単にファイルを置いてもNodeへは読み込まれません。
+
+## Sourceの制約と停止
+
+接続時に4 meta-toolとcatalogを確認し、想定外の更新操作や未知operationがあればLLM呼出し前に失敗します。この名前の照合はdrift検知でありAPI認可の代替ではありません。Source/mapping側でHTTP method/pathを参照と非永続の試算に絞り、生成Toolの原文と実結果を照合する必要があります。
+
+現在の混在P1 ServerはProduct APIだけに作成/更新/削除も含み、既存Insurance Serverも更新操作を含むため、新runnerの接続先としてそのまま有効化しません。既存Sourceの複製/上書きを避ける制限案を管理Projectで準備中です。適用・再生成・catalog/集計の受入は未完了。
+
+モデルは最大6step、各要求最大2048出力token、retry0。MCP tool retryも0。全体90秒/初期接続15秒の上限を持ち、tool出力と最終結果は各64KiB以下です。取消しはモデル/MCP要求へ伝播し、session終了は別の3秒signalを使います。下流Code Mode処理やAPIの停止まで実環境で証明したものではありません。
+
+ログはrole/status、論理Model、実際のモデルHTTP要求数、MCP execute数、step、usage、catalogの件数/hashだけです。生の質問・結果・credential・URLを記録しません。全hop本文の保護付き保存や親子traceは別の観測実装であり、ここでは完成していません。
+
+## 固定fixtureでの検証
+
+`services/guide-agent/`の固定lockを使います。AI SDK7.0.92、MCP2.0.44、OpenAI-compatible3.0.44、A2A SDK1.3.0、Express5.3.0です。
+
+```bash
+npm ci --ignore-scripts --omit=optional --no-audit --no-fund
+```
+
+```bash
+npm test
+```
+
+既存A2A9契約と新runtime11契約の計20件が成功。両役割のschema→execute→回答、A2A hostとの結合、実行中モデルのA2A取消し、認証の分離、危険catalog/追加meta-tool、503再送0、MCP error/空回答/実行なし回答の拒否とsession終了を確認しました。
+
+同じ20件を固定Node22.23.5 imageのUID10001/read-only root/network noneでも実行し成功。モデルもMCPもローカルの合成fixtureで、実KongAI/Lakera/業務APIは0件です。既存entrypointの未指定mode拒否と2役canaryも成功しました。[合否と限界](../evidence/p4-2026-12-04/guide-runtime-20261205.json)。
+
+Guide modeの切替、モデル/認証/guard設定、MCPの制限適用は、実差分のpreview確認後に行います。ローカルimage config IDをghcrのmanifest digestに流用しません。

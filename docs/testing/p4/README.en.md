@@ -2,7 +2,7 @@
 
 > 日本語: [README.md](README.md)
 
-This P4 entry verifies the communication contract before deploying Insurance Guide and Weather Guide as separate runtimes. Current source is a **protocol canary** with no LLM, MCP or business API calls. The existing Chat UI still uses its previous path.
+This P4 entry verifies the communication contract before deploying Insurance Guide and Weather Guide as separate runtimes. Deployed Guides remain **protocol canaries** with no LLM, MCP or business API calls. Source0.2.0 adds an [explicit model/MCP runtime](model-runtime.en.md), verified with20 local fixture contracts in the Node22 image. The existing Chat UI still uses its previous path.
 
 ## Verified and pending
 
@@ -13,14 +13,14 @@ This P4 entry verifies the communication contract before deploying Insurance Gui
 | Shared image, two roles | `services/guide-agent/`; separate Deployments/Services selected by `GUIDE_ROLE` |
 | Konnect declaration | User-approved saved plan applied on December5: two creates, zero updates/deletes. Both Agents read back; post-apply plan has zero changes |
 | Kubernetes | Protocol-only canaries run from Minikube cache. Two Deployments/ClusterIP Services are Ready, UID10001/live image IDs match. Final Guide ghcr delivery remains pending |
-| Full Agent behavior | Guide LLM/MCP execution, UI A2A delegation, guards/full-hop exporters and KongAI switching remain later work |
+| Full Agent behavior | Guide LLM/MCP source has20 fixture contracts; UI source has bounded integration proof. Real Provider/business execution, deployed activation, guards/full-hop exporters and switching remain pending |
 
 The existing Chat UI handles conversation; the two Guides are A2A delegates. Names match the [architecture](../../ARCHITECTURE.en.md).
 
 ## Source and inputs
 
 - `services/guide-agent/src/guide-app.mjs`: SDK Card/JSON-RPC/Task host with an injected business function.
-- `src/main.mjs`: requires `AGENT_MODE=canary` and accepts only `canary`/`health`. It never silently falls back to a real model.
+- `src/main.mjs`: `AGENT_MODE=canary` accepts only `canary`/`health`. Explicit `live` requires the [separate configuration contract](model-runtime.en.md) and is not deployed. It never silently falls back to a real model.
 - `GUIDE_ROLE`: `insurance` or `weather`. `AGENT_PUBLIC_BASE_URL` advertises the Gateway-side base URL and rejects credentials, queries and fragments.
 - Expose both the canonical Card and legacy `/.well-known/agent.json`; explicit compatibility translates internal1.0 types and0.3 wire shapes.
 - Runtime uses internal HTTP8000, UID10001, a read-only root and no ServiceAccount token. Caller/model authentication belongs to a later preview; management PATs never enter Pods.
@@ -44,7 +44,7 @@ Run the plan guard from the repo root:
 python3 -B -m unittest discover -s tests/e2e/p4 -p 'test_*.py'
 ```
 
-Nine real HTTP contracts, entrypoint mode/two-role smoke tests, and seven Python tests cover shared parents, updates, other namespaces, new authentication/raw payload logging, duplicates and Model-resource intrusion. Record host Node23.6.1 separately from target-image Node22.23.5 results.
+Nine A2A HTTP contracts plus eleven model/MCP contracts (twenty total), separate entrypoint mode/two-role smoke checks, and seven Python tests cover shared parents, updates, other namespaces, new authentication/raw payload logging, duplicates and Model-resource intrusion. Record host Node23.6.1 separately from target-image Node22.23.5 results.
 
 ## Preview registration
 

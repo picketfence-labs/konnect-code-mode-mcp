@@ -2,7 +2,7 @@
 
 > English: [README.en.md](README.en.md)
 
-Insurance GuideとWeather Guideを別runtimeへ配備する前に、A2Aの通信契約を確かめるP4入口です。現在のsourceは**protocol canary**で、LLM・MCP・業務APIを呼びません。通常のChat UIはまだ既存経路です。
+Insurance GuideとWeather Guideを別runtimeへ配備する前に、A2Aの通信契約を確かめるP4入口です。稼働中は**protocol canary**で、LLM・MCP・業務APIを呼びません。source0.2.0には[明示モデル/MCP runtime](model-runtime.md)を追加し、固定fixtureとNode22 imageで20契約を確認しました。通常のChat UIはまだ既存経路です。
 
 ## 確認済みと適用待ち
 
@@ -13,14 +13,14 @@ Insurance GuideとWeather Guideを別runtimeへ配備する前に、A2Aの通信
 | 共通imageと2つの役割 | `services/guide-agent/`。各Deployment/Serviceは別。`GUIDE_ROLE`でInsurance/Weatherを選ぶ |
 | Konnect宣言 | 既存専用GatewayへAgent2件CREATE、UPDATE/DELETE0のsaved planを本人承認後12/5に適用。Agent2件のreadbackと再plan変更0を確認 |
 | Kubernetes | protocol canaryだけをMinikube cacheで配備済み。2 Deployment/ClusterIPがReady、UID10001・live image ID一致。正式Guideのghcr配布は未完了 |
-| 全Agent機能 | GuideのLLM/MCP実行、UIのA2A委譲、保護/全hop exporter、KongAI切替は後続 |
+| 全Agent機能 | GuideのLLM/MCP sourceはfixture20契約済み。UI sourceも限定結合済み。実Provider・MCP業務・稼働適用・保護/全hop・切替の受入は後続 |
 
 これは新しい対話画面を追加する構成ではありません。既存Chat UIが対話を担い、2つのGuideがA2A委譲先になります。[全体構成](../../ARCHITECTURE.md)の名前と対応します。
 
 ## sourceと入力
 
 - `services/guide-agent/src/guide-app.mjs`: SDKのCard/JSON-RPC/Task host。業務関数を注入する。
-- `src/main.mjs`: 今回は`AGENT_MODE=canary`が必須で、`canary`/`health`以外の入力を拒否する。暗黙の実モデルfallbackはない。
+- `src/main.mjs`: `AGENT_MODE=canary`は`canary`/`health`以外の入力を拒否する。明示`live`は[別の設定契約](model-runtime.md)が必須で、稼働Podへは未適用。暗黙の実モデルfallbackはない。
 - `GUIDE_ROLE`: `insurance`または`weather`。`AGENT_PUBLIC_BASE_URL`はGateway側の広告用base URL。credential、query、fragmentを拒否する。
 - canonical Cardと旧`/.well-known/agent.json`の両入口を提供し、SDKの互換opt-inで内部の1.0型とwire0.3を変換する。
 - runtimeはクラスタ内HTTP8000、UID10001、read-only root、ServiceAccount tokenなし。caller認証/モデル認証は後続の別previewで管理し、管理PATをPodへ渡さない。
@@ -44,7 +44,7 @@ repo rootからplan guardを確認します。
 python3 -B -m unittest discover -s tests/e2e/p4 -p 'test_*.py'
 ```
 
-9件の実HTTP契約、entrypointのmode/2役smokeと、7件のPythonテストで共有Gateway/UPDATE/別namespace、新auth/raw本文ログ、重複/Model資源の混入を拒否することを確認します。ホストNode23.6.1の結果と、配備対象Node22.23.5 imageの結果を区別して記録します。
+9件のA2A実HTTP契約と11件のモデル/MCP契約（計20件）、別のentrypoint mode/2役smoke、7件のPythonテストで共有Gateway/UPDATE/別namespace、新auth/raw本文ログ、重複/Model資源の混入を拒否することを確認します。ホストNode23.6.1の結果と、配備対象Node22.23.5 imageの結果を区別して記録します。
 
 ## 登録のpreview
 
