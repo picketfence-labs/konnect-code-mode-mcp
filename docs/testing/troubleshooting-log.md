@@ -314,3 +314,12 @@
 3 POSTはすべて401。キーなし/誤キーは期待どおりだが、正しいcallerキー付き通常要求も401で、Gemini本文/tool/usageを取得できなかった。GatewayとKongAIのどちらが拒否したかは既存ログだけでは未確定。追加送信なし、請求額不明。通常のdelete planはCredentialを省略して4件だったため、CLI生成の正確なCredential DELETEと合成し全作成IDを照合、元Credential1件と現存5件を撤去。CP/既存Provider/Vault/Store/Guideは保持した。
 
 次はcaller認証・反映遅延・KongAI認証の層を特定し、必要な追加試行をpreviewする。自己検証の結果であり独立review/全体受入ではない。instructionや権限の新たな問題はない。補助処理のTTLガードと一時callerの寿命管理に不足があった。[条件と詳細](p4/provider-probe.md)、[結果JSON](evidence/p4-2026-12-04/provider-probe-result-20261206.json)。
+
+
+## 2026-12-06: 同じ認証宣言でProvider canary再実行成功
+
+本人が401切分け・認証修正・再実行を事前承認。同じ専用5CREATEと既存KongAIキーを維持し、CP→DPの待機を前回8秒から30秒以上へ延長すると、正例200・tool往復200×2・負例401×2が成功した。累計8 POSTで終了、入力127/出力233tokens、設定単価換算US$0.000969、実請求は未照合。Credential差替え時の反映競合が有力候補だが、初回401本文/同期時刻が無く根本原因は未確定。認証値/CLIの不具合を実証したとしない。
+
+試験手順を既定30秒待ち・秘密非出力の401分類・caller送出/上流latency・累計上限・段階実行へ修正。7 local fixtureとCI登録で正常/上限/模擬secret含有401の非保存を確認した。固定秒数は同期完了保証ではなく、失敗は分類して停止する。公式CLIは模擬APIのlocalhostをtrusted domain条件で拒否したため、そこは迂回せず、公開ソースと実Canaryで契約を検証した。
+
+当該5IDと一時転送は撤去し既存一覧一致。既存認証4件/secret2件のplan0、DP同UID/世代/Ready、通常UI/Grafana GET200。自己検証であり独立review/全体受入ではない。残りは原401の確定、実請求・保護/全hop・Agent/UI結合。[実測と制約](p4/provider-probe.md)、[再実行JSON](evidence/p4-2026-12-04/provider-probe-retry-20261206.json)。

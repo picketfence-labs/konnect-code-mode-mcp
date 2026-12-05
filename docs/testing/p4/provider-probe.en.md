@@ -2,7 +2,24 @@
 
 > 日本語: [provider-probe.md](provider-probe.md)
 
-The approved canary ran on the dedicated AI Gateway 2.3.3 on December 6. **Both authentication negatives returned the expected 401, but the valid-caller text request also returned 401. The probe stopped after three POSTs.** Gemini text, tools and usage remain unverified. All five current trial resources and the temporary forward were removed. See the [measured result](../evidence/p4-2026-12-04/provider-probe-result-20261206.json) or return to [P4](README.en.md).
+The December 6 retry **passed with five POSTs**. Gemini returned the expected text marker, one toy-tool execution with result17, and numeric usage in all three successful responses. Missing/wrong caller keys both received Gateway401 responses. The initial three failures plus this retry reached the eight-POST cap within the approvedUS$1 allowance. All five trial resources and the forward were removed. See the [retry result](../evidence/p4-2026-12-04/provider-probe-retry-20261206.json) or [P4](README.en.md).
+
+## Retry result
+
+| Check | Observation |
+|---|---|
+| Text | HTTP200 with matching marker |
+| Toy-tool round trip | Two HTTP200 responses, one local execution, result17 |
+| Usage | Present in all three successful responses:127 input/233 output tokens |
+| Authentication negatives | Missing/wrong keys:401, no upstream-latency header |
+| Cost | US$0.000969 at configured prices; actual billing is unreconciled |
+| After cleanup | Five IDs removed; existing four auth resources/two secrets plan0; same DP UID/generation/Ready; normal UI/Grafana GET200 |
+
+The same declarations succeeded after recreating the five resources and extending propagation wait, without changing auth configuration or the KongAI key. The earlier run waited eight seconds; this retry waited at least thirty. A Credential-replacement/CP-to-DP propagation race is the leading hypothesis. The initial401 body and sync timestamps were not captured, so its root cause remains unconfirmed. No CLI/SDK or key-content defect was demonstrated.
+
+The fix changes the trial's transmission and diagnostics. The probe waits thirty seconds by default and runs text→tools→negatives. It records known401 categories, whether the intended caller header was sent and upstream-latency presence, never raw bodies/headers/keys. `--used-posts` carries the previous count; reaching eight blocks transport before sending. Elapsed time alone does not guarantee DP convergence. Failed requests stop without automatic retransmission.
+
+Seven [local fixture](../../../tests/e2e/p4/provider-probe-fixture.mjs) contracts cover the normal flow, a one-request bound, staged execution, exhaustion at eight and suppression of a synthetic401 containing a secret. They are registered in CI.
 
 ## Create only five dedicated resources
 
@@ -12,7 +29,7 @@ The Model uses `/e2e/provider-probe/v1/chat/completions`, fixed body model `e2e-
 
 ## Approved traffic and allowance
 
-- At most eight client POSTs across the entire trial. The normal path uses five: two auth negatives, one text request and two toy-tool requests. No SDK/dedicated-DP retries.
+- At most eight client POSTs across the entire trial. The normal path uses five: one text request, two toy-tool requests and two auth negatives. No SDK/dedicated-DP retries.
 - Request bodies at most4096 bytes, requested output at most1024 tokens. Only public markers and number17, with no actual User questions/PII/customer data.
 - Configured prices:0.75 input/3.75 output USD per million tokens. Configured-price estimate belowUS$0.1; approved allowance **up to US$1**. Response-usage estimates are not invoice verification. Stop before traffic if reviewed target/prices change.
 - Zero Lakera/MCP/business-API/A2A/Opus requests. No new paid subscription or expanded allowance.
@@ -24,14 +41,14 @@ This is synthetic Provider interoperability, separate from adopted three-stage g
 For another trial, obtain its scoped preview/confirmation and verify the frozen plan/hash, CP ownership, five-resource absence and target/pricing binding. Generate a separate caller key and create the resources without values in plans/argv/Git. Do not reread the KongAI key. After readback/DP propagation, open a loopback-only forward to the existing Service and run the [SDK probe](../../../tests/e2e/p4/provider-probe.mjs) once:
 
 ```bash
-node tests/e2e/p4/provider-probe.mjs --execute=true --base-url=http://127.0.0.1:LOCAL_FORWARD_PORT --output=/PRIVATE/NEW_PROBE_RECEIPT.json --max-requests=8
+node tests/e2e/p4/provider-probe.mjs --execute=true --base-url=http://127.0.0.1:LOCAL_FORWARD_PORT --output=/PRIVATE/NEW_PROBE_RECEIPT.json --max-requests=8 --used-posts=0
 ```
 
 Supply only `E2E_PROVIDER_PROBE_CALLER_KEY` in the process environment. The probe uses the existing Guide's pinned AI SDK7.0.92/OpenAI-compatible3.0.44. It rejects non-loopback destinations, redirects, streaming, another model, excessive bodies/responses and the request cap. The only local toy function returns17 once. Persist marker/tool checks, numeric usage and safe request IDs, never raw bodies/headers/exceptions.
 
 On success or failure, stop the forward. Bind a cleanup preview to **only the five IDs returned by this trial**, then remove them in dependency order. Never remove the CP, existing four auth resources/two secrets/Agents/namespace. Preserve partial results and never retry creation/traffic blindly. More than eight total requests needs another decision.
 
-## Measured result and limits
+## Initial failure and diagnosis
 
 | Request | Observation | Assessment |
 |---|---|---|
@@ -46,4 +63,4 @@ The normal delete plan omitted the Credential and contained four operations. The
 
 Dedicated-DP access logs confirm three 401 responses. Stored status/request IDs and existing logs do not identify the rejecting authentication layer. The original KongAI key was neither reread nor changed. Gemini success, initial Vault resolution, actual upstream arrival and actual charges remain unknown; do not report a zero charge. Lakera/MCP/business-API/A2A/Opus requests were zero.
 
-The two [local fixture](../../../tests/e2e/p4/provider-probe-fixture.mjs) contracts cover a synthetic five-request text/tool flow and stopping at one request without caller output. They do not turn this real 401 result into a pass. Next, distinguish native caller authentication, CP→DP propagation and KongAI authentication. Preview any needed additional execution against the remaining request allowance. No automatic retransmission occurred.
+The two [local fixture](../../../tests/e2e/p4/provider-probe-fixture.mjs) contracts cover a synthetic five-request text/tool flow and stopping at one request without caller output. They do not turn this real 401 result into a pass. The retry above verified basic authentication and buffered text/tools/usage after this initial failure. All eight total requests are now consumed, so more traffic needs a new decision. No automatic retransmission occurred.

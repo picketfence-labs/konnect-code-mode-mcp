@@ -1,0 +1,197 @@
+{
+  "schema": "agent-mcp-provider-canary-retry/v1",
+  "executed_on": "2026-12-06",
+  "timezone": "Asia/Tokyo",
+  "versions": {
+    "ai_gateway": "2.3.3",
+    "kongctl": "1.30.0",
+    "ai_sdk": "7.0.92",
+    "openai_compatible": "3.0.44"
+  },
+  "initial_failed_client_posts": 3,
+  "retry_client_posts": 5,
+  "total_client_posts": 8,
+  "max_total_posts": 8,
+  "allowance_usd": 1,
+  "create_count": 5,
+  "update_count": 0,
+  "secret_rewrites": 0,
+  "caller_key_rotations_during_retry": 0,
+  "minimum_settle_seconds_before_retry_text": 30,
+  "readiness_guaranteed_by_time_alone": false,
+  "runs": [
+    {
+      "schema": "agent-mcp-provider-auth-retry/v1",
+      "mode": "text",
+      "previous_posts": 3,
+      "cumulative_posts": 4,
+      "observations": [
+        {
+          "request": 4,
+          "mode": "text",
+          "intended_caller_header_sent": true,
+          "status": 200,
+          "request_id": "c808e629b034ee166f8e945bc12f3075",
+          "x-kong-proxy-latency": 9,
+          "x-kong-upstream-latency": 3490,
+          "upstream_latency_header_present": true,
+          "json_response": true,
+          "error_category": null,
+          "usage": {
+            "prompt_tokens": 11,
+            "completion_tokens": 137,
+            "total_tokens": 148
+          }
+        }
+      ],
+      "completed": true,
+      "usage_received": true,
+      "tool_executions": 0,
+      "max_total_posts": 8,
+      "max_output_tokens": 1024,
+      "sdk_retries": 0,
+      "marker_matches": true,
+      "usage": {
+        "input": 11,
+        "output": 137
+      },
+      "configured_price_estimate_usd": 0.000522
+    },
+    {
+      "schema": "agent-mcp-provider-auth-retry/v1",
+      "mode": "tools",
+      "previous_posts": 4,
+      "cumulative_posts": 6,
+      "observations": [
+        {
+          "request": 5,
+          "mode": "tools",
+          "intended_caller_header_sent": true,
+          "status": 200,
+          "request_id": "6a7d01382b7df9583cb5745f0c8ad22c",
+          "x-kong-proxy-latency": 20,
+          "x-kong-upstream-latency": 10095,
+          "upstream_latency_header_present": true,
+          "json_response": true,
+          "error_category": null,
+          "usage": {
+            "prompt_tokens": 48,
+            "completion_tokens": 94,
+            "total_tokens": 142
+          }
+        },
+        {
+          "request": 6,
+          "mode": "tools",
+          "intended_caller_header_sent": true,
+          "status": 200,
+          "request_id": "32c190437d3c644587068f72442f8c01",
+          "x-kong-proxy-latency": 12,
+          "x-kong-upstream-latency": 2272,
+          "upstream_latency_header_present": true,
+          "json_response": true,
+          "error_category": null,
+          "usage": {
+            "prompt_tokens": 68,
+            "completion_tokens": 2,
+            "total_tokens": 70
+          }
+        }
+      ],
+      "completed": true,
+      "usage_received": true,
+      "tool_executions": 1,
+      "max_total_posts": 8,
+      "max_output_tokens": 1024,
+      "sdk_retries": 0,
+      "tool_result_matches": true,
+      "usage": {
+        "input": 116,
+        "output": 96
+      },
+      "configured_price_estimate_usd": 0.000447
+    },
+    {
+      "schema": "agent-mcp-provider-auth-retry/v1",
+      "mode": "negatives",
+      "previous_posts": 6,
+      "cumulative_posts": 8,
+      "observations": [
+        {
+          "request": 7,
+          "mode": "negatives",
+          "intended_caller_header_sent": false,
+          "status": 401,
+          "request_id": "f34843659daab622c794b4760d740325",
+          "x-kong-response-latency": 2,
+          "upstream_latency_header_present": false,
+          "json_response": true,
+          "error_category": "caller_key_not_found"
+        },
+        {
+          "request": 8,
+          "mode": "negatives",
+          "intended_caller_header_sent": false,
+          "status": 401,
+          "request_id": "eb015649bbce681de3877d6dd8fbb700",
+          "x-kong-response-latency": 2,
+          "upstream_latency_header_present": false,
+          "json_response": true,
+          "error_category": "unauthorized_unspecified"
+        }
+      ],
+      "completed": true,
+      "usage_received": false,
+      "tool_executions": 0,
+      "max_total_posts": 8,
+      "max_output_tokens": 1024,
+      "sdk_retries": 0
+    }
+  ],
+  "usage": {
+    "input": 127,
+    "output": 233
+  },
+  "configured_price_estimate_usd": 0.000969,
+  "actual_charge_usd": null,
+  "buffered_marker_verified": true,
+  "toy_tool_executions": 1,
+  "toy_result": 17,
+  "diagnosis": {
+    "native_caller_contract": "verified_by_positive_and_negative_requests",
+    "kongai_vault_auth": "verified_by_three_successful_responses",
+    "cli_or_schema_bug_demonstrated": false,
+    "unchanged_auth_declaration_succeeded": true,
+    "initial_401_root_cause": "unconfirmed",
+    "leading_hypothesis": "Credential replacement and CP-to-DP propagation race; initial error category was not captured",
+    "not_a_claim": "No evidence proving that a specific wait duration alone caused the original failure."
+  },
+  "cleanup": {
+    "deleted_created_resource_ids": 5,
+    "baseline_restored": true,
+    "forward_stopped": true
+  },
+  "post_cleanup_verification": {
+    "auth_remaining_changes": 0,
+    "secrets_remaining_changes": 0,
+    "same_dp_deployment_uid": true,
+    "same_dp_generation": true,
+    "same_dp_service_uid": true,
+    "dp_ready_replicas": 1,
+    "normal_chat_ui_http_status": 200,
+    "grafana_health_http_status": 200,
+    "additional_llm_posts": 0
+  },
+  "offline_contracts": 7,
+  "business_calls": 0,
+  "mcp_calls": 0,
+  "a2a_tasks": 0,
+  "lakera_calls": 0,
+  "opus_calls": 0,
+  "actual_probe_sha256": "d049c63ddf5434e524777b614fd72b2812f1486faa616c5af7d3b544c05b3ff8",
+  "limitations": [
+    "Actual billing reconciliation is not established.",
+    "No full-hop/guard/Agent/UI interoperability acceptance.",
+    "Initial 401 body and sync timing were not captured."
+  ]
+}

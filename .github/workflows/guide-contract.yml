@@ -33,6 +33,10 @@ jobs:
       - name: Check explicit entrypoint and both role canaries
         working-directory: services/guide-agent
         run: node ../../tests/e2e/p4/runtime-smoke.mjs
+      - name: Check bounded Provider probe with local fixtures only
+        env:
+          PROBE_FIXTURE_OUTPUT_PREFIX: ${{ runner.temp }}/provider-probe
+        run: node tests/e2e/p4/provider-probe-fixture.mjs
       - name: Check dedicated plan boundary
         run: python3 -B -m unittest discover -s tests/e2e/p4 -p 'test_*.py'
 
