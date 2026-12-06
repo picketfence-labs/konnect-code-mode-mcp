@@ -70,10 +70,10 @@ placeholderは実測IDで置き換えます。schema/admissionのserver dry-run�
 
 ## imageとruntimeの準備
 
-Docker contextは新Guide directoryだけに限定します。固定Node22 digest、ignore-scriptsのnpm ci、UID10001を使い、管理/provider認証値はbuildへ渡しません。
+repo rootをcwd/contextにして共有runtimeコードを含めます。rootの`.dockerignore`で対象sourceを限定し、`.env*`・依存cache・生成物を除外します。固定Node22 digest、ignore-scriptsのnpm ci、UID10001を使い、管理/provider認証値はbuildへ渡しません。
 
 ```bash
-docker build --tag agent-mcp-e2e-guide:p4-canary services/guide-agent
+docker build -f services/guide-agent/Dockerfile --tag agent-mcp-e2e-guide:p4-canary .
 ```
 
 ghcrへの保存後に返された**manifest digest**でrenderします。ローカルimage config IDをregistry digestへ流用しません。下記の`VERIFIED_DIGEST`は実値に置き換えます。

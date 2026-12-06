@@ -70,10 +70,10 @@ Replace placeholders with measured IDs. After server dry-run, only four dedicate
 
 ## Prepare the image and runtime
 
-Limit Docker context to the new Guide directory. Use the pinned Node22 digest, ignore-scripts npm ci and UID10001. Forward no management/provider authentication values into builds.
+Use the repository root as cwd/context to include shared runtime code. The root `.dockerignore` limits source paths and excludes `.env*`, dependency caches and generated output. Use the pinned Node22 digest, ignore-scripts npm ci and UID10001. Forward no management/provider authentication values into builds.
 
 ```bash
-docker build --tag agent-mcp-e2e-guide:p4-canary services/guide-agent
+docker build -f services/guide-agent/Dockerfile --tag agent-mcp-e2e-guide:p4-canary .
 ```
 
 After publishing to ghcr, render with its returned **manifest digest**. Never substitute the local image config ID. Replace `VERIFIED_DIGEST` below with the verified value.
