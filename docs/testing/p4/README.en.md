@@ -151,3 +151,7 @@ Keep the existing Konnect CP and automatic DP license provisioning. The dedicate
 ## Gemini Provider canary result
 
 December6: the five-POST retry passed text, one toy-tool execution/result17 and numeric usage; both auth negatives returned401. Initial failures plus retry totaled eight POSTs. Configured-price estimateUS$0.000969, actual billing unreconciled. Auth declarations are unchanged; propagation waiting, error classification and cumulative bounds were repaired. The initial401 root cause remains unconfirmed. All five resources and the forward were removed. See [scope, measurements and initial failure](provider-probe.en.md).
+
+## Next changes for permanent runtime and live integration
+
+The [permanent Model, guardrail, and Guide/UI preview](live-integration-preview.en.md) covers the 21-CREATE saved plan, ownership/auth updates for two Agents, Kubernetes changes, staged tests, and a proposed allowance of 96 Gemini calls/US$10 plus 200 Lakera calls. This is a proposal; no runtime activation or additional live sends have run.

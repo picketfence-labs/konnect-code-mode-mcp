@@ -151,3 +151,7 @@ CPとDPライセンスは既存Konnect管理/自動供給を維持します。�
 ## Gemini実接続canaryの結果
 
 12/6の再実行は5 POSTで合格。Geminiの通常応答・toy tool1回/結果17・数値usageを取得し、認証負例2件は401で拒否されました。初回失敗3件と合わせて累計8 POST、設定単価換算US$0.000969、実請求は未照合。認証宣言は不変で、反映待ち/401分類/累計上限の試験手順を修正しました。初回401の根本原因は未確定です。試験5資源と転送は撤去済み。[条件・実測・失敗履歴](provider-probe.md)。
+
+## 常設化と実モデル結合の次の差分
+
+[常設Model・保護経路・Guide/UI結合のpreview](live-integration-preview.md)で、21 CREATEのsaved plan、Agent2件の管理metadata/認証更新、Kubernetes差分、段階ごとの検証件数、Gemini最大96要求/US$10・Lakera最大200要求の提案を確認できます。提案段階で、適用・追加実送信はまだ行っていません。

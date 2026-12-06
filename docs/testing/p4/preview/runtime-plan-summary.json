@@ -1,0 +1,123 @@
+{
+  "plan_sha256": "9b49827115ec5d2a65554a1532158aba88b53f316430d8d5850cdbb0223269b1",
+  "actions": {
+    "CREATE": 21
+  },
+  "resource_counts": {
+    "ai_gateway_config_store_secret": 2,
+    "ai_gateway_model_provider": 1,
+    "ai_gateway_auth_strategy": 1,
+    "ai_gateway_policy": 3,
+    "ai_gateway_consumer": 4,
+    "ai_gateway_consumer_credential": 4,
+    "ai_gateway_consumer_group": 3,
+    "ai_gateway_model": 3
+  },
+  "changes": [
+    {
+      "ref": "e2e-runtime-hop-secret",
+      "action": "CREATE",
+      "type": "ai_gateway_config_store_secret"
+    },
+    {
+      "ref": "e2e-runtime-lakera-secret",
+      "action": "CREATE",
+      "type": "ai_gateway_config_store_secret"
+    },
+    {
+      "ref": "e2e-local-relay",
+      "action": "CREATE",
+      "type": "ai_gateway_model_provider"
+    },
+    {
+      "ref": "e2e-runtime-auth",
+      "action": "CREATE",
+      "type": "ai_gateway_auth_strategy"
+    },
+    {
+      "ref": "e2e-input-sanitizer",
+      "action": "CREATE",
+      "type": "ai_gateway_policy"
+    },
+    {
+      "ref": "e2e-output-sanitizer",
+      "action": "CREATE",
+      "type": "ai_gateway_policy"
+    },
+    {
+      "ref": "e2e-lakera",
+      "action": "CREATE",
+      "type": "ai_gateway_policy"
+    },
+    {
+      "ref": "e2e-runtime-ui",
+      "action": "CREATE",
+      "type": "ai_gateway_consumer"
+    },
+    {
+      "ref": "e2e-runtime-ui-credential",
+      "action": "CREATE",
+      "type": "ai_gateway_consumer_credential"
+    },
+    {
+      "ref": "e2e-runtime-insurance",
+      "action": "CREATE",
+      "type": "ai_gateway_consumer"
+    },
+    {
+      "ref": "e2e-runtime-insurance-credential",
+      "action": "CREATE",
+      "type": "ai_gateway_consumer_credential"
+    },
+    {
+      "ref": "e2e-runtime-weather",
+      "action": "CREATE",
+      "type": "ai_gateway_consumer"
+    },
+    {
+      "ref": "e2e-runtime-weather-credential",
+      "action": "CREATE",
+      "type": "ai_gateway_consumer_credential"
+    },
+    {
+      "ref": "e2e-runtime-hop",
+      "action": "CREATE",
+      "type": "ai_gateway_consumer"
+    },
+    {
+      "ref": "e2e-runtime-hop-credential",
+      "action": "CREATE",
+      "type": "ai_gateway_consumer_credential"
+    },
+    {
+      "ref": "e2e-runtime-callers",
+      "action": "CREATE",
+      "type": "ai_gateway_consumer_group"
+    },
+    {
+      "ref": "e2e-runtime-ui-callers",
+      "action": "CREATE",
+      "type": "ai_gateway_consumer_group"
+    },
+    {
+      "ref": "e2e-runtime-internal-hops",
+      "action": "CREATE",
+      "type": "ai_gateway_consumer_group"
+    },
+    {
+      "ref": "e2e-chat",
+      "action": "CREATE",
+      "type": "ai_gateway_model"
+    },
+    {
+      "ref": "e2e-guard",
+      "action": "CREATE",
+      "type": "ai_gateway_model"
+    },
+    {
+      "ref": "e2e-provider",
+      "action": "CREATE",
+      "type": "ai_gateway_model"
+    }
+  ]
+}
