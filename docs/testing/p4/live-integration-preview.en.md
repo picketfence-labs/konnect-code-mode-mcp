@@ -2,7 +2,7 @@
 
 > 日本語: [live-integration-preview.md](live-integration-preview.md)
 
-This proposal is dated 2026-12-06. **Only reads, declarations, a plan, and adoption dry-runs ran. Runtime changes, additional inference, and Lakera traffic are all zero.** Agree on the following stages and limits before activation. The eight-POST allowance in the [Canary result](provider-probe.en.md) is exhausted.
+Updated 2026-12-06. **The user accepted the demo PII profile. Readback confirms ownership metadata on the same two Agent IDs, with URL, access and behavior unchanged. The full updated plan has 21 CREATE, two UPDATE and zero DELETE. Models, Policies and the regular UI remain unapplied; additional inference and Lakera Guard calls are zero.** Agree on the following stages and limits before activation. The eight-POST allowance in the [Canary result](provider-probe.en.md) is exhausted.
 
 ## Current state and intended outcome
 
@@ -30,7 +30,7 @@ Only the UI Consumer can call the A2A registrations. Guides use the restricted m
 
 ## Concrete changes
 
-The [declaration template](preview/e2e-live-runtime.yaml.template) produced a saved plan with **21 CREATE and zero UPDATE/DELETE**. The [safe summary](preview/runtime-plan-summary.json) contains resource types and refs. Planning does not prove CP acceptance or DP Policy effects.
+The [declaration template](preview/e2e-live-runtime.yaml.template) produced a saved plan with **21 CREATE, two Agent UPDATE and zero DELETE**. The [safe summary](preview/runtime-plan-summary.json) contains resource types and refs. Planning does not prove CP acceptance or DP Policy effects.
 
 | New Konnect resource | Count | Purpose |
 |---|---:|---|
@@ -42,7 +42,7 @@ The [declaration template](preview/e2e-live-runtime.yaml.template) produced a sa
 | Provider | 1 | Same-DP loopback relay |
 | Config Store secret | 2 | New hop key and Lakera key in the existing Store |
 
-Both existing Agents have `managed_by=null`. CLI1.30 adoption dry-runs proposed only namespace/tool/version metadata on those two IDs. Adoption has not run. Then use the [Agent template](preview/e2e-live-agents.yaml.template) to update UI-only authentication/ACL and display name/phase. **The full two-UPDATE plan is blocked by ownership checks and has not succeeded.** Keep registrations and IDs; do not adopt other Gateways.
+Ownership metadata was added to the same two Agent IDs; all other fields remain unchanged in readback. The full plan including the [Agent template](preview/e2e-live-agents.yaml.template) now succeeds. Updates cover UI-only authentication/ACL, display names and phase. URLs and routes remain unchanged; no registration is recreated and no other Gateway is adopted. Plan SHA-256: `0ab831365d3f41a3fcd4a08153cbccd9f55d1893e96b6c3a78f673d96ccff319`. Apply has not run.
 
 | Kubernetes/source proposal | Count and effect |
 |---|---|
@@ -53,9 +53,15 @@ Both existing Agents have `managed_by=null`. CLI1.30 adoption dry-runs proposed 
 | UI/Guide source | Explicit Node SDK/exporter bootstrap, allowlist attributes, request counters, delegation limits, and budget rejection |
 | Observability | Protected emitters and trace context to existing Alloy; no raw body stdout/tailing |
 
-Kubernetes totals are proposed six CREATE and three Deployment UPDATE. Image builds/pushes, actual Secret values, final manifests, and server dry-runs are pending. Preserve the UI Service/Route and `http://localhost/chat-ui`. Switch the regular UI last.
+Kubernetes totals are proposed six CREATE and three Deployment UPDATE. Local image builds are complete. Registry pushes, actual Secret values, final manifests and server dry-runs are pending. Preserve the UI Service/Route and `http://localhost/chat-ui`. Switch the regular UI last.
 
-Pin official `kong/ai-pii-service:v0.3.1-ja` to index digest `sha256:09dcc6aecd13d6e9c2314d1a9316307141c8dd109c4c0ed38328ced3c3920fe5`. Linux/arm64 is available; the compressed image is about 1.45GB. Propose one worker, 250m/1 CPU and 1Gi/2Gi memory requests/limits, using the bundled Japanese NLP model. Do not allow startup model downloads. Compatibility, health, and non-root operation are unverified.
+Pin official `kong/ai-pii-service:v0.3.1-ja` to index digest `sha256:09dcc6aecd13d6e9c2314d1a9316307141c8dd109c4c0ed38328ced3c3920fe5`. Linux/arm64 is available; the compressed image is about 1.45GB. Propose one worker, 250m/1 CPU and 1Gi/2Gi memory requests/limits, using the bundled Japanese NLP model. Do not allow startup model downloads. The fixed image passed health and six profile cases through its internal Flask test client at UID10001, read-only root and network none, with about1009MiB peak RSS. Kubernetes health and Gateway RPC behavior remain unverified.
+
+## Accepted demo PII profile and validation scope
+
+Both Sanitizers match the [demo profile](../../../config/guardrails/pii-demo-profile.json): `email`, `phone` and `custom`, a score1 email pattern, and the `E2E_DEMO_SECRET_` marker. Keep recover=false and stop_on_error=true. Six cases confirm synthetic email/phone/marker removal and city/numeric/Code Mode JSON preservation. This does not guarantee names, addresses or arbitrary credentials.
+
+[Measurements and source checks](../evidence/p4-2026-12-04/activation-preparation-20261206.json) cover the internal service and localhost fixtures. The16-case Gateway S0 chain, real Lakera, regular UI and permanent exporters/Tempo remain unaccepted. Fixed Node22 local images build, but these are not published ghcr manifests or deployed workloads. Offline builds failed during npm dependency installation; normal cached builds succeeded.
 
 ## Stages and test counts
 
@@ -82,7 +88,7 @@ Propose **up to US$10 for KongAI Gemini and 200 Lakera calls within the existing
 
 Track usage, actual targets, and prices per request. Unknown usage still consumes request budget. Enforce64KiB bodies,2048 output tokens, retry0, and conservative in-flight reservations. Stop new sends on changed price/target/input bounds, unknown usage,401/429/5xx, unavailable classifiers, failed detection, or original PII/key exposure. A configured-price stopping allowance is not a Provider billing hard cap; reconcile invoices separately.
 
-Lakera key source, project, remaining quota, and pricing are unresolved. No LAKERA environment variable is present in this session. Do not start S1 until supply metadata and permission for200 calls in the existing allowance are confirmed. US$10 is not a verified total including Lakera. Never request secret values in chat.
+The user-designated local source contains nonempty literal key and Project ID assignments. Do not print them. Supply them as `E2E_RUNTIME_LAKERA_KEY` and `E2E_RUNTIME_LAKERA_PROJECT_ID`; explicitly bind the Policy to that Project instead of silently using the subscription default. One Project management API GET returned401, which does not establish that the Guard key is invalid. Remaining quota, prices and permission for200 requests within the existing allowance remain unconfirmed, so hold real Guard calls inS1. US$10 is not a verified total including Lakera. Never request secret values in chat.
 
 Set both relay prices to zero and price only the Provider stage. Repeated usage across three events must not become triple cost. The Provider Consumer is the internal hop, so join entry Consumers to Provider events through run/trace context for role attribution. Native Consumer views alone do not prove it.
 
@@ -96,9 +102,9 @@ Restore the saved UI image/env, return both Guides to canary mode, disable new M
 
 ## Checks before activation
 
-1. After limited Agent adoption, generate and inspect the two-UPDATE saved plan. Only dry-runs exist now.
+1. Complete: verify the same two Agents and the full saved plan. Access changes remain unapplied.
 2. Confirm Lakera supply/allowance, fixed PII-service compatibility, and generated-runner repetition limits.
-3. Implement and test SDK bootstrap, send counters, budget reservations, and delegation limits with fixed Node/images.
+3. Source/local checks complete:27 Guide,12 UI and9 budget/delegation contracts plus UI types pass. Implement startup disarming, Pod/process-bound grants, stop on unknown usage/HTTP failure and one serialized delegation per role. Pod grant delivery, a stage-wide ledger and full-hop acceptance remain pending.
 4. Pin ghcr digests and final PII manifests; complete Kubernetes server dry-run, diffs, and rollback.
 5. Apply and send only after agreement on the concrete diff and plan hash. This proposal is not runtime acceptance.
 

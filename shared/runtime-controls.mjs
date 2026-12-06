@@ -1,0 +1,126 @@
+import { randomUUID } from 'node:crypto'
+import { lstatSync, readFileSync } from 'node:fs'
+
+const ROLE_LIMITS = Object.freeze({ ui: 16, insurance: 36, weather: 36, probe: 8 })
+const RUN = /^[a-f0-9]{32}$/
+const TYPES = new Set(['application/json'])
+
+/** A process starts disarmed. A grant binds one Pod/process instance to one finite run. */
+export function createValidationTransport({ role, runId, podUid, grantFile, endpoint, model,
+  fetchImpl = globalThis.fetch, now = Date.now, onReceipt = () => {} }) {
+  const limit = ROLE_LIMITS[role]
+  let url
+  try { url = new URL(endpoint) } catch { throw new Error('invalid_validation_config') }
+  if (!limit || !RUN.test(runId ?? '') || !podUid || !grantFile || !model
+      || !['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash
+      || !(['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) || url.hostname.endsWith('.svc.cluster.local'))
+      || !url.pathname.endsWith('/chat/completions')) throw new Error('invalid_validation_config')
+  const instanceId = randomUUID()
+  const usdLimit = 10 * limit / 96
+  let attempts = 0, spent = 0, reserved = 0, inFlight = 0, stopped = false
+  const descriptor = () => ({ schema: 'e2e.validation-grant/v1', role, run_id: runId, pod_uid: podUid,
+    instance_id: instanceId, max_requests: limit, max_usd: usdLimit })
+  const snapshot = () => ({ ...descriptor(), attempts, spent_usd: spent, reserved_usd: reserved, stopped })
+
+  function armed() {
+    try {
+      const info = lstatSync(grantFile)
+      if (!info.isFile() || info.isSymbolicLink() || info.uid !== process.getuid()
+          || ![0o400, 0o600].includes(info.mode & 0o777) || info.size > 4096) return false
+      const grant = JSON.parse(readFileSync(grantFile, 'utf8'))
+      return Object.entries(descriptor()).every(([key, value]) => grant[key] === value)
+        && Number.isSafeInteger(grant.expires_at) && grant.expires_at > now()
+        && grant.expires_at <= now() + 2 * 60 * 60 * 1000
+    } catch { return false }
+  }
+
+  const transport = async (input, init = {}) => {
+    if (stopped || !armed()) throw new Error('validation_not_armed')
+    if (attempts >= limit || inFlight) throw new Error('validation_request_limit')
+    const target = new URL(input instanceof Request ? input.url : String(input))
+    if (target.href !== url.href || (init.method ?? 'GET').toUpperCase() !== 'POST'
+        || typeof init.body !== 'string' || Buffer.byteLength(init.body) > 65536) throw new Error('invalid_validation_request')
+    let body
+    try { body = JSON.parse(init.body) } catch { throw new Error('invalid_validation_request') }
+    if (body.max_tokens !== undefined && body.max_completion_tokens !== undefined) throw new Error('invalid_validation_request')
+    const max = body.max_tokens ?? body.max_completion_tokens
+    if (body.model !== model || body.stream || (body.n !== undefined && body.n !== 1)
+        || !Number.isSafeInteger(max) || max < 1 || max > 2048) throw new Error('invalid_validation_request')
+    // Reserve without cache savings. Two tokens/UTF-8 byte covers the visible request and framing.
+    // This is a configured-price safety allowance, not a provider-side billing cap.
+    const reservation = (Buffer.byteLength(init.body) * 2 * 0.75 + max * 3.75) / 1e6
+    if (spent + reserved + reservation > usdLimit) throw new Error('validation_cost_limit')
+    init.signal?.throwIfAborted()
+    attempts++; inFlight++; reserved += reservation
+    try {
+      const response = await fetchImpl(input, { ...init, redirect: 'error' })
+      if (!response.ok || !TYPES.has(response.headers.get('content-type')?.split(';')[0].trim().toLowerCase())) {
+        throw new Error('validation_upstream_failed')
+      }
+      const reader = response.body?.getReader()
+      if (!reader) throw new Error('validation_response_invalid')
+      const chunks = []; let bytes = 0
+      try {
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
+          bytes += value.byteLength
+          if (bytes > 262144) { void reader.cancel(); throw new Error('validation_response_invalid') }
+          chunks.push(value)
+        }
+      } finally { reader.releaseLock() }
+      let result
+      try { result = JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw new Error('validation_response_invalid') }
+      const inputTokens = result.usage?.prompt_tokens, outputTokens = result.usage?.completion_tokens
+      if (![inputTokens, outputTokens].every(v => Number.isSafeInteger(v) && v >= 0)
+          || outputTokens > max) throw new Error('validation_usage_unknown')
+      const cost = (inputTokens * 0.75 + outputTokens * 3.75) / 1e6
+      if (cost > reservation || spent + cost > usdLimit) throw new Error('validation_cost_unexpected')
+      spent += cost; reserved -= reservation
+      try { onReceipt({ ...snapshot(), input_tokens: inputTokens, output_tokens: outputTokens }) } catch { /* No raw payload. */ }
+      const headers = new Headers(response.headers)
+      headers.delete('content-length'); headers.delete('content-encoding')
+      return new Response(Buffer.concat(chunks), { status: response.status, statusText: response.statusText, headers })
+    } catch {
+      stopped = true
+      // Keep the reservation on failure: an abort or error does not prove no charge.
+      throw new Error('validation_send_stopped')
+    } finally { inFlight-- }
+  }
+  return { fetch: transport, descriptor, snapshot }
+}
+
+/** Each role runs once per conversation; serialize two roles even if the model calls in parallel. */
+export function createDelegationGate() {
+  const seen = new Set()
+  let tail = Promise.resolve()
+  return {
+    async *once(role, source, signal) {
+      if (!['insurance', 'weather'].includes(role) || seen.has(role)) throw new Error('guide_delegation_limit')
+      seen.add(role)
+      const previous = tail
+      let release
+      const done = new Promise(resolve => { release = resolve })
+      tail = previous.then(() => done)
+      let abortListener
+      try {
+        await Promise.race([previous, new Promise((_, reject) => {
+          abortListener = () => reject(new Error('guide_delegation_aborted'))
+          if (signal?.aborted) abortListener()
+          else signal?.addEventListener('abort', abortListener, { once: true })
+        })])
+        signal?.throwIfAborted()
+        yield* source()
+      } finally {
+        signal?.removeEventListener('abort', abortListener)
+        release()
+      }
+    },
+  }
+}
+
+export function validationFromEnv(env, role, endpoint, model, traceFields = () => ({})) {
+  return createValidationTransport({ role, runId: env.E2E_VALIDATION_RUN_ID, podUid: env.POD_UID,
+    grantFile: env.E2E_VALIDATION_GRANT_FILE, endpoint, model,
+    onReceipt: receipt => console.log(JSON.stringify({ event: 'validation_model_usage', ...receipt, validation_run_id: receipt.run_id, ...traceFields() })) })
+}

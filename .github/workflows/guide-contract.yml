@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/guide-contract.yml'
       - 'services/guide-agent/**'
+      - 'shared/**'
       - 'chat-ui/**'
       - 'scripts/e2e_p4_*.py'
       - 'tests/e2e/p4/**'
@@ -33,6 +34,8 @@ jobs:
       - name: Check explicit entrypoint and both role canaries
         working-directory: services/guide-agent
         run: node ../../tests/e2e/p4/runtime-smoke.mjs
+      - name: Check validation budget and serialized delegation
+        run: node --test tests/e2e/p4/runtime-controls.test.mjs
       - name: Check bounded Provider probe with local fixtures only
         env:
           PROBE_FIXTURE_OUTPUT_PREFIX: ${{ runner.temp }}/provider-probe

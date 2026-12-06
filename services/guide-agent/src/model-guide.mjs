@@ -75,7 +75,7 @@ export function createModelGuide(config, onMetrics = () => {}) {
     let modelRequests = 0
     let toolFailed = false
     let executeCalls = 0
-    const transportFetch = (input, init, mcp = false) => fetch(input, { ...tracedRequest(input, init, mcp), redirect: 'error',
+    const transportFetch = (input, init, mcp = false) => (mcp ? fetch : config.validationBudget?.fetch ?? fetch)(input, { ...tracedRequest(input, init, mcp), redirect: 'error',
       signal: init?.method === 'DELETE' ? AbortSignal.timeout(3000)
         : AbortSignal.any([bounded, ...(init?.signal ? [init.signal] : [])]) })
     try {
@@ -101,7 +101,12 @@ export function createModelGuide(config, onMetrics = () => {}) {
       }
       const provider = createOpenAICompatible({ name: 'e2e-ai-gateway', baseURL: config.llmURL,
         apiKey: config.apiKey, headers: config.llmHeaders,
-        fetch: (input, init) => { modelRequests++; return transportFetch(input, init) } })
+        fetch: (input, init) => guideSpan('llm.request', () => {
+          const before = config.validationBudget?.snapshot().attempts
+          const sent = transportFetch(input, init)
+          modelRequests += before === undefined ? 1 : config.validationBudget.snapshot().attempts - before
+          return sent
+        }) })
       result = await generateText({ model: provider.chatModel(config.model), system: PROMPTS[role] + '\n\n' + COMMON,
         prompt: text, tools, stopWhen: stepCountIs(6), maxRetries: 0, maxOutputTokens: 2048, abortSignal: bounded })
       bounded.throwIfAborted()

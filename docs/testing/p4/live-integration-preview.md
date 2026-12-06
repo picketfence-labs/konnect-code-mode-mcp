@@ -2,7 +2,7 @@
 
 > English: [live-integration-preview.en.md](live-integration-preview.en.md)
 
-2026-12-06の提案です。**今回行ったのは読取、宣言作成、planとadoptのdry-runです。稼働変更・追加推論・Lakera送信は0件です。** 実行範囲は下記の段階と上限で合意してから有効化します。[Canary結果](provider-probe.md)の8 POST枠は終了済みです。
+2026-12-06更新。**デモPII profileを本人が採用しました。Guide 2件の管理metadata追加はreadback済みで、URL・access・動作は不変です。更新した全planは21 CREATE／2 UPDATE／DELETE 0です。Model・Policy・通常UIの実適用、追加推論・Lakera Guard送信は0件です。** 実行範囲は下記の段階と上限で合意してから有効化します。[Canary結果](provider-probe.md)の8 POST枠は終了済みです。
 
 ## 現在地と今回の到達点
 
@@ -30,7 +30,7 @@ A2AはUI Consumerだけを許可します。両Guideは参照制限済みの混�
 
 ## 具体的な変更対象
 
-[宣言template](preview/e2e-live-runtime.yaml.template)は**21 CREATE、UPDATE/DELETE 0**のsaved planが成立しました。[安全なplan要約](preview/runtime-plan-summary.json)には資源種別とrefだけを残します。Policy type/configのCP受理・DPでの効果はapply前のplanだけでは実証できません。
+[宣言template](preview/e2e-live-runtime.yaml.template)は**21 CREATE、Agent 2 UPDATE、DELETE 0**のsaved planが成立しました。[安全なplan要約](preview/runtime-plan-summary.json)には資源種別とrefだけを残します。Policy type/configのCP受理・DPでの効果はapply前のplanだけでは実証できません。
 
 | Konnectの追加資源 | 件数 | 用途 |
 |---|---:|---|
@@ -42,7 +42,7 @@ A2AはUI Consumerだけを許可します。両Guideは参照制限済みの混�
 | Provider | 1 | 既存DPのloopback relay |
 | Config Store secret | 2 | 新hop鍵、Lakeraキー。既存Storeを再利用 |
 
-既存Agent2件は`managed_by=null`でした。CLI1.30の限定adopt dry-runは、同じ2 IDへ`managed_by`のnamespace/tool/versionを付ける差分だけを返しました。実adoptは未実施です。その後に[Agent変更template](preview/e2e-live-agents.yaml.template)でUI専用認証/ACL、表示名/phaseを更新します。**2 UPDATEの全planはadopt前のowner検査で止まっており、未成立です。** 登録の削除/再作成や他Gatewayのadoptは行いません。
+既存Agent 2件の同一IDへnamespace/tool/versionの管理metadataを追加し、その他の項目が不変であることをreadbackしました。[Agent変更template](preview/e2e-live-agents.yaml.template)を含む全planが成立し、UPDATEはUIだけに許可する認証/ACL、表示名、phaseです。Agent URL・routeの変更、削除/再作成、他Gatewayの取り込みはありません。plan SHA-256は`0ab831365d3f41a3fcd4a08153cbccd9f55d1893e96b6c3a78f673d96ccff319`です。applyは未実施です。
 
 | Kubernetes・sourceの変更案 | 数量・影響 |
 |---|---|
@@ -53,9 +53,15 @@ A2AはUI Consumerだけを許可します。両Guideは参照制限済みの混�
 | UI/Guide source | Node SDK/exporterの明示bootstrap、allowlist属性、予算counter、委譲回数制限、予算終了時の送信拒否 |
 | 観測 | 保護済みemitterとtrace contextを既存Alloyへ接続。raw stdout/tailへの本文追加はしない |
 
-Kubernetesは予定6 CREATE/3 Deployment UPDATEです。image build/ghcr push、Secret実値、最終manifest、server dry-runは未完了です。UI Service/Routeと`http://localhost/chat-ui`は維持します。通常UIの切替は最後に行います。
+Kubernetesは予定6 CREATE/3 Deployment UPDATEです。local image buildは完了し、ghcr push、Secret実値、最終manifest、server dry-runは未完了です。UI Service/Routeと`http://localhost/chat-ui`は維持します。通常UIの切替は最後に行います。
 
-PII処理サーバーは公式`kong/ai-pii-service:v0.3.1-ja`のindex digest `sha256:09dcc6aecd13d6e9c2314d1a9316307141c8dd109c4c0ed38328ced3c3920fe5`を固定する案です。linux/arm64があり、圧縮imageは約1.45GBです。worker1、CPU request250m/limit1、memory request1Gi/limit2Giを初期値にし、同梱日本語NLPを使います。起動時の自動モデルdownloadは許可しません。既存との互換・health・非root動作は未実証です。
+PII処理サーバーは公式`kong/ai-pii-service:v0.3.1-ja`のindex digest `sha256:09dcc6aecd13d6e9c2314d1a9316307141c8dd109c4c0ed38328ced3c3920fe5`を固定する案です。linux/arm64があり、圧縮imageは約1.45GBです。worker1、CPU request250m/limit1、memory request1Gi/limit2Giを初期値にし、同梱日本語NLPを使います。起動時の自動モデルdownloadは許可しません。固定imageの内部Flask test clientでhealthと採用profileの6ケースが成功しました。UID10001・read-only・network none、最大RSS約1009MiBでした。Kubernetes上のhealthやGatewayのRPC経路の実証は残ります。
+
+## 採用したデモPII profileと検証範囲
+
+入力/出力Sanitizerは[デモprofile](../../../config/guardrails/pii-demo-profile.json)に合わせ、`email`・`phone`・`custom`を選びます。score 1のメール正規表現と`E2E_DEMO_SECRET_`専用markerを使い、recover=false・stop_on_error=trueを維持します。合成メール/電話/markerの除去と、都市名/数値/Code Mode JSONの保持を6ケースで確認しました。氏名・住所・任意のcredentialを含む全PII検出は保証しません。
+
+[実測とsource検証](../evidence/p4-2026-12-04/activation-preparation-20261206.json)はサービス内部とlocalhost fixtureの結果です。S0のGateway 3段16ケース、実Lakera、通常UI、常設exporter/Tempoの受入は残っています。固定Node 22のlocal imageをbuildしましたが、ghcr配布digestやKubernetes配備済みとは扱いません。offline buildはnpm依存取得段で失敗し、通常のcache利用buildが成功しました。
 
 ## 段階と検証件数
 
@@ -82,7 +88,7 @@ S3は各roleへの委譲を1会話あたり1回、計2回までに制限しま�
 
 usage/実target/単価を要求ごとに記録し、未取得usageも要求数から除外しません。64KiB bodyと2048出力tokens、retry0に加え、未完了要求の保守的な予算予約を持ちます。価格・target・入力上限の変化、usage不明、401/429/5xx、classifier不通、検出失敗、元PII/鍵の露出で新しい送信を停止します。設定単価換算の停止枠はKongAI側の請求hard capではなく、実請求照合は別に行います。
 
-Lakeraキーと適用project、残quota/単価は未確定です。現在のsessionにLAKERA系環境変数はありません。供給元metadataと既存枠内で200要求が可能なことを確認するまでS1へ進みません。実額が未確認なので、Lakeraを含む合計費用をUS$10と断定しません。秘密値をChatへ求めません。
+本人指定のローカル供給元にキーとProject IDの非空literal設定を確認しました。値は出力せず、宣言では`E2E_RUNTIME_LAKERA_KEY`と`E2E_RUNTIME_LAKERA_PROJECT_ID`へ供給します。Project IDをPolicyへ明示し、subscription既定Projectへの暗黙fallbackを避けます。Project管理APIの読取1回は401で、Guard APIキーの無効とは断定できません。残quota/単価と200要求の既存枠内利用は未確認のため、S1の実Guard送信は保留です。実額が未確認なので、Lakeraを含む合計費用をUS$10と断定しません。秘密値をChatへ求めません。
 
 relay2段は価格0、Provider段だけに実単価を設定します。同じusageが3イベントに現れても3回課金と集計しません。Provider段のConsumerは内部hopとなるため、UI/Guideへの帰属は入口Consumerとtrace/runを結び付けて照合します。KonnectのConsumer別表示だけでrole別費用を保証しません。
 
@@ -96,9 +102,9 @@ relay2段は価格0、Provider段だけに実単価を設定します。同じus
 
 ## 適用前に残る確認
 
-1. Agent2件の限定adopt後に認証UPDATE2のsaved planを作り、ID/access/namespaceを照合する。現在はdry-runだけです。
+1. 完了: 同一Agent 2件の管理metadataと全saved planを照合しました。実access変更は未適用です。
 2. Lakeraの供給元と既存枠、公式PII serviceの固定版互換、generated runnerの反復制限を確認する。
-3. Node bootstrap/送信counter/予算予約/委譲制限とfixtureを実装し、固定Node/imageで検証する。
+3. sourceとローカル検証は完了: Guide 27／UI 12／予算・委譲9契約、UI型検査が成功しました。起動時disarmed、Pod/processに固定したgrant、usage不明/HTTP失敗時停止、各role 1回の直列委譲を実装しました。Podへのgrant供給、段階横断の台帳、全hopの実証は残ります。
 4. UI/Guideのghcr digestとPII manifestを固定し、最終Kubernetes server dry-run/差分/切戻しを揃える。
 5. plan hashと具体差分の合意後にのみ適用・実送信する。今回の提案を稼働変更の受入済みとはしない。
 

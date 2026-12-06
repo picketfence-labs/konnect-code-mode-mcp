@@ -1,26 +1,23 @@
-# Context Mesh デモ用 Chat UI（Next.js + Vercel AI SDK + MCP client）
-# multi-stage: 依存インストール → ビルド → standalone実行時イメージ
+FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS dependencies
+WORKDIR /app/chat-ui
+COPY chat-ui/package.json chat-ui/package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
 
-FROM node:22-slim AS deps
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
-
-FROM node:22-slim AS build
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
+FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS build
+WORKDIR /app/chat-ui
+COPY --from=dependencies /app/chat-ui/node_modules ./node_modules
+COPY chat-ui .
+COPY shared /app/shared
+ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
-FROM node:22-slim AS runtime
+FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+LABEL org.opencontainers.image.source="https://github.com/picketfence-labs/konnect-code-mode-mcp"
 WORKDIR /app
-ENV NODE_ENV=production
-# next.config.js の output: 'standalone' が生成する最小限のランタイムのみコピー
-COPY --from=build /app/.next/standalone ./
-COPY --from=build /app/.next/static ./.next/static
-COPY --from=build /app/public ./public
-
+ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000 NEXT_TELEMETRY_DISABLED=1
+COPY --from=build /app/chat-ui/.next/standalone ./
+COPY --from=build /app/chat-ui/.next/static ./chat-ui/.next/static
+COPY --from=build /app/chat-ui/public ./chat-ui/public
+USER 10001:10001
 EXPOSE 3000
-# 0.0.0.0 で待受（クラスタ内 Service から到達可能に）
-ENV HOSTNAME=0.0.0.0
-CMD ["node", "server.js"]
+CMD ["node", "chat-ui/server.js"]

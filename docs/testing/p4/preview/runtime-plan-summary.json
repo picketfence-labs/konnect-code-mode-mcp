@@ -1,10 +1,13 @@
 {
-  "plan_sha256": "9b49827115ec5d2a65554a1532158aba88b53f316430d8d5850cdbb0223269b1",
+  "schema": "e2e.profile-plan/v1",
+  "plan_sha256": "0ab831365d3f41a3fcd4a08153cbccd9f55d1893e96b6c3a78f673d96ccff319",
   "actions": {
-    "CREATE": 21
+    "CREATE": 21,
+    "UPDATE": 2
   },
   "resource_counts": {
     "ai_gateway_config_store_secret": 2,
+    "ai_gateway_agent": 2,
     "ai_gateway_model_provider": 1,
     "ai_gateway_auth_strategy": 1,
     "ai_gateway_policy": 3,
@@ -23,6 +26,16 @@
       "ref": "e2e-runtime-lakera-secret",
       "action": "CREATE",
       "type": "ai_gateway_config_store_secret"
+    },
+    {
+      "ref": "e2e-insurance-guide",
+      "action": "UPDATE",
+      "type": "ai_gateway_agent"
+    },
+    {
+      "ref": "e2e-weather-guide",
+      "action": "UPDATE",
+      "type": "ai_gateway_agent"
     },
     {
       "ref": "e2e-local-relay",
@@ -119,5 +132,9 @@
       "action": "CREATE",
       "type": "ai_gateway_model"
     }
-  ]
+  ],
+  "real_key_supplied_to_plan": false,
+  "apply_performed": false,
+  "provider_calls": 0,
+  "lakera_calls": 0
 }

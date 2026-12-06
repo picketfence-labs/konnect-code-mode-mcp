@@ -188,8 +188,22 @@
         "scheme": "http",
         "timeout": 10000,
         "sanitization_mode": "INPUT",
-        "anonymize": [
-          "all_and_credentials"
+          "anonymize": [
+          "email",
+          "phone",
+          "custom"
+        ],
+        "custom_patterns": [
+          {
+            "name": "demo-email",
+            "regex": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+            "score": 1
+          },
+          {
+            "name": "demo-credential",
+            "regex": "E2E_DEMO_SECRET_[A-Za-z0-9]{16,}",
+            "score": 1
+          }
         ],
         "recover_redacted": false,
         "stop_on_error": true,
@@ -214,8 +228,22 @@
         "scheme": "http",
         "timeout": 10000,
         "sanitization_mode": "OUTPUT",
-        "anonymize": [
-          "all_and_credentials"
+          "anonymize": [
+          "email",
+          "phone",
+          "custom"
+        ],
+        "custom_patterns": [
+          {
+            "name": "demo-email",
+            "regex": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+            "score": 1
+          },
+          {
+            "name": "demo-credential",
+            "regex": "E2E_DEMO_SECRET_[A-Za-z0-9]{16,}",
+            "score": 1
+          }
         ],
         "recover_redacted": false,
         "stop_on_error": true,
@@ -237,6 +265,7 @@
       "config": {
         "lakera_service_url": "https://api.lakera.ai/v2/guard",
         "api_key": "{vault://e2e-kongai/lakera-api-key}",
+        "project_id": !env E2E_RUNTIME_LAKERA_PROJECT_ID,
         "guarding_mode": "BOTH",
         "stop_on_error": true,
         "log_blocked_content": false,

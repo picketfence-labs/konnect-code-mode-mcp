@@ -171,3 +171,24 @@ test('A2A cancellation aborts an active model request and closes its MCP session
   assert.ok(text.includes('canceled'));assert.ok(!text.includes('artifact-update'))
   assert.equal(state.model,1);assert.equal(state.closes,1)
 })
+
+
+test('production budget refuses dispatch until armed and accounts for actual SDK model requests', async t => {
+  const { createValidationTransport } = await import('../../../shared/runtime-controls.mjs')
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const state = await fixture(t)
+  const directory = mkdtempSync(tmpdir() + '/e2e-guide-budget-')
+  t.after(() => rmSync(directory, { recursive: true }))
+  const grantFile = directory + '/grant.json'
+  const config = guideRuntimeConfig(state.env)
+  const budget = createValidationTransport({ role: 'weather', runId: 'c'.repeat(32), podUid: 'fixture-pod',
+    grantFile, endpoint: config.llmURL + '/chat/completions', model: config.model })
+  const run = createModelGuide({ ...config, validationBudget: budget })
+  await assert.rejects(run({ role: 'weather', text: 'synthetic' }), /guide_execution_failed/)
+  assert.equal(state.model, 0)
+  writeFileSync(grantFile, JSON.stringify({ ...budget.descriptor(), expires_at: Date.now() + 60000 }), { mode: 0o600 })
+  assert.equal(await run({ role: 'weather', text: 'synthetic' }), 'Synthetic aggregate: count10, mean11.09')
+  assert.equal(state.model, 3); assert.equal(budget.snapshot().attempts, 3)
+  assert.equal(budget.snapshot().reserved_usd, 0)
+})

@@ -1,4 +1,7 @@
-import { traceFields } from './trace-context.mjs'
+import { createDelegationGate } from '../../../../shared/runtime-controls.mjs'
+import { getUiValidationBudget } from './validation-runtime.mjs'
+import { telemetry } from './telemetry.mjs'
+import { traceFields, traceHeaders } from './trace-context.mjs'
 import { createGoogleGenerativeAI } from '@ai-sdk/google'
 import { createMCPClient } from '@ai-sdk/mcp'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
@@ -8,7 +11,7 @@ import { delegateGuide, guideConfig, type GuideRole } from './a2a-client'
 import { MCP_SERVERS, type MCPServerId } from '../../mcp-servers'
 import { fetchChatCompletions } from './normalize-chat-stream'
 
-export const maxDuration = 60
+export const maxDuration = 180
 
 type MCPClient = Awaited<ReturnType<typeof createMCPClient>>
 type MCPTool = Awaited<ReturnType<MCPClient['tools']>>[string]
@@ -59,7 +62,7 @@ function buildSystemPrompt(connectedIds: MCPServerId[]): string {
   ].join('\n\n')
 }
 
-function getChatModel() {
+function getChatModel(executionMode: string) {
   const provider = process.env.LLM_PROVIDER ?? 'google'
   if (provider === 'google') {
     const google = createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY })
@@ -112,7 +115,10 @@ function getChatModel() {
     apiKey: process.env.OPENAI_COMPATIBLE_API_KEY?.trim() || undefined,
     headers,
     includeUsage: process.env.OPENAI_COMPATIBLE_INCLUDE_USAGE === 'true',
-    fetch: fetchChatCompletions,
+    fetch: executionMode === 'a2a' ? (input, init) => {
+      const send = () => getUiValidationBudget().fetch(input, { ...init, headers: traceHeaders(input, init) })
+      return telemetry ? telemetry.run('llm.request', send) : send()
+    } : fetchChatCompletions,
   })
   return { model: compatible.chatModel(model) }
 }
@@ -121,13 +127,15 @@ async function a2aResponse(model: Exclude<LanguageModel, string>, messages: UIMe
   let config
   try { config = guideConfig(process.env) } catch { return new Response('A2A Gatewayのサーバー設定を確認してください', { status: 500 }) }
   const controller = new AbortController()
-  const signal = AbortSignal.any([requestSignal, controller.signal])
+  const signal = AbortSignal.any([requestSignal, controller.signal, AbortSignal.timeout(120000)])
+  const delegations = createDelegationGate()
   const tools = Object.fromEntries((['insurance', 'weather'] as GuideRole[]).map(role => [
     `${role}_guide`, tool({
       description: `${role === 'insurance' ? 'Insurance Guide: 保険の申込・契約・請求と商品集計' : 'Weather Guide: 都市の気温・季節の集計'}へA2Aで委譲する。`,
       inputSchema: z.object({ question: z.string().min(1).max(4000) }),
       execute: async function* ({ question }, { abortSignal }) {
-        yield* delegateGuide(config, role, question, abortSignal)
+        const taskSignal = AbortSignal.any([signal, ...(abortSignal ? [abortSignal] : [])])
+        yield* delegations.once(role, () => delegateGuide(config, role, question, taskSignal), taskSignal)
       },
     }),
   ]))
@@ -155,13 +163,17 @@ async function a2aResponse(model: Exclude<LanguageModel, string>, messages: UIMe
 }
 
 export async function POST(req: Request) {
+  return telemetry ? telemetry.request(req, () => handlePost(req)) : handlePost(req)
+}
+
+async function handlePost(req: Request) {
   const { messages }: { messages: UIMessage[] } = await req.json()
   const executionMode = process.env.CHAT_EXECUTION_MODE ?? 'direct-mcp'
   if (!['direct-mcp', 'a2a'].includes(executionMode)) return new Response('CHAT_EXECUTION_MODEの設定を確認してください', { status: 500 })
   if (executionMode === 'a2a' && process.env.LLM_PROVIDER !== 'openai-compatible') {
     return new Response('A2AモードではAI GatewayのOpenAI互換接続を設定してください', { status: 500 })
   }
-  const { model, error: modelConfigError } = getChatModel()
+  const { model, error: modelConfigError } = getChatModel(executionMode)
   if (!model) {
     return new Response(modelConfigError, { status: 500 })
   }

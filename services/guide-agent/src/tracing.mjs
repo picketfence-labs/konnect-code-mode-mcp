@@ -22,7 +22,7 @@ export function traceMetadata() {
 }
 
 export function guideSpan(operation, fn) {
-  return tracer.startActiveSpan(operation, { kind: operation === 'mcp.call' ? SpanKind.CLIENT : SpanKind.INTERNAL,
+  return tracer.startActiveSpan(operation, { kind: ['mcp.call', 'llm.request'].includes(operation) ? SpanKind.CLIENT : SpanKind.INTERNAL,
     attributes: { 'demo.operation': operation } }, async span => {
     const run = context.active().getValue(RUN) ?? span.spanContext().traceId
     if (validRun(run)) span.setAttribute('run_id', run)
