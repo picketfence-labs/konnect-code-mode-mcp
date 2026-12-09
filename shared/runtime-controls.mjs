@@ -7,7 +7,7 @@ const TYPES = new Set(['application/json'])
 
 /** A process starts disarmed. A grant binds one Pod/process instance to one finite run. */
 export function createValidationTransport({ role, runId, podUid, grantFile, endpoint, model,
-  fetchImpl = globalThis.fetch, now = Date.now, onReceipt = () => {} }) {
+  fetchImpl = globalThis.fetch, now = Date.now, onReceipt = () => {}, onAccounting }) {
   const limit = ROLE_LIMITS[role]
   let url
   try { url = new URL(endpoint) } catch { throw new Error('invalid_validation_config') }
@@ -52,39 +52,67 @@ export function createValidationTransport({ role, runId, podUid, grantFile, endp
     if (spent + reserved + reservation > usdLimit) throw new Error('validation_cost_limit')
     init.signal?.throwIfAborted()
     attempts++; inFlight++; reserved += reservation
+    // One terminal event per dispatched request. Pre-dispatch refusals have no charge to report.
+    const accounting = { outcome: 'transport_error', http_status: null, usage_known: false,
+      input_tokens: null, output_tokens: null, cost_usd: null }
+    let forwarded
     try {
-      const response = await fetchImpl(input, { ...init, redirect: 'error' })
-      if (!response.ok || !TYPES.has(response.headers.get('content-type')?.split(';')[0].trim().toLowerCase())) {
-        throw new Error('validation_upstream_failed')
-      }
-      const reader = response.body?.getReader()
-      if (!reader) throw new Error('validation_response_invalid')
-      const chunks = []; let bytes = 0
       try {
-        while (true) {
-          const { done, value } = await reader.read()
-          if (done) break
-          bytes += value.byteLength
-          if (bytes > 262144) { void reader.cancel(); throw new Error('validation_response_invalid') }
-          chunks.push(value)
+        const response = await fetchImpl(input, { ...init, redirect: 'error' })
+        accounting.http_status = response.status
+        if (!response.ok) {
+          accounting.outcome = 'http_error'
+          throw new Error('validation_upstream_failed')
         }
-      } finally { reader.releaseLock() }
-      let result
-      try { result = JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw new Error('validation_response_invalid') }
-      const inputTokens = result.usage?.prompt_tokens, outputTokens = result.usage?.completion_tokens
-      if (![inputTokens, outputTokens].every(v => Number.isSafeInteger(v) && v >= 0)
-          || outputTokens > max) throw new Error('validation_usage_unknown')
-      const cost = (inputTokens * 0.75 + outputTokens * 3.75) / 1e6
-      if (cost > reservation || spent + cost > usdLimit) throw new Error('validation_cost_unexpected')
-      spent += cost; reserved -= reservation
-      try { onReceipt({ ...snapshot(), input_tokens: inputTokens, output_tokens: outputTokens }) } catch { /* No raw payload. */ }
-      const headers = new Headers(response.headers)
-      headers.delete('content-length'); headers.delete('content-encoding')
-      return new Response(Buffer.concat(chunks), { status: response.status, statusText: response.statusText, headers })
-    } catch {
-      stopped = true
-      // Keep the reservation on failure: an abort or error does not prove no charge.
-      throw new Error('validation_send_stopped')
+        accounting.outcome = 'response_invalid'
+        if (!TYPES.has(response.headers.get('content-type')?.split(';')[0].trim().toLowerCase())) {
+          throw new Error('validation_response_invalid')
+        }
+        const reader = response.body?.getReader()
+        if (!reader) throw new Error('validation_response_invalid')
+        const chunks = []; let bytes = 0
+        try {
+          while (true) {
+            const { done, value } = await reader.read()
+            if (done) break
+            bytes += value.byteLength
+            if (bytes > 262144) { void reader.cancel(); throw new Error('validation_response_invalid') }
+            chunks.push(value)
+          }
+        } finally { reader.releaseLock() }
+        let result
+        try { result = JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw new Error('validation_response_invalid') }
+        accounting.outcome = 'usage_unknown'
+        const inputTokens = result?.usage?.prompt_tokens, outputTokens = result?.usage?.completion_tokens
+        if (![inputTokens, outputTokens].every(v => Number.isSafeInteger(v) && v >= 0)
+            || outputTokens > max) throw new Error('validation_usage_unknown')
+        const cost = (inputTokens * 0.75 + outputTokens * 3.75) / 1e6
+        Object.assign(accounting, { outcome: 'cost_unexpected', usage_known: true,
+          input_tokens: inputTokens, output_tokens: outputTokens, cost_usd: cost })
+        if (cost > reservation || spent + cost > usdLimit) throw new Error('validation_cost_unexpected')
+        const headers = new Headers(response.headers)
+        headers.delete('content-length'); headers.delete('content-encoding')
+        forwarded = new Response(Buffer.concat(chunks), { status: response.status, statusText: response.statusText, headers })
+        spent += cost; reserved -= reservation
+        accounting.outcome = 'success'
+      } catch {
+        stopped = true
+        // Keep the reservation on failure: an abort or error does not prove no charge.
+      }
+      if (onAccounting !== undefined) {
+        try {
+          // Only fixed fields and validated numeric usage; never payloads, headers, URLs or errors.
+          // Keep the request in flight until an asynchronous accounting sink has settled.
+          await onAccounting(Object.freeze({ ...snapshot(), schema: 'e2e.validation-accounting/v1',
+            attempt: attempts, reservation_usd: reservation, ...accounting }))
+        } catch {
+          // A sink failure cannot undo a send or known spend; stop without a second notification.
+          stopped = true
+        }
+      }
+      if (stopped) throw new Error('validation_send_stopped')
+      try { onReceipt({ ...snapshot(), input_tokens: accounting.input_tokens, output_tokens: accounting.output_tokens }) } catch { /* Legacy best-effort receipt. */ }
+      return forwarded
     } finally { inFlight-- }
   }
   return { fetch: transport, descriptor, snapshot }
