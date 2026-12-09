@@ -1,0 +1,208 @@
+"""Bounded S0 read-only connections; never exports raw logs or trace payloads."""
+import argparse
+import base64
+from datetime import datetime, timezone
+import http.client
+import json
+import re
+import subprocess
+from urllib.parse import urlencode, urlsplit
+
+from s0_observer import inspect_payload, summarize_coverage
+
+NAMESPACE = "agent-mcp-e2e-demo"
+LIMIT = 1048576
+REQUIRED_PLANES = ("pii_input", "guard_input", "provider", "pii_output", "guard_output", "client",
+                   "dp_stdout", "dp_access", "dp_error", "loki", "tempo", "konnect_analytics")
+
+
+def unknown():
+    return {"status": "UNCONFIRMED", "complete": False, "scanned_bytes": 0}
+
+
+def internal_url(raw):
+    url = urlsplit(raw)
+    host = url.hostname or ""
+    if (url.scheme not in ("http", "https") or url.username or url.password or url.query or url.fragment
+            or not (host in ("localhost", "127.0.0.1", "::1") or host.endswith(".svc.cluster.local"))):
+        raise ValueError("s0_internal_url_required")
+    return url
+
+
+def get_bytes(raw_url, *, headers=None, timeout=8, limit=LIMIT):
+    url = internal_url(raw_url.split("?", 1)[0])
+    connection_type = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
+    connection = connection_type(url.hostname, url.port, timeout=timeout)
+    try:
+        # Internal URL validation above intentionally separates a generated query from its authority.
+        path = raw_url.split(url.netloc, 1)[1] or "/"
+        connection.request("GET", path, headers={"Accept": "application/json", **(headers or {})})
+        response = connection.getresponse()
+        raw = response.read(limit + 1)
+        return response.status, raw, len(raw) <= limit
+    finally:
+        connection.close()
+
+
+def command(argv):
+    result = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=10, check=False)
+    return result.returncode, result.stdout
+
+
+def validate_scope(scope):
+    if scope.get("context") != "minikube" or scope.get("namespace") != NAMESPACE:
+        raise ValueError("s0_gateway_scope_required")
+    if not re.fullmatch(r"e2e-ai-gateway-[a-z0-9-]+", scope.get("pod", "")):
+        raise ValueError("s0_gateway_pod_required")
+    if not re.fullmatch(r"[a-f0-9-]{36}", scope.get("pod_uid", "")):
+        raise ValueError("s0_gateway_uid_required")
+    if not re.fullmatch(r"[a-z][a-z0-9-]{0,62}", scope.get("container", "")):
+        raise ValueError("s0_gateway_container_required")
+    if not re.fullmatch(r"[^\s]+@sha256:[a-f0-9]{64}", scope.get("image", "")):
+        raise ValueError("s0_gateway_image_digest_required")
+    return ["kubectl", "--context", "minikube", "--namespace", NAMESPACE, "--request-timeout=8s"]
+
+
+def verify_gateway_identity(scope, runner=command):
+    prefix = validate_scope(scope)
+    container = scope["container"]
+    selector = ('{.metadata.uid}{"\\n"}{.spec.containers[?(@.name=="' + container + '")].image}'
+                '{"\\n"}{.status.containerStatuses[?(@.name=="' + container + '")].restartCount}')
+    try:
+        code, raw = runner(prefix + ["get", "pod", scope["pod"], "-o=jsonpath=" + selector])
+    except (OSError, subprocess.SubprocessError):
+        code, raw = 1, b""
+    fields = raw.decode(errors="replace").splitlines() if code == 0 and len(raw) < 8192 else []
+    try:
+        code2, endpoints = runner(prefix + ["get", "endpointslice", "-l", "kubernetes.io/service-name=e2e-ai-gateway",
+            '-o=jsonpath={range .items[*].endpoints[*]}{.targetRef.uid}{" "}{.conditions.ready}{"\\n"}{end}'])
+    except (OSError, subprocess.SubprocessError):
+        code2, endpoints = 1, b""
+    ready = [line.split()[0] for line in endpoints.decode(errors="replace").splitlines()
+             if len(line.split()) == 2 and line.split()[1] == "true"] if code2 == 0 and len(endpoints) < 8192 else []
+    verified = (len(fields) == 3 and fields[0] == scope["pod_uid"] and fields[1] == scope["image"]
+                and fields[2].isdigit() and ready and set(ready) == {scope["pod_uid"]})
+    return {"verified": bool(verified), "restart_count": int(fields[2]) if verified else None,
+            "pod_uid": scope["pod_uid"], "image": scope["image"],
+            "scope": "Pod UID/image and ready EndpointSlice target, not CP policy or image binary provenance"}
+
+
+def parse_time(value):
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        raise ValueError("s0_utc_window_required")
+    return parsed.astimezone(timezone.utc)
+
+
+def collect_observations(config, *, runner=command, getter=get_bytes):
+    run_id = config.get("run_id", "")
+    if not re.fullmatch(r"[a-f0-9]{32}", run_id):
+        raise ValueError("s0_run_required")
+    start, end = parse_time(config["window_start"]), parse_time(config["window_end"])
+    if not 0 <= (end - start).total_seconds() <= 600:
+        raise ValueError("s0_bounded_window_required")
+    # Do not turn a collector into a broad historical log reader.
+    now = datetime.now(timezone.utc)
+    if (now - start).total_seconds() > 900 or (end - now).total_seconds() > 5:
+        raise ValueError("s0_current_run_window_required")
+    markers = tuple(config.get("sentinels", ()))
+    credentials = tuple(config.get("credentials", ()))
+    if not markers:
+        raise ValueError("s0_synthetic_markers_required")
+    planes = {name: unknown() for name in REQUIRED_PLANES}
+    identity = verify_gateway_identity(config["gateway"], runner)
+    if not identity["verified"]:
+        return {"schema": "e2e.s0-observation/v1", "run_id": run_id, "identity": identity,
+                "planes": planes, "coverage": summarize_coverage(REQUIRED_PLANES, planes)}
+    scope = config["gateway"]
+    prefix = validate_scope(scope)
+    try:
+        code, raw = runner(prefix + ["logs", scope["pod"], "-c", scope["container"], "--timestamps=true",
+            "--since-time=" + config["window_start"], "--limit-bytes=" + str(LIMIT)])
+    except (OSError, subprocess.SubprocessError):
+        code, raw = 1, b""
+    selected, timestamp_complete = [], True
+    if code == 0 and len(raw) <= LIMIT:
+        for line in raw.splitlines():
+            try:
+                timestamp, text = line.split(b" ", 1)
+                when = parse_time(timestamp.decode())
+                if start <= when <= end:
+                    selected.append(text)
+            except (ValueError, UnicodeDecodeError):
+                timestamp_complete = False
+                selected.append(line)
+    after = verify_gateway_identity(scope, runner)
+    stable = after["verified"] and identity["restart_count"] == after["restart_count"]
+    data = b"\n".join(selected)
+    matched = run_id.encode() in data
+    planes["dp_stdout"] = inspect_payload(data, markers, credentials, complete=bool(code == 0 and len(raw) < LIMIT
+        and timestamp_complete and stable and matched))
+    planes["dp_stdout"]["scope"] = "selected Pod current log stream/window; other files/rotation/export routes not proven"
+    diagnostics = {"pod_stable": stable, "stdout_run_seen": matched, "stdout_limit_reached": len(raw) >= LIMIT}
+    for kind in ("loki", "tempo"):
+        base = config.get(kind + "_url")
+        if not base:
+            continue
+        internal_url(base)
+        try:
+            if kind == "loki":
+                selector = '{namespace="' + NAMESPACE + '",pod="' + scope["pod"] + '"}'
+                query = urlencode({"query": selector, "start": int(start.timestamp() * 1e9),
+                                   "end": int(end.timestamp() * 1e9), "limit": 500, "direction": "forward"})
+                url = base.rstrip("/") + "/loki/api/v1/query_range?" + query
+            else:
+                url = base.rstrip("/") + "/api/traces/" + run_id
+            status, received, bounded = getter(url)
+            if status != 200 or not bounded:
+                continue
+            body = json.loads(received)
+            if kind == "loki":
+                if body.get("status") != "success" or body.get("data", {}).get("resultType") != "streams":
+                    continue
+                values = [value[1] for stream in body["data"]["result"] for value in stream.get("values", [])]
+                payload = "\n".join(values).encode()
+                complete = len(values) < 500 and run_id.encode() in payload and stable
+                planes[kind] = inspect_payload(payload, markers, credentials, complete=complete)
+            else:
+                encoded = base64.b64encode(bytes.fromhex(run_id)).decode().encode()
+                matched_trace = run_id.encode() in received or encoded in received
+                planes[kind] = inspect_payload(received, markers, credentials, complete=bool(matched_trace and stable))
+            planes[kind]["scope"] = "returned query only; pipeline routing, sampling and retention require separate verification"
+        except (OSError, ValueError, TypeError, KeyError, IndexError, http.client.HTTPException, RecursionError):
+            pass
+    # Missing access/error/analytics planes deliberately remain UNCONFIRMED.
+    return {"schema": "e2e.s0-observation/v1", "run_id": run_id, "identity": identity,
+            "diagnostics": diagnostics, "planes": planes,
+            "coverage": summarize_coverage(REQUIRED_PLANES, planes)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", required=True)
+    parser.add_argument("--execute", action="store_true", help="perform scoped read-only connections")
+    args = parser.parse_args()
+    try:
+        with open(args.config, encoding="utf-8") as source:
+            config = json.load(source)
+        validate_scope(config["gateway"])
+        if args.execute:
+            if "credentials" in config:
+                raise ValueError("do_not_store_keys_in_observation_config")
+            if config.get("caller_key_file"):
+                from gateway_s0 import private_key
+                config["credentials"] = (private_key(config["caller_key_file"]),)
+            report = collect_observations(config)
+        else:
+            report = {"schema": "e2e.s0-observation/describe", "read_connections": False,
+                      "planes": list(REQUIRED_PLANES), "run_id": config.get("run_id")}
+        print(json.dumps(report, ensure_ascii=False))
+        if args.execute and report["coverage"]["status"] != "PASS":
+            raise SystemExit(2 if report["coverage"]["status"] == "UNCONFIRMED" else 1)
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+        print(json.dumps({"status": "UNCONFIRMED", "reason": "s0_observation_configuration_or_read_failed"}))
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

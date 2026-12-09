@@ -95,3 +95,41 @@ def summarize_coverage(required_planes, evidence):
     failed = [name for name in required if evidence.get(name, {}).get("status") == "FAIL"]
     return {"status": "FAIL" if failed else "UNCONFIRMED" if missing else "PASS",
             "required_planes": list(required), "missing_planes": missing, "failed_planes": failed}
+
+
+def projection_digest(content, profile="control"):
+    """Verifier only: preserve structure/types/non-PII values, never alter traffic."""
+    if profile not in ("control", "pii-text", "mixed-json", "tool-json"):
+        raise ValueError("invalid_s0_projection_profile")
+    try:
+        value = json.loads(content) if isinstance(content, str) else content
+    except (ValueError, RecursionError):
+        value = content
+    sensitive = {("contact",), ("marker",), ("email",), ("phone",)} if profile in ("mixed-json", "tool-json") else set()
+
+    def project(node, path=()):
+        if profile == "pii-text" and not path and isinstance(node, str):
+            return {"pii_leaf_type": "string"}
+        if path in sensitive and isinstance(node, str):
+            return {"pii_leaf_type": "string"}
+        if isinstance(node, dict):
+            return {key: project(child, path + (key,)) for key, child in node.items()}
+        if isinstance(node, list):
+            return [project(child, path + (index,)) for index, child in enumerate(node)]
+        return node
+    raw = json.dumps(project(value), ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    return hashlib.sha256(raw).hexdigest()
+
+
+def request_projection(body, profile="control"):
+    try:
+        message = body["messages"][0]
+        content = projection_digest(message["content"], profile)
+        selected = {"content_sha256": content, "role": message["role"]}
+        for key in ("tools", "tool_choice", "response_format"):
+            if key in body:
+                selected[key] = body[key]
+        raw = json.dumps(selected, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+        return hashlib.sha256(raw).hexdigest()
+    except (ValueError, TypeError, KeyError, IndexError, RecursionError):
+        return None

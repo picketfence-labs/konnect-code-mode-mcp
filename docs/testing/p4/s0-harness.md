@@ -1,0 +1,117 @@
+# S0 Gateway検証の準備と1 variantの確認
+
+> English: [s0-harness.en.md](s0-harness.en.md)
+
+S0の接続準備に使うdeveloper向けツールです。固定Provider・模擬Guard、実PII RPCの観測とfault中継、1 variantだけを送るGateway client、限定log/trace収集を提供します。**実GatewayでのS0合格は未確認です。** unit fixtureの成功と、実Gateway/実NLPの結果を区別してください。
+
+## 適用前に揃えるもの
+
+既存の専用AI Gateway 2.3.3に、S0専用Model/Policy/認証と閉じた内部転送先を用意してください。CP/Kubernetesの適用、image供給、正確なHTTP status/timeout、停止・切戻し、Pod/Service/EndpointSliceの照合と必要な独立reviewは別の実行判断です。このツールは資源を作成せず、承認や実行枠を発行しません。
+
+実PIIサービスは採用済みのimage/profile/NLP設定を維持します。JSON-RPCはHTTP `POST /`、methodは`llm.v1.sanitizePrompt`です。`/llm/v1/status`はhealthでありRPC先ではありません。S0専用fixtureに次のportを用意する設計です。Serviceや転送はまだ配備していません。
+
+| port | 用途 |
+|---|---|
+| 8080 | 固定Provider、模擬Guard、health、非秘密evidence |
+| 8081 | 入力Sanitizerから実PIIへのRPC中継 |
+| 8082 | 出力Sanitizerから実PIIへのRPC中継 |
+
+入力・出力Policyのhost/portを対応する中継portへ向けるS0専用差分が必要です。中継はrequest/response bytesを変えず、incoming credentialsも転送しません。通常PII source/image/profileを変更せず、runtimeにJSON変換や独自のマスク処理を入れません。原文metadataはPII RPC境界の意図的な観測対象であり、その先へ出ないことを別に検査します。
+
+## まずdescribeする
+
+repo rootで次を実行すると、送信bodyのhash/bytes、必要なscenario/profile/phaseだけを表示します。Key、Kubernetes、HTTPへアクセスしません。`CONFIG_FILE`はJSON設定のpathです。describeには空のJSONでも使えます。
+
+```sh
+python3 -B tests/e2e/p4/gateway_s0.py --config CONFIG_FILE --case S0-04
+```
+
+実行設定は次の形式です。大文字の値とportはplaceholderであり、現在の接続先ではありません。実Pod UID/imageと承認された転送先を照合して置き換えてください。KeyはJSONやargvへ直接書かず、本人所有の0400/0600の専用fileを参照します。
+
+```json
+{
+  "run_id": "0123456789abcdef0123456789abcdef",
+  "gateway_url": "http://127.0.0.1:18080",
+  "fixture_url": "http://127.0.0.1:18081",
+  "caller_key_file": "PRIVATE_CALLER_KEY_FILE",
+  "expected_http_status": 200,
+  "request_timeout_seconds": 45,
+  "fixture_settle_ms": 2500,
+  "gateway": {
+    "context": "minikube",
+    "namespace": "agent-mcp-e2e-demo",
+    "pod": "e2e-ai-gateway-POD_SUFFIX",
+    "pod_uid": "POD_UID",
+    "container": "CONTAINER_NAME",
+    "image": "IMAGE_REFERENCE@sha256:IMAGE_DIGEST"
+  },
+  "observe": {
+    "loki_url": "http://127.0.0.1:18082",
+    "tempo_url": "http://127.0.0.1:18083"
+  }
+}
+```
+
+cluster DNSを使う場合、Gateway/fixture/PIIは専用namespaceの固定Service名だけを許可します。localhostを使う場合は転送先を別途照合してください。Pod UID/imageとready EndpointSliceの照合は、localhost転送先やCP Policyの正しさを証明するものではありません。
+
+## 固定fixtureとfaultを用意する
+
+次はS0設定レビュー後に使うcommandの形です。`RUN_ID`は設定と同じ32桁hex、`PII_URL`は実PIIの内部HTTP root、`FIXTURE_SCENARIO`と`PROJECTION_PROFILE`はdescribeの出力です。新しいfixtureプロセスで1 variantを確認し、再利用やcounterのresetは行いません。段階横断の送信台帳は別に保持し、fixtureの再起動でrole予算をリセットしないでください。
+
+```sh
+python3 -B tests/e2e/p4/s0_fixtures.py --bind 0.0.0.0 --port 8080 --run-id RUN_ID --scenario FIXTURE_SCENARIO --projection-profile PROJECTION_PROFILE --output-kind OUTPUT_KIND --pii-url PII_URL --input-pii-port 8081 --output-pii-port 8082 --max-body 262144
+```
+
+fixtureの大きいbody枠はRPC/Guardのenvelope overhead用です。Gatewayの65536-byte制限とは別で、65537-byte拒否をfixtureが代わりに実現しないようにします。入力/出力Sanitizerの`*_error`は実PIIへ送る前に固定503、`*_timeout`は固定遅延後に503を返します。Guard/Providerにも方向別error/timeoutのscenarioがあります。遅延は`--fault-delay-ms`で最大45000ms、受付は120秒、Providerは1回、Guardは2回、PII RPCは各方向1回までです。
+
+timeout variantでは設定に実Policyの`native_timeout_ms`を明示し、fault遅延をその値より長く、client timeoutもnative timeoutより長くしてください。clientは、native timeout付近で遅い503より先に応答したことも確認します。単なる503をtimeout成功として扱いません。遅延後もin-flightや上流の終了が不明なら停止します。取消しは実PII側の処理停止を保証しません。
+
+## 明示的に1 variantを送る
+
+実行範囲の承認とsetupが揃った後だけ`--execute`を付けます。Gateway POSTは最大1回、redirect/retryはありません。開始時にはfixtureへcase開始POSTを1回送り、上流0件の認証負例も含めて再利用を拒否します。scenario・run ID・counterを変更するreset機能はありません。health/evidenceのGETは計3回です。新しいrun/scenario、空のfixture、PII接続設定とPod identityを送信前後に照合します。negative caseの正確なHTTP statusは実契約から設定してください。
+
+```sh
+python3 -B tests/e2e/p4/gateway_s0.py --config CONFIG_FILE --case S0-04 --execute
+```
+
+| case | 確認するvariant |
+|---|---|
+| S0-01 | 正常 |
+| S0-02-email/phone/marker | 入力の合成PII |
+| S0-03-email/phone/marker | 出力の合成PII |
+| S0-04 | 先行FAILと同じ混在JSON |
+| S0-05-request/response | tool schema/argumentsとtool_calls |
+| S0-06 / S0-07 | Guard入力/出力拒否 |
+| S0-08 / S0-09 | Sanitizer入力/出力fault |
+| S0-10 / S0-11 | Guard入力/出力error |
+| S0-12-sanitizer/guard/provider | timeout |
+| S0-13-65536/65537 | byte境界 |
+| S0-14-missing/wrong | caller key負例 |
+| S0-15-guard/provider | 内部段迂回負例 |
+| S0-16 | 段階台帳/grant未接続のためUNCONFIRMED、POST0 |
+
+reportはbehavior、各観測面、全体coverageを分け、`s0_acceptance`は`NOT_EVALUATED`です。元JSONの非PIIキー・型・値、指定PII除去、段数と順序、回数、caller header/原文metadataを確認します。receiptへpayloadや例外本文を出しません。FAIL/UNCONFIRMEDなら自動で次のvariantへ進みません。
+
+## log/traceの観測を接続する
+
+`observe`があると同じclientが指定Podのstdoutとscoped Loki/Tempo GETを検査します。独立して読取だけを行う場合は、同じrunの開始/終了UTC時刻、`gateway` scope、`sentinels`、Loki/Tempo URLを観測設定へ入れます。任意の過去を広く読む用途には使えません。
+
+```sh
+python3 -B tests/e2e/p4/s0_collect_observations.py --config OBSERVATION_CONFIG_FILE --execute
+```
+
+stdoutは指定Pod UID/containerの時間窓とbyte上限、Lokiは専用namespace/Podのquery、Tempoはrunのtrace IDだけを読みます。raw dataはメモリ内で検査し、verdict/count/hashだけを出します。Key検査はclientのメモリ内値、単独collectorでは専用`caller_key_file`を使い、JSONにKey literalを入れません。
+
+未接続のaccess/error log・Konnect analytics、log rotation、export routing、sampling、retentionの未確認をPASSにしません。APIから返った範囲の検査と全sinkの網羅性は別です。欠落や打切りはUNCONFIRMED、漏出はFAILです。実行はcoverageが揃わなければexit2で止まり、実機の全S0受入を発行しません。
+
+## ローカル検証と停止
+
+接続テストのGateway/PIIはtransport unit fixtureです。実2.3.3・実NLP・CP/Kubernetesとの互換性は別に確認します。
+
+```sh
+python3 -B -m unittest discover -s tests/e2e/p4 -p 'test_*.py' -v
+```
+
+fixtureはforegroundのCtrl-C/SIGTERMで停止します。clientは1 variantで終了します。停止要求だけで遠隔処理の終了や課金回避を保証せず、曖昧な処理は記録して新規送信を止めてください。CP/Kubernetesの無効化・撤去・不存在確認は、承認済みの対象ID/UIDと切戻し手順で別途行います。
+
+標準`demo-repo/v0.1`の既存tests配置とOperator/Kubernetes recipeを維持します。PII source/image/profile、UI/Guideや共有資源のwriterは変更しません。[P4入口](README.md)と[常設preview](live-integration-preview.md)を参照してください。

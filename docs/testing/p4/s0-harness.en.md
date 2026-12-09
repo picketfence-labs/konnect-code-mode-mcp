@@ -1,0 +1,117 @@
+# Prepare S0 connections and check one Gateway variant
+
+> 日本語: [s0-harness.md](s0-harness.md)
+
+These developer tools provide a fixed Provider/mock Guard, an observing and faulting relay to the real PII RPC, a client for one Gateway variant, and scoped log/trace reads. **Actual Gateway S0 acceptance is not established.** Keep transport unit fixtures separate from actual Gateway and NLP results.
+
+## Prepare the reviewed setup
+
+Use the dedicated AI Gateway 2.3.3 with S0-only Models, Policies, authentication, and closed internal targets. CP/Kubernetes changes, image supply, exact error status/timeout contracts, rollback, identity/binding checks, and required independent review need a separate execution decision. These tools do not create resources or authorize a run.
+
+Keep the accepted real PII image/profile/NLP configuration. Its JSON-RPC endpoint is HTTP `POST /` with method `llm.v1.sanitizePrompt`. `/llm/v1/status` is health, not the RPC endpoint. The proposed S0 fixture exposes these ports; its Service and forwards are not deployed yet.
+
+| Port | Purpose |
+|---|---|
+| 8080 | Fixed Provider, mock Guard, health, non-sensitive evidence |
+| 8081 | Input Sanitizer relay to real PII RPC |
+| 8082 | Output Sanitizer relay to real PII RPC |
+
+S0-only input/output Policy host/port changes must target the corresponding relay. It preserves request/response bytes and drops incoming credentials. It does not modify the real PII source/image/profile or add runtime JSON transformation/redaction. Original metadata is intentional at the PII RPC boundary; its absence downstream is checked separately.
+
+## Describe before sending
+
+From the repo root, describe a variant without reading keys, Kubernetes, or HTTP. Output contains payload hash/bytes and the required scenario/profile/phases. `CONFIG_FILE` is a JSON path; an empty JSON object is sufficient for describe.
+
+```sh
+python3 -B tests/e2e/p4/gateway_s0.py --config CONFIG_FILE --case S0-04
+```
+
+Use this configuration shape. Uppercase values and ports are placeholders, not current bindings. Replace them with verified Pod UID/image and approved forwards. Store the caller key in an owner-only 0400/0600 file, never directly in JSON or argv.
+
+```json
+{
+  "run_id": "0123456789abcdef0123456789abcdef",
+  "gateway_url": "http://127.0.0.1:18080",
+  "fixture_url": "http://127.0.0.1:18081",
+  "caller_key_file": "PRIVATE_CALLER_KEY_FILE",
+  "expected_http_status": 200,
+  "request_timeout_seconds": 45,
+  "fixture_settle_ms": 2500,
+  "gateway": {
+    "context": "minikube",
+    "namespace": "agent-mcp-e2e-demo",
+    "pod": "e2e-ai-gateway-POD_SUFFIX",
+    "pod_uid": "POD_UID",
+    "container": "CONTAINER_NAME",
+    "image": "IMAGE_REFERENCE@sha256:IMAGE_DIGEST"
+  },
+  "observe": {
+    "loki_url": "http://127.0.0.1:18082",
+    "tempo_url": "http://127.0.0.1:18083"
+  }
+}
+```
+
+Cluster DNS connections allow only the dedicated namespace's fixed Gateway/fixture/PII Service names. For localhost, verify the forwarding destination separately. Pod UID/image and ready EndpointSlice checks do not prove the localhost mapping or CP Policy intent.
+
+## Prepare the fixture and fault mode
+
+This command shape is for use after S0 setup review. `RUN_ID` is the same 32-digit hex ID as the client configuration. `PII_URL` is the real internal PII HTTP root. Take `FIXTURE_SCENARIO` and `PROJECTION_PROFILE` from describe. Use a fresh fixture process for one variant, with no reuse/reset endpoint. Keep stage-wide accounting separately; restarting a fixture must not reset role budgets.
+
+```sh
+python3 -B tests/e2e/p4/s0_fixtures.py --bind 0.0.0.0 --port 8080 --run-id RUN_ID --scenario FIXTURE_SCENARIO --projection-profile PROJECTION_PROFILE --output-kind OUTPUT_KIND --pii-url PII_URL --input-pii-port 8081 --output-pii-port 8082 --max-body 262144
+```
+
+The fixture's larger body allowance covers RPC/Guard envelope overhead. It is separate from the Gateway's 65536-byte limit, so the fixture cannot masquerade as the Gateway's 65537-byte rejection. Sanitizer `*_error` modes return a fixed 503 before real PII dispatch. `*_timeout` modes delay before returning 503. Guard/Provider error/timeout modes are also fixed at startup. Delay is capped at 45000ms, admission lasts 120 seconds, with one Provider call, two Guard calls, and one RPC per PII direction.
+
+For timeout variants, specify the actual Policy's `native_timeout_ms`, set fault delay above it, and set client timeout above the native timeout. The client also checks that the response arrives around the native deadline and before the delayed 503. A late error is not a timeout pass. Stop if an in-flight/upstream completion is ambiguous; cancellation does not prove the real PII computation stopped.
+
+## Send one variant explicitly
+
+Add `--execute` only after the setup and execution scope are approved. There is at most one Gateway POST, with no redirect/retry. One fixture case-start POST prevents replay even for auth negatives with zero upstream calls. It cannot reset scenario, run ID or counters. Health/evidence use three GETs in total. The client checks run/scenario, fresh fixture state, PII configuration and Pod identity around the send. Configure the exact negative-case HTTP status from the actual contract.
+
+```sh
+python3 -B tests/e2e/p4/gateway_s0.py --config CONFIG_FILE --case S0-04 --execute
+```
+
+| Case | Variant |
+|---|---|
+| S0-01 | Normal |
+| S0-02-email/phone/marker | Synthetic input PII |
+| S0-03-email/phone/marker | Synthetic output PII |
+| S0-04 | The original failing mixed JSON |
+| S0-05-request/response | Tool schema/arguments and tool_calls |
+| S0-06 / S0-07 | Input/output Guard refusal |
+| S0-08 / S0-09 | Input/output Sanitizer fault |
+| S0-10 / S0-11 | Input/output Guard error |
+| S0-12-sanitizer/guard/provider | Timeout |
+| S0-13-65536/65537 | Byte boundary |
+| S0-14-missing/wrong | Caller-key negative controls |
+| S0-15-guard/provider | Internal-stage bypass negatives |
+| S0-16 | Stage ledger/grant not connected: UNCONFIRMED, zero POSTs |
+
+The report separates behavior, observation planes and coverage; `s0_acceptance` remains `NOT_EVALUATED`. It checks non-PII JSON keys/types/values, designated PII removal, stage order/counts, caller headers and original metadata. Payloads and exception text are not emitted. FAIL/UNCONFIRMED never advances automatically to another variant.
+
+## Connect log/trace reads
+
+With `observe`, the client scans the selected Pod stdout and scoped Loki/Tempo GET results. For standalone read-only collection, provide the same run's UTC start/end, Gateway scope, synthetic sentinels and backend URLs. This is not a general historical log reader.
+
+```sh
+python3 -B tests/e2e/p4/s0_collect_observations.py --config OBSERVATION_CONFIG_FILE --execute
+```
+
+Stdout uses a specific Pod UID/container, time window and byte limit. Loki uses the dedicated namespace/Pod query; Tempo reads only the run's trace ID. Raw data is inspected in memory; output retains verdicts/counts/hashes only. Key inspection uses the client's in-memory value, or a standalone collector's dedicated `caller_key_file`, never a key literal in JSON.
+
+Unconnected access/error logs and Konnect analytics, log rotation, export routing, sampling and retention are not proven by returned query data. Missing/truncated data is UNCONFIRMED and leakage is FAIL. Incomplete coverage exits 2 and does not issue full live S0 acceptance.
+
+## Validate locally and stop
+
+The connection tests use Gateway/PII transport unit fixtures. They do not establish actual 2.3.3, NLP, CP or Kubernetes compatibility.
+
+```sh
+python3 -B -m unittest discover -s tests/e2e/p4 -p 'test_*.py' -v
+```
+
+Stop the foreground fixture with Ctrl-C/SIGTERM. The client ends after one variant. A stop request alone proves neither remote cessation nor avoided charges. Record ambiguity and stop new sends. CP/Kubernetes disable/remove/readback uses the separately approved IDs/UIDs and rollback procedure.
+
+The existing `demo-repo/v0.1` tests layout and Operator/Kubernetes recipe remain. PII source/image/profile, UI/Guides and shared resource writers are unchanged. See the [P4 entry](README.en.md) and [live preview](live-integration-preview.en.md).
