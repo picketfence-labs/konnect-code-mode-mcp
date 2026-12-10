@@ -122,6 +122,8 @@ python3 -B tests/e2e/p4/s0_collect_observations.py --config OBSERVATION_CONFIG_F
 
 Stdout uses a specific Pod UID/container, time window and byte limit. Loki uses the dedicated namespace/Pod query; Tempo reads only the run's trace ID. Raw data is inspected in memory; output retains verdicts/counts/hashes only. Key inspection uses the client's in-memory value, or a standalone collector's dedicated `caller_key_file`, never a key literal in JSON.
 
+Loki scans the entire JSON response, including labels, for leaks. Tempo examines actual spans under `batches` or `resourceSpans`: every span must have the expected trace ID, a valid span ID and the matching project resource attribute, and at least one span must declare `ai-gateway` or `kong-gateway`. It accepts hex/base64 IDs and `scopeSpans`/`instrumentationLibrarySpans`. An ID echoed in an error message or arbitrary attribute is insufficient. Matching declared resource attributes does not authenticate the emitter or prove all hops or sinks. Diagnostics retain only Loki line count, run-ID presence and limit detection, plus Tempo span count, Gateway span count and correlation verdict.
+
 Unconnected access/error logs and Konnect analytics, log rotation, export routing, sampling and retention are not proven by returned query data. Missing/truncated data is UNCONFIRMED and leakage is FAIL. Incomplete coverage exits 2 and does not issue full live S0 acceptance.
 
 ## Validate locally and stop

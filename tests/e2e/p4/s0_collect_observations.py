@@ -94,6 +94,62 @@ def parse_time(value):
     return parsed.astimezone(timezone.utc)
 
 
+def otlp_id(value, size):
+    if not isinstance(value, str):
+        return None
+    if re.fullmatch(r"[a-fA-F0-9]{" + str(size * 2) + "}", value):
+        decoded = bytes.fromhex(value)
+    else:
+        try:
+            decoded = base64.b64decode(value, validate=True)
+        except ValueError:
+            return None
+    return decoded.hex() if len(decoded) == size and any(decoded) else None
+
+
+def trace_correlation(body, run_id):
+    """Check returned OTLP spans, not IDs echoed in an error or an attribute."""
+    summary = {"span_count": 0, "gateway_span_count": 0, "correlated": False}
+    if not isinstance(body, dict):
+        return summary
+    groups = body.get("batches", body.get("resourceSpans"))
+    if not isinstance(groups, list) or not groups:
+        return summary
+    valid = True
+    for group in groups:
+        if not isinstance(group, dict):
+            return summary
+        if not isinstance(group.get("resource"), dict):
+            return summary
+        resource = group["resource"].get("attributes", [])
+        if not isinstance(resource, list) or any(not isinstance(item, dict) for item in resource):
+            return summary
+        attributes = {}
+        for item in resource:
+            key, value = item.get("key"), item.get("value")
+            if not isinstance(key, str) or not isinstance(value, dict) or key in attributes:
+                return summary
+            attributes[key] = value.get("stringValue")
+        scopes = group.get("scopeSpans", group.get("instrumentationLibrarySpans"))
+        if not isinstance(scopes, list):
+            return summary
+        for scope in scopes:
+            if not isinstance(scope, dict) or not isinstance(scope.get("spans"), list):
+                return summary
+            for span in scope["spans"]:
+                summary["span_count"] += 1
+                if not isinstance(span, dict):
+                    return summary
+                same_trace = otlp_id(span.get("traceId"), 16) == run_id
+                valid_span = otlp_id(span.get("spanId"), 8) is not None
+                same_project = attributes.get("project") == NAMESPACE
+                valid &= same_trace and valid_span and same_project
+                if same_trace and valid_span and same_project and attributes.get("service.name") in ("ai-gateway", "kong-gateway"):
+                    summary["gateway_span_count"] += 1
+    summary["correlated"] = bool(valid and summary["gateway_span_count"])
+    return summary
+
+
 def collect_observations(config, *, runner=command, getter=get_bytes):
     run_id = config.get("run_id", "")
     if not re.fullmatch(r"[a-f0-9]{32}", run_id):
@@ -163,11 +219,15 @@ def collect_observations(config, *, runner=command, getter=get_bytes):
                 values = [value[1] for stream in body["data"]["result"] for value in stream.get("values", [])]
                 payload = "\n".join(values).encode()
                 complete = len(values) < 500 and run_id.encode() in payload and stable
-                planes[kind] = inspect_payload(payload, markers, credentials, complete=complete)
+                # Labels and other response fields can also carry a leaked value.
+                planes[kind] = inspect_payload(received, markers, credentials, complete=complete)
+                diagnostics["loki"] = {"line_count": len(values), "run_seen": run_id.encode() in payload,
+                                       "limit_reached": len(values) >= 500}
             else:
-                encoded = base64.b64encode(bytes.fromhex(run_id)).decode().encode()
-                matched_trace = run_id.encode() in received or encoded in received
-                planes[kind] = inspect_payload(received, markers, credentials, complete=bool(matched_trace and stable))
+                correlation = trace_correlation(body, run_id)
+                diagnostics["tempo"] = correlation
+                planes[kind] = inspect_payload(received, markers, credentials,
+                                               complete=bool(correlation["correlated"] and stable))
             planes[kind]["scope"] = "returned query only; pipeline routing, sampling and retention require separate verification"
         except (OSError, ValueError, TypeError, KeyError, IndexError, http.client.HTTPException, RecursionError):
             pass

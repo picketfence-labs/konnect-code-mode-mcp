@@ -122,6 +122,8 @@ python3 -B tests/e2e/p4/s0_collect_observations.py --config OBSERVATION_CONFIG_F
 
 stdoutは指定Pod UID/containerの時間窓とbyte上限、Lokiは専用namespace/Podのquery、Tempoはrunのtrace IDだけを読みます。raw dataはメモリ内で検査し、verdict/count/hashだけを出します。Key検査はclientのメモリ内値、単独collectorでは専用`caller_key_file`を使い、JSONにKey literalを入れません。
 
+Lokiはログ本文に加えてラベルを含むJSON応答全体を漏出検査します。Tempoは`batches`または`resourceSpans`内の実spanを調べ、全spanのtrace IDと有効なspan ID、Project属性が一致し、`ai-gateway`または`kong-gateway`のspanがある場合だけ、返ったtraceの相関を確認済みとします。hex/base64のIDと`scopeSpans`/`instrumentationLibrarySpans`を扱い、エラー文や任意属性にrun IDが含まれるだけでは受理しません。宣言されたresource属性の照合であり、送信元の認証や全hop/全sinkの網羅性は別です。診断にはLokiの行数・run ID有無・上限到達、Tempoのspan数・Gateway span数・相関判定だけを残します。
+
 未接続のaccess/error log・Konnect analytics、log rotation、export routing、sampling、retentionの未確認をPASSにしません。APIから返った範囲の検査と全sinkの網羅性は別です。欠落や打切りはUNCONFIRMED、漏出はFAILです。実行はcoverageが揃わなければexit2で止まり、実機の全S0受入を発行しません。
 
 ## ローカル検証と停止

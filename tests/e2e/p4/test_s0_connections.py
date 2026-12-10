@@ -1,6 +1,7 @@
 """Transport/unit fixtures only: these tests do not claim actual Gateway or NLP acceptance."""
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import base64
 import http.client
 import json
 from pathlib import Path
@@ -12,7 +13,7 @@ import threading
 import unittest
 
 from gateway_s0 import (MIXED_SHA, ORIGINAL, assert_json_preserved, compact, private_key, recipe, run_variant)
-from s0_collect_observations import collect_observations, verify_gateway_identity
+from s0_collect_observations import collect_observations, trace_correlation, verify_gateway_identity
 from s0_fixtures import FixtureServer, PII_SENTINELS
 from s0_observer import projection_digest
 from s0_pii_relay import PIIRelay, pii_target
@@ -320,6 +321,12 @@ class ContractTests(unittest.TestCase):
 
 
 class CollectorTests(unittest.TestCase):
+    def trace(self, trace_id=RUN, service="ai-gateway", project="agent-mcp-e2e-demo"):
+        return {"batches": [{"resource": {"attributes": [
+            {"key": "project", "value": {"stringValue": project}},
+            {"key": "service.name", "value": {"stringValue": service}}]},
+            "scopeSpans": [{"spans": [{"traceId": trace_id, "spanId": "1" * 16}]}]}]}
+
     def config(self):
         now = datetime.now(timezone.utc)
         return {"run_id": RUN, "gateway": SCOPE, "window_start": (now - timedelta(seconds=1)).isoformat(),
@@ -343,7 +350,7 @@ class CollectorTests(unittest.TestCase):
 
         def getter(url):
             urls.append(url)
-            payload = {"traceId": RUN} if "/api/traces/" in url else {"status": "success", "data": {
+            payload = self.trace() if "/api/traces/" in url else {"status": "success", "data": {
                 "resultType": "streams", "result": [{"values": [["1", compact({"run_id": RUN})]]}]}}
             return 200, compact(payload).encode(), True
         result = collect_observations(config, runner=self.runner(commands), getter=getter)
@@ -359,7 +366,7 @@ class CollectorTests(unittest.TestCase):
         commands = []
 
         def getter(url):
-            payload = {"traceId": RUN, "renamed": PII_SENTINELS[0]} if "/api/traces/" in url else {"status": "success", "data": {
+            payload = {**self.trace(), "renamed": PII_SENTINELS[0]} if "/api/traces/" in url else {"status": "success", "data": {
                 "resultType": "streams", "result": [{"values": [["1", compact({"run_id": RUN, "original_text": PII_SENTINELS[0]})]]}]}}
             return 200, compact(payload).encode(), True
         result = collect_observations(self.config(), runner=self.runner(commands), getter=getter)
@@ -373,6 +380,50 @@ class CollectorTests(unittest.TestCase):
             200, compact({"traceId": RUN, "copied_header": "S0_PRIVATE_CALLER_SYNTHETIC"}).encode(), True))
         self.assertEqual(result["planes"]["tempo"]["status"], "FAIL")
         self.assertNotIn("S0_PRIVATE_CALLER_SYNTHETIC", json.dumps(result))
+
+    def test_loki_label_leak_is_detected_without_exporting_label_value(self):
+        def getter(url):
+            if "/api/traces/" in url:
+                return 404, b"", True
+            payload = {"status": "success", "data": {"resultType": "streams", "result": [
+                {"stream": {"copied": PII_SENTINELS[0]}, "values": [["1", compact({"run_id": RUN})]]}]}}
+            return 200, compact(payload).encode(), True
+        result = collect_observations(self.config(), runner=self.runner([]), getter=getter)
+        self.assertEqual(result["planes"]["loki"]["status"], "FAIL")
+        self.assertNotIn(PII_SENTINELS[0], json.dumps(result))
+
+    def test_echoed_trace_id_without_spans_does_not_prove_trace_receipt(self):
+        for body in ({"traceId": RUN}, {"error": "trace not found " + RUN},
+                     {"attributes": {"run_id": RUN}}, self.trace("b" * 32)):
+            with self.subTest(body=body):
+                result = collect_observations(self.config(), runner=self.runner([]),
+                    getter=lambda _url: (200, compact(body).encode(), True))
+                self.assertEqual(result["planes"]["tempo"]["status"], "UNCONFIRMED")
+
+    def test_trace_resource_and_ids_must_match_gateway_project(self):
+        for body in (self.trace(service="p3-canary"), self.trace(project="other-project"),
+                     self.trace("0" * 32), self.trace("not-a-trace")):
+            with self.subTest(body=body):
+                self.assertFalse(trace_correlation(body, RUN)["correlated"])
+        body = self.trace()
+        body["batches"][0]["scopeSpans"][0]["spans"][0]["spanId"] = "0" * 16
+        self.assertFalse(trace_correlation(body, RUN)["correlated"])
+
+    def test_trace_accepts_hex_and_base64_ids_in_supported_otlp_envelopes(self):
+        body = self.trace(base64.b64encode(bytes.fromhex(RUN)).decode())
+        batch = body["batches"][0]
+        batch["scopeSpans"][0]["spans"][0]["spanId"] = base64.b64encode(bytes.fromhex("1" * 16)).decode()
+        self.assertTrue(trace_correlation(body, RUN)["correlated"])
+        batch["instrumentationLibrarySpans"] = batch.pop("scopeSpans")
+        self.assertTrue(trace_correlation({"resourceSpans": [batch]}, RUN)["correlated"])
+
+    def test_wrong_trace_in_same_response_or_malformed_resource_stays_unconfirmed(self):
+        body = self.trace()
+        body["batches"][0]["scopeSpans"][0]["spans"].append({"traceId": "b" * 32, "spanId": "2" * 16})
+        self.assertFalse(trace_correlation(body, RUN)["correlated"])
+        for group in ({"resource": None}, {"resource": []},
+                      {"resource": {"attributes": [None]}}, {"resource": {}, "scopeSpans": "bad"}):
+            self.assertFalse(trace_correlation({"batches": [group]}, RUN)["correlated"])
 
     def test_missing_truncated_wrong_uid_and_broad_scope_stay_unconfirmed(self):
         result = collect_observations(self.config(), runner=lambda _argv: (1, b""), getter=lambda _url: self.fail("no backend read after identity failure"))
