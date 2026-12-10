@@ -323,3 +323,10 @@
 試験手順を既定30秒待ち・秘密非出力の401分類・caller送出/上流latency・累計上限・段階実行へ修正。7 local fixtureとCI登録で正常/上限/模擬secret含有401の非保存を確認した。固定秒数は同期完了保証ではなく、失敗は分類して停止する。公式CLIは模擬APIのlocalhostをtrusted domain条件で拒否したため、そこは迂回せず、公開ソースと実Canaryで契約を検証した。
 
 当該5IDと一時転送は撤去し既存一覧一致。既存認証4件/secret2件のplan0、DP同UID/世代/Ready、通常UI/Grafana GET200。自己検証であり独立review/全体受入ではない。残りは原401の確定、実請求・保護/全hop・Agent/UI結合。[実測と制約](p4/provider-probe.md)、[再実行JSON](evidence/p4-2026-12-04/provider-probe-retry-20261206.json)。
+
+
+## 2026-12-10: S0 input Sanitizer could not resolve a newly started fixture
+
+A single synthetic S0-01 request on AI Gateway 2.3.3 returned 500 before PII/Guard/Provider calls because the input Sanitizer could not resolve the fixture Service name. CP creation had accepted omitted optional target costs. The exact resolver/cache/Service timing cause remains unconfirmed. The trial resources were removed and the original Gateway retained; raw logs, tenant IDs, and credentials stay outside the repository.
+
+Use a run-specific fixture Service before CP configuration refers to it, then verify the Service/Pod/ready EndpointSlice and OS/default Kong DNS resolution in the same Gateway Pod. The client now stops before any fixture-start or business POST if that gate is unconfirmed. The library check runs in a separate process and does not inspect or clear active worker caches. Ten new unit controls and all 54 P4 Python tests pass; the revised real Gateway path and full S0/coverage acceptance remain untested. Existing dirty work, including deferred Search changes, is preserved. See [the S0 harness](p4/s0-harness.md).

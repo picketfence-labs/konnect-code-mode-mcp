@@ -19,6 +19,7 @@ import uuid
 from s0_collect_observations import (REQUIRED_PLANES, collect_observations, internal_url,
                                      unknown, verify_gateway_identity)
 from s0_fixtures import PII_SENTINELS, CREDENTIAL_SENTINELS
+from s0_fixture_readiness import service_name, verify_fixture_readiness
 from s0_observer import inspect_payload, projection_digest, request_projection, summarize_coverage
 
 FLOW = ("pii_input", "guard_input", "provider", "pii_output", "guard_output")
@@ -165,7 +166,8 @@ def validate_client_response(chosen, raw):
         raise ValueError("s0_usage_unknown")
 
 
-def run_variant(config, case, *, requester=http_request, identity_reader=verify_gateway_identity, unit=False):
+def run_variant(config, case, *, requester=http_request, identity_reader=verify_gateway_identity,
+                readiness_reader=verify_fixture_readiness, unit=False):
     chosen = recipe(case)
     report = {"schema": "e2e.s0-gateway-case/v1", "case": case,
               "execution_kind": "local-fixture-unit" if unit else "real-gateway-target",
@@ -185,7 +187,8 @@ def run_variant(config, case, *, requester=http_request, identity_reader=verify_
             and gateway.hostname != "e2e-ai-gateway.agent-mcp-e2e-demo.svc.cluster.local"):
         raise ValueError("s0_dedicated_gateway_required")
     if ((fixture.hostname or "").endswith(".svc.cluster.local")
-            and fixture.hostname != "e2e-s0-fixture.agent-mcp-e2e-demo.svc.cluster.local"):
+            and fixture.hostname != (("e2e-s0-fixture" if unit else service_name(config.get("run_id", "")))
+                                    + ".agent-mcp-e2e-demo.svc.cluster.local")):
         raise ValueError("s0_dedicated_fixture_required")
     run_id = config.get("run_id", "")
     if not re.fullmatch(r"[a-f0-9]{32}", run_id):
@@ -206,6 +209,14 @@ def run_variant(config, case, *, requester=http_request, identity_reader=verify_
     before = identity_reader(config["gateway"])
     if not before["verified"]:
         raise ValueError("s0_gateway_identity_unconfirmed")
+    if not unit:
+        scope = config.get("fixture", {})
+        ready = (readiness_reader(config["gateway"], scope) if isinstance(scope, dict) and scope.get("run_id") == run_id
+                 else {"verified": False, "stage": "scope"})
+        report["fixture_readiness"] = ready
+        if not ready.get("verified"):
+            report["reason"] = "s0_fixture_readiness_unconfirmed"
+            return report
     base = config["fixture_url"].rstrip("/")
     status, raw, _headers = requester(base + "/health")
     if status != 200 or json.loads(raw).get("run_id") != run_id:

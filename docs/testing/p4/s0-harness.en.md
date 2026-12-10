@@ -45,6 +45,14 @@ Use this configuration shape. Uppercase values and ports are placeholders, not c
     "container": "CONTAINER_NAME",
     "image": "IMAGE_REFERENCE@sha256:IMAGE_DIGEST"
   },
+  "fixture": {
+    "run_id": "0123456789abcdef0123456789abcdef",
+    "service": "e2e-s0-fixture-0123456789abcdef0123456789abcdef",
+    "service_uid": "SERVICE_UID",
+    "pod": "e2e-s0-fixture-POD_SUFFIX",
+    "pod_uid": "FIXTURE_POD_UID",
+    "image": "PII_IMAGE_REFERENCE@sha256:IMAGE_DIGEST"
+  },
   "observe": {
     "loki_url": "http://127.0.0.1:18082",
     "tempo_url": "http://127.0.0.1:18083"
@@ -52,7 +60,19 @@ Use this configuration shape. Uppercase values and ports are placeholders, not c
 }
 ```
 
-Cluster DNS connections allow only the dedicated namespace's fixed Gateway/fixture/PII Service names. For localhost, verify the forwarding destination separately. Pod UID/image and ready EndpointSlice checks do not prove the localhost mapping or CP Policy intent.
+Cluster DNS connections allow the existing dedicated Gateway/PII Services and the run-specific fixture Service only. For localhost, verify the forwarding destination separately. Pod UID/image and ready EndpointSlice checks do not prove the localhost mapping or CP Policy intent.
+
+## Check fixture readiness before sending
+
+Name the fixture Service `e2e-s0-fixture-RUN_ID` and use that same Service in both Sanitizers, the mock Guard, and the fixed Provider target. Create the Service/Pod before CP configuration refers to it, so an old negative DNS cache entry for a shared name is not reused. Order setup as PII, fixture, ready EndpointSlice/DNS check, CP apply/sync, then one variant. Stop without sending and clean up if setup exceeds the fixture's 120-second admission window.
+
+Bind `fixture` to the created Service/Pod UIDs, matching run label, and pinned image. This command reads Kubernetes metadata and resolves the name using the OS resolver and Kong DNS library in the same Gateway Pod and pinned 2.3.3 image. It makes no HTTP/business POST. Describe is the default; use `--execute` for the actual checks.
+
+```sh
+python3 -B tests/e2e/p4/s0_fixture_readiness.py --config CONFIG_FILE --execute
+```
+
+The check requires both resolvers to return the Service IP and verifies Pod/Endpoint UIDs, Ready state, image, and ports. Missing or mismatched evidence and Gateway restarts stop execution. The real Gateway client repeats this check before its fixture-start POST. The library check uses an independent short-lived process: it does not inspect or clear running workers' caches. Run-specific names and setup order avoid old-name negative cache entries; actual Gateway behavior still needs separate validation.
 
 ## Prepare the fixture and fault mode
 

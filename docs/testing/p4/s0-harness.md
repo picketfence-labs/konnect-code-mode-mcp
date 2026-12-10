@@ -45,6 +45,14 @@ python3 -B tests/e2e/p4/gateway_s0.py --config CONFIG_FILE --case S0-04
     "container": "CONTAINER_NAME",
     "image": "IMAGE_REFERENCE@sha256:IMAGE_DIGEST"
   },
+  "fixture": {
+    "run_id": "0123456789abcdef0123456789abcdef",
+    "service": "e2e-s0-fixture-0123456789abcdef0123456789abcdef",
+    "service_uid": "SERVICE_UID",
+    "pod": "e2e-s0-fixture-POD_SUFFIX",
+    "pod_uid": "FIXTURE_POD_UID",
+    "image": "PII_IMAGE_REFERENCE@sha256:IMAGE_DIGEST"
+  },
   "observe": {
     "loki_url": "http://127.0.0.1:18082",
     "tempo_url": "http://127.0.0.1:18083"
@@ -52,7 +60,19 @@ python3 -B tests/e2e/p4/gateway_s0.py --config CONFIG_FILE --case S0-04
 }
 ```
 
-cluster DNSを使う場合、Gateway/fixture/PIIは専用namespaceの固定Service名だけを許可します。localhostを使う場合は転送先を別途照合してください。Pod UID/imageとready EndpointSliceの照合は、localhost転送先やCP Policyの正しさを証明するものではありません。
+cluster DNSを使う場合、Gateway/PIIは既存の専用Service、fixtureはrun IDを含む専用Serviceだけを許可します。localhostを使う場合は転送先を別途照合してください。Pod UID/imageとready EndpointSliceの照合は、localhost転送先やCP Policyの正しさを証明するものではありません。
+
+## 送信前にfixtureの準備を確認する
+
+fixture Serviceは`e2e-s0-fixture-RUN_ID`というrun固有名にし、入力/出力Sanitizer、模擬Guard、固定Providerの全転送先に同じServiceを指定します。既に名前不存在としてcacheされた共通名を再利用せず、CPが参照する前にService/Podを用意します。PII→fixture→ready EndpointSliceとDNS確認→CP適用/同期→1 variant送信の順に進め、fixtureの120秒枠に収まらない場合は送信せず撤去します。
+
+`fixture`へ実作成したService/PodのUID、同じrun label、固定imageを束縛します。次のcommandはKubernetesの読取と、同じGateway Pod内のOS resolverおよび固定2.3.3 imageのKong DNS libraryで名前を解決します。HTTP/業務POSTは行いません。describeが既定で、実確認には`--execute`が必要です。
+
+```sh
+python3 -B tests/e2e/p4/s0_fixture_readiness.py --config CONFIG_FILE --execute
+```
+
+Service IPと両resolverの結果、Pod/EndpointのUID・Ready・image・portを照合します。Gatewayの再起動や不一致・欠測は停止し、実Gateway clientもfixture開始POSTより前に再確認します。DNS libraryは独立した短時間プロセスなので、稼働workerのcacheを検査・消去したとは扱いません。起動順序とrun固有名で古い名前の負のcacheを避け、実Gatewayでの結果は別に確認します。
 
 ## 固定fixtureとfaultを用意する
 
