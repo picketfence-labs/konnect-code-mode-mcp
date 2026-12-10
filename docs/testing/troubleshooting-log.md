@@ -330,3 +330,12 @@
 A single synthetic S0-01 request on AI Gateway 2.3.3 returned 500 before PII/Guard/Provider calls because the input Sanitizer could not resolve the fixture Service name. CP creation had accepted omitted optional target costs. The exact resolver/cache/Service timing cause remains unconfirmed. The trial resources were removed and the original Gateway retained; raw logs, tenant IDs, and credentials stay outside the repository.
 
 Use a run-specific fixture Service before CP configuration refers to it, then verify the Service/Pod/ready EndpointSlice and OS/default Kong DNS resolution in the same Gateway Pod. The client now stops before any fixture-start or business POST if that gate is unconfirmed. The library check runs in a separate process and does not inspect or clear active worker caches. Ten new unit controls and all 54 P4 Python tests pass; the revised real Gateway path and full S0/coverage acceptance remain untested. Existing dirty work, including deferred Search changes, is preserved. See [the S0 harness](p4/s0-harness.md).
+
+
+## 2026-12-10: S0 Loki相関がDocker envelopeで未確認になる
+
+- **期待と観測**: r2の合成POST1回はHTTP200、stdout request ID相関1件・Gateway native span10件だったが、Lokiの6行は相関0でharness exit2となった。全S0受入は保留した。
+- **原因と確認**: 同じPod・09:22:44.927436–09:22:50.655076 UTCだけを後続GETで照合。全6行がDocker JSON envelope、stdout/stderrを含み、内側には同じrequest ID/path/statusのaccess行1件が存在した。collectorが包まれた文字列全体へ既定access正規表現を適用していた。後続読取は相関の狭い証拠であり、削除済みcaller keyの全漏出検査や当初のcoverage判定を遡及的にPASSへ変更しない。raw本文は保存/表示していない。
+- **修正**: 共有Promtailを変えず、collectorで厳格なDocker envelopeを1層だけ復号する。重複/未知field、stream/type/time不正、窓外/複数行、stderrによるaccess相関を拒否し、元の応答全体の漏出検査と独立access/error・analyticsの未確認を維持する。plain形式も維持する。
+- **検証と境界**: Docker正常、異常envelope、plainとの重複、stderr偽装、不正行混在、envelope内漏出、任意JSON/再帰包み込みの7回帰を追加した。実装者の確認であり独立reviewではない。追加Gateway POST/配備/共有観測設定変更0、実Provider/Lakera0、live disarmed。既存dirty差分は保持し、今回の追記だけを保存対象とする。追加の実機試行は別の具体範囲の本人判断後。
+- **指針・権限の摩擦**: 特になし。

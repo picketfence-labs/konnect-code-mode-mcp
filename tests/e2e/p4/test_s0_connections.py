@@ -389,6 +389,76 @@ class CollectorTests(unittest.TestCase):
         result = collect_observations(config, runner=self.runner([]), getter=lambda _url: (200, raw, True))
         self.assertEqual(result["planes"]["loki"]["status"], "UNCONFIRMED")
 
+    def docker_line(self, text=None, **changes):
+        return compact({"log": (self.access_line() if text is None else text) + "\n", "stream": "stdout",
+                        "time": datetime.now(timezone.utc).isoformat(), **changes})
+
+    def collect_loki_lines(self, lines):
+        config = self.config()
+        config.update(gateway_request_id="c" * 32, request_path="/e2e/s0/llm/v1/chat/completions", http_status=200,
+                      window_start=(datetime.now(timezone.utc) - timedelta(seconds=2)).isoformat(),
+                      window_end=(datetime.now(timezone.utc) + timedelta(seconds=1)).isoformat())
+        raw = compact({"status": "success", "data": {"resultType": "streams", "result": [
+            {"values": [["1", line] for line in lines]}]}}).encode()
+        return collect_observations(config, runner=self.runner([]), getter=lambda url: (
+            (404, b"", True) if "/api/traces/" in url else (200, raw, True)))
+
+    def test_docker_wrapped_loki_access_correlates_without_changing_full_coverage(self):
+        result = self.collect_loki_lines([self.docker_line(), self.docker_line("operational notice", stream="stderr")])
+        self.assertEqual(result["planes"]["loki"]["status"], "PASS")
+        self.assertEqual(result["diagnostics"]["loki"]["access_matches"], 1)
+        self.assertEqual(result["diagnostics"]["loki"]["formats"], {
+            "plain_lines": 0, "docker_lines": 2, "invalid_envelopes": 0, "stdout_lines": 1, "stderr_lines": 1})
+        self.assertEqual(result["coverage"]["status"], "UNCONFIRMED")
+        for name in ("dp_access", "dp_error", "konnect_analytics"):
+            self.assertEqual(result["planes"][name]["status"], "UNCONFIRMED")
+        self.assertNotIn("operational notice", compact(result))
+
+    def test_invalid_or_out_of_window_docker_envelope_cannot_correlate(self):
+        variants = [self.docker_line(stream="other"), self.docker_line(log=23), self.docker_line(time=None),
+            self.docker_line(time="not-a-time"), self.docker_line(time=datetime.now().isoformat()),
+            self.docker_line(time=(datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()),
+            self.docker_line(time=(datetime.now(timezone.utc) + timedelta(minutes=1)).isoformat()),
+            self.docker_line(log=self.access_line() + "\nsecond record\n"),
+            self.docker_line(extra="unknown envelope field"),
+            self.docker_line()[:-1] + ',"stream":"stdout"}',
+            self.docker_line()[:-1]]
+        for index, line in enumerate(variants):
+            with self.subTest(variant=index):
+                result = self.collect_loki_lines([line])
+                self.assertEqual(result["planes"]["loki"]["status"], "UNCONFIRMED")
+                self.assertEqual(result["diagnostics"]["loki"]["access_matches"], 0)
+                self.assertEqual(result["diagnostics"]["loki"]["formats"]["invalid_envelopes"], 1)
+
+    def test_mixed_plain_and_docker_duplicate_access_is_not_unique(self):
+        result = self.collect_loki_lines([self.access_line(), self.docker_line()])
+        self.assertEqual(result["diagnostics"]["loki"]["access_matches"], 2)
+        self.assertEqual(result["planes"]["loki"]["status"], "UNCONFIRMED")
+
+    def test_docker_stderr_cannot_masquerade_as_native_stdout_access(self):
+        result = self.collect_loki_lines([self.docker_line(stream="stderr")])
+        self.assertEqual(result["diagnostics"]["loki"]["access_matches"], 0)
+        self.assertEqual(result["planes"]["loki"]["status"], "UNCONFIRMED")
+
+    def test_valid_access_cannot_hide_an_invalid_docker_record(self):
+        result = self.collect_loki_lines([self.docker_line(), self.docker_line(time="invalid")])
+        self.assertEqual(result["diagnostics"]["loki"]["access_matches"], 1)
+        self.assertEqual(result["planes"]["loki"]["status"], "UNCONFIRMED")
+
+    def test_docker_decoding_never_replaces_full_response_leak_scan(self):
+        for index, line in enumerate((self.docker_line(PII_SENTINELS[0], stream="stderr"),
+                                     self.docker_line(extra={"original_text": "synthetic"}))):
+            with self.subTest(variant=index):
+                result = self.collect_loki_lines([self.docker_line(), line])
+                self.assertEqual(result["planes"]["loki"]["status"], "FAIL")
+                self.assertNotIn(PII_SENTINELS[0], compact(result))
+
+    def test_arbitrary_json_log_field_and_nested_envelope_are_not_access_records(self):
+        for line in (compact({"log": self.access_line()}), self.docker_line(self.docker_line())):
+            result = self.collect_loki_lines([line])
+            self.assertEqual(result["diagnostics"]["loki"]["access_matches"], 0)
+            self.assertEqual(result["planes"]["loki"]["status"], "UNCONFIRMED")
+
     def trace(self, trace_id=RUN, service="ai-gateway", project="agent-mcp-e2e-demo"):
         return {"batches": [{"resource": {"attributes": [
             {"key": "project", "value": {"stringValue": project}},

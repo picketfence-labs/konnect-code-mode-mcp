@@ -126,6 +126,8 @@ Lokiはログ本文に加えてラベルを含むJSON応答全体を漏出検査
 
 Gateway応答の`X-Kong-Request-Id`は全headerの漏出検査後、32桁小文字hexが1件だけの場合に限り保存します。collectorは同じPod/時間窓内で、既定Kong access形式のPOST path・HTTP status・末尾request IDがすべて一致する行が1件だけなら、stdout/Lokiと当回の要求を関連付けます。run IDの単純な文字列一致との診断を分け、ID欠落・異path/status・重複・任意JSONへの埋込みはこの相関の根拠にしません。これは返却された範囲の相関であり、access/errorの独立した全量収集やログ網羅性を証明しません。
 
+LokiにDockerの`log`・`stream`・`time`のJSON envelopeが残る場合は、3 fieldの一意性・型・stdout/stderr・同じ試行時間窓を確認し、1層だけ復号します。単一stdout行だけをaccess相関へ使い、stderrや任意JSONへの埋込み、再帰的envelope、重複field、複数行、時刻不明/窓外は相関の根拠にしません。不正なenvelopeが混在すれば収集の完全性は未確認です。復号後もラベルとenvelopeを含む元JSON応答全体を漏出検査し、stream別の件数は診断に限ります。これだけで独立access/errorの全量を確認済みにはしません。
+
 未接続のaccess/error log・Konnect analytics、log rotation、export routing、sampling、retentionの未確認をPASSにしません。APIから返った範囲の検査と全sinkの網羅性は別です。欠落や打切りはUNCONFIRMED、漏出はFAILです。実行はcoverageが揃わなければexit2で止まり、実機の全S0受入を発行しません。
 
 ## ローカル検証と停止

@@ -126,6 +126,8 @@ Loki scans the entire JSON response, including labels, for leaks. Tempo examines
 
 After scanning all response headers for leaks, the client retains X-Kong-Request-Id only when it is a single 32-character lowercase hex value. The collector can correlate stdout/Loki without the run ID when exactly one default Kong access record matches that response ID, the POST path and the observed HTTP status within the same Pod/time window. Missing IDs, wrong paths/statuses, duplicate records and IDs embedded in arbitrary JSON do not establish this correlation. Diagnostics distinguish run-ID presence from native access matches. This does not establish separate access/error completeness or all-log coverage.
 
+When Loki retains Docker JSON envelopes, the collector decodes exactly one layer after checking unique `log`/`stream`/`time` fields, their types, stdout/stderr and a timestamp inside the same trial window. Only a single stdout record can establish access correlation. Stderr, arbitrary JSON embeddings, nested envelopes, duplicate fields, multiline records and unknown/out-of-window timestamps cannot establish it. A malformed envelope keeps completeness unconfirmed even alongside a valid match. The full original response, including labels and envelopes, still undergoes leak inspection; per-stream counts are diagnostics and do not establish independent access/error completeness.
+
 Unconnected access/error logs and Konnect analytics, log rotation, export routing, sampling and retention are not proven by returned query data. Missing/truncated data is UNCONFIRMED and leakage is FAIL. Incomplete coverage exits 2 and does not issue full live S0 acceptance.
 
 ## Validate locally and stop

@@ -163,6 +163,56 @@ def access_correlation(lines, request_id, path, status):
     return sum(bool(pattern.fullmatch(line)) for line in lines)
 
 
+def loki_log_records(values, start, end):
+    """Decode one Docker log envelope; keep malformed/partial records incomplete."""
+    records, access_records = [], []
+    diagnostics = {"plain_lines": 0, "docker_lines": 0, "invalid_envelopes": 0,
+                   "stdout_lines": 0, "stderr_lines": 0}
+
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("duplicate_log_envelope_key")
+            result[key] = value
+        return result
+
+    for line in values:
+        if not isinstance(line, str):
+            diagnostics["invalid_envelopes"] += 1
+            continue
+        try:
+            body = json.loads(line, object_pairs_hook=unique_object)
+        except ValueError:
+            # Ordinary access text is not JSON; malformed JSON cannot be an envelope.
+            if line.lstrip().startswith("{"):
+                diagnostics["invalid_envelopes"] += 1
+                continue
+            body = None
+        if isinstance(body, dict) and "log" in body and ("stream" in body or "time" in body):
+            try:
+                if (set(body) != {"log", "stream", "time"} or not isinstance(body["log"], str)
+                        or body["stream"] not in ("stdout", "stderr") or not isinstance(body["time"], str)
+                        or not start <= parse_time(body["time"]) <= end):
+                    raise ValueError("invalid_log_envelope")
+                text = body["log"].removesuffix("\n")
+                if not text or "\n" in text or "\r" in text:
+                    raise ValueError("partial_or_multiline_log_envelope")
+            except (ValueError, TypeError):
+                diagnostics["invalid_envelopes"] += 1
+                continue
+            diagnostics["docker_lines"] += 1
+            diagnostics[body["stream"] + "_lines"] += 1
+            records.append(text)
+            if body["stream"] == "stdout":
+                access_records.append(text)
+        else:
+            diagnostics["plain_lines"] += 1
+            records.append(line)
+            access_records.append(line)
+    return records, access_records, diagnostics
+
+
 def collect_observations(config, *, runner=command, getter=get_bytes):
     run_id = config.get("run_id", "")
     if not re.fullmatch(r"[a-f0-9]{32}", run_id):
@@ -234,13 +284,16 @@ def collect_observations(config, *, runner=command, getter=get_bytes):
                 if body.get("status") != "success" or body.get("data", {}).get("resultType") != "streams":
                     continue
                 values = [value[1] for stream in body["data"]["result"] for value in stream.get("values", [])]
-                payload = "\n".join(values).encode()
-                loki_access_matches = access_correlation(values, *access_args)
-                complete = len(values) < 500 and (run_id.encode() in payload or loki_access_matches == 1) and stable
+                records, access_records, formats = loki_log_records(values, start, end)
+                payload = "\n".join(records).encode()
+                loki_access_matches = access_correlation(access_records, *access_args)
+                complete = (len(values) < 500 and not formats["invalid_envelopes"]
+                            and (run_id.encode() in payload or loki_access_matches == 1) and stable)
                 # Labels and other response fields can also carry a leaked value.
                 planes[kind] = inspect_payload(received, markers, credentials, complete=complete)
                 diagnostics["loki"] = {"line_count": len(values), "run_seen": run_id.encode() in payload,
-                                       "access_matches": loki_access_matches, "limit_reached": len(values) >= 500}
+                                       "access_matches": loki_access_matches, "limit_reached": len(values) >= 500,
+                                       "formats": formats}
             else:
                 correlation = trace_correlation(body, run_id)
                 diagnostics["tempo"] = correlation
