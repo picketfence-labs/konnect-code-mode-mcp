@@ -369,3 +369,12 @@ Use a run-specific fixture Service before CP configuration refers to it, then ve
 S0-05はclientのtool構造/非PII値が一致したが、2.3.3のcontent:null応答で出力Sanitizer RPC0回となり、unit Gatewayが仮定した5段に一致しなかった。実4段に合わせて、非PII構造保持の11観測面と未実行の出力PII面を明示する。tool引数のPII除去を証明したとはしない。client全体の漏出検査、PII混入負例、RPC実行/FAILを除外できないmerge対照を維持する。
 
 S0-15-guardは内部URLに公開modelを送る入力不整合で500だった。内部modelへ直し、同じ通常callerの403/下流0を新runで確認する。元FAILは削除しない。各試行後のCP/Kubernetes/key/forward撤去とGateway復帰はPASS。通常callerの実装不具合やACL成功と誤分類しない。
+
+
+## 2026-12-11 — S0本文境界のPII制約とHTTP期待値の修正
+
+S0-13の65536-byte要求はGatewayでHTTP500となり、実PII RPCが400、Provider/Guard呼出し0だった。固定PII imageをnetwork none/UID10001/read-onlyで再現すると、Sudachiが1テキスト49149 bytesを超える65415-byte入力を拒否した。tokenを空白で分割しても同じ400であり、単一token長の問題とは区別した。約32KiBの2テキストは実PIIのHTTP200と内容保持に成功した。
+
+Gatewayの総body上限とPII単一text上限を分離し、S0-13は同じ65536/65537 bytesを2メッセージで生成する。観測projectionは2番目以降の内容/roleも含め、改変・role変更・欠落を負例にした。65537-byteは保存済みparse-request分岐の厳密なHTTP400と実機の下流0に照合し、ハーネスの誤った期待413を修正した。実Provider/Lakera送信0、公開入口65536-byte制限とPII image/モデル/マスク処理は維持。旧FAILと撤去・切戻し証跡を保持する。
+
+再開時に既存GatewayのOOM履歴1回を検出し、POST前に停止した。現在ReadyのPodに対して起動前のrestart数を保存値へbindingし、試験用rollout後restart0・試験中のdrift拒否・切戻し時の同Deployment UID/元spec/Ready/CP同期確認を維持して続行した。資源上限や認証を変更していない。残件は段階台帳/grant、全sink網羅性と独立reviewで、正常な終了コードを全S0受入としない。

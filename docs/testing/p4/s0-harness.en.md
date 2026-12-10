@@ -182,3 +182,9 @@ Five helper unit controls and twelve real Gunicorn HTTP conditions in the same i
 On 2.3.3, a tool-only reply (`content: null`) retained tool_calls but made zero output Sanitizer RPC calls. The S0-05 unit Gateway and expected stage sequence now match those four observed stages. The report explicitly records the output PII plane as unexercised, with no tool-argument sanitization proof, and limits coverage to eleven planes. It does not claim twelve-plane coverage or PII redaction inside tool arguments. Full-byte client leak checks remain: injected PII in tool arguments fails. This exclusion cannot hide a normal reply, an actual output RPC, or a failed observation.
 
 S0-15 pairs each internal URL with its correct body model (`e2e-s0-guard` or `e2e-s0-provider`) before testing the ordinary caller's ACL. The old request kept the public model and returned 500; retain it as a failure against the expected 403. Verify 403 and zero downstream calls for the correctly routed request separately.
+
+## Request-body boundaries and the PII text limit
+
+S0-13 checks the public Gateway's total JSON-body boundary at 65536/65537 bytes. The Japanese PII image's Sudachi tokenizer has a separate 49149-byte limit per text, so the boundary fixture uses two messages below that limit. The total body size stays exact, and the Provider observation checks both message contents and roles. This does not prove support for a single 65536-byte text. The earlier single-text HTTP500 (PII RPC400) remains a failed result.
+
+The oversized 65537-byte request must receive HTTP400 from the AI Gateway body parser. The saved source branch and observed zero downstream calls support correcting the harness's earlier 413 expectation. An arbitrary 4xx/5xx response is not accepted. Internal-route bypass negatives select their internal Model before testing the ACL's 403 denial.

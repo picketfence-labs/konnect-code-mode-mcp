@@ -16,7 +16,7 @@ from gateway_s0 import (MIXED_SHA, ORIGINAL, assert_json_preserved, compact, pri
                         response_request_id, run_variant)
 from s0_collect_observations import access_correlation, collect_observations, trace_correlation, verify_gateway_identity
 from s0_fixtures import FixtureServer, PII_SENTINELS
-from s0_observer import projection_digest
+from s0_observer import projection_digest, request_projection
 from s0_pii_relay import PIIRelay, pii_target
 
 RUN = "a" * 32
@@ -87,7 +87,7 @@ class GatewayTransportUnitStub(QuietHandler):
         size = int(self.headers["Content-Length"])
         raw = self.rfile.read(size)
         if size > 65536:
-            self.send(413, {"error": "unit_body_limit"})
+            self.send(400, {"error": "unit_body_limit"})
             return
         if self.headers.get("E2E-Runtime-Key") != "S0_CALLER_KEY_SYNTHETIC_ONLY":
             self.send(401, {"error": "unit_auth"})
@@ -168,7 +168,7 @@ class ServerTests(unittest.TestCase):
                   "fixture_settle_ms": 300 if "timeout" in chosen["scenario"] else 0,
                   "native_timeout_ms": 40,
                   "expected_http_status": 200 if chosen["success"] else 401 if case.startswith("S0-14") else
-                      403 if case.startswith("S0-15") else 413 if case == "S0-13-65537" else 503}
+                      403 if case.startswith("S0-15") else 400 if case == "S0-13-65537" else 503}
         identity = lambda _scope: {"verified": True, "restart_count": 0}
         return upstream, fixture, input_relay, output_relay, gateway, config, identity
 
@@ -336,6 +336,23 @@ class ContractTests(unittest.TestCase):
             self.assertIn("/internal/"+target+"/", case["path"])
             self.assertFalse(case["success"])
             self.assertEqual(case["phases"], [])
+
+    def test_body_boundary_uses_valid_pii_text_sizes_and_checks_all_messages(self):
+        for size in (65536, 65537):
+            chosen = recipe("S0-13-" + str(size))
+            self.assertEqual(len(chosen["raw"]), size)
+            self.assertEqual(len(chosen["request"]["messages"]), 2)
+            self.assertTrue(all(0 < len(row["content"].encode()) < 49149
+                                for row in chosen["request"]["messages"]))
+            baseline = request_projection(chosen["request"])
+            changed = json.loads(chosen["raw"])
+            changed["messages"][1]["content"] += "changed"
+            self.assertNotEqual(request_projection(changed), baseline)
+            changed = json.loads(chosen["raw"])
+            changed["messages"][1]["role"] = "system"
+            self.assertNotEqual(request_projection(changed), baseline)
+            changed["messages"].pop()
+            self.assertNotEqual(request_projection(changed), baseline)
 
     def test_exact_original_fixture_and_profile_matching_marker(self):
         import hashlib

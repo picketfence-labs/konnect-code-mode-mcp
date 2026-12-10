@@ -126,6 +126,10 @@ def request_projection(body, profile="control"):
         message = body["messages"][0]
         content = projection_digest(message["content"], profile)
         selected = {"content_sha256": content, "role": message["role"]}
+        if len(body["messages"]) > 1:
+            selected["additional_messages"] = [
+                {"content_sha256": projection_digest(row["content"], profile), "role": row["role"]}
+                for row in body["messages"][1:]]
         for key in ("tools", "tool_choice", "response_format"):
             if key in body:
                 selected[key] = body[key]

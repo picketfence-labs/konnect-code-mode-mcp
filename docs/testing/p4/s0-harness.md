@@ -182,3 +182,9 @@ helperの5単体条件と、同image・network none・UID10001・実Gunicorn HTT
 2.3.3のtool-only応答（`content: null`）では、tool_callsの構造は維持されるが出力SanitizerのRPCは0回だった。S0-05の非PII構造保持を常に5段の実行証拠とみなしていたunit Gatewayと期待段数を、観測した4段へ合わせた。reportには出力PII面を「未実行、tool引数のサニタイズ証明なし」と明記し、観測範囲は11面に限定する。12面PASSやtool引数のPII除去を主張しない。clientの全byte漏出検査は残り、tool引数への合成PII混入はFAILになる。通常応答や、RPC実行/FAILが存在するreportからこの面を除外することはできない。
 
 S0-15は内部段のURLだけでなくbodyのmodelも`e2e-s0-guard`または`e2e-s0-provider`へ合わせ、同じ通常callerでACL拒否を確認する。公開用modelのまま送った旧試行は500となり、ACLの期待403と異なるFAILとして保全した。正確なmodelを持つ要求に対する403と下流0件を別に検証する。
+
+## 本文サイズ境界とPIIテキスト上限
+
+S0-13はGateway公開入口のJSON本文サイズ65536/65537 bytesを検査します。日本語PII imageのSudachiには1テキスト49149 bytesの別上限があるため、境界fixtureは各上限内の2メッセージを使います。総body bytesは変えず、Providerで両メッセージの内容とroleを照合します。単一textが65536 bytesまで処理できる保証ではありません。旧単一textのHTTP500（PII RPCは400）は失敗証拠として保持します。
+
+65537-byteはAI Gatewayのbody parserがHTTP400で拒否する契約です。保存済みsourceのparse-request分岐と実機の下流呼出しゼロで照合し、従来ハーネスの期待413を修正しました。400から599までの任意拒否を合格にすることはありません。内部guard/providerへの迂回ケースでは、その内部Model名を指定してACLの403を検査します。

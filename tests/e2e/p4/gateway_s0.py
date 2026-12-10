@@ -72,9 +72,13 @@ def recipe(case):
         result.update(scenario=scenario, success=False, phases=list(FLOW[:length]))
     elif case in ("S0-13-65536", "S0-13-65537"):
         size = int(case.rsplit("-", 1)[1])
-        result["request"]["messages"][0]["content"] = ""
+        # Exercise the Gateway's total JSON-body boundary with two individually
+        # valid PII texts. Sudachi rejects a single text above 49149 bytes.
+        result["request"]["messages"] = [{"role": "user", "content": ""}, {"role": "user", "content": ""}]
         padding = size - len(compact(result["request"]).encode())
-        result["request"]["messages"][0]["content"] = "x" * padding
+        first = padding // 2
+        result["request"]["messages"][0]["content"] = "x" * first
+        result["request"]["messages"][1]["content"] = "x" * (padding - first)
         result.update(success=size == 65536, phases=list(FLOW) if size == 65536 else [])
     elif case in ("S0-14-missing", "S0-14-wrong"):
         result.update(success=False, phases=[], key_mode=case.rsplit("-", 1)[1])
