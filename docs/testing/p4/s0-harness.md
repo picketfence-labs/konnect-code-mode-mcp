@@ -124,6 +124,8 @@ stdoutは指定Pod UID/containerの時間窓とbyte上限、Lokiは専用namespa
 
 Lokiはログ本文に加えてラベルを含むJSON応答全体を漏出検査します。Tempoは`batches`または`resourceSpans`内の実spanを調べ、全spanのtrace IDと有効なspan ID、Project属性が一致し、`ai-gateway`または`kong-gateway`のspanがある場合だけ、返ったtraceの相関を確認済みとします。hex/base64のIDと`scopeSpans`/`instrumentationLibrarySpans`を扱い、エラー文や任意属性にrun IDが含まれるだけでは受理しません。宣言されたresource属性の照合であり、送信元の認証や全hop/全sinkの網羅性は別です。診断にはLokiの行数・run ID有無・上限到達、Tempoのspan数・Gateway span数・相関判定だけを残します。
 
+Gateway応答の`X-Kong-Request-Id`は全headerの漏出検査後、32桁小文字hexが1件だけの場合に限り保存します。collectorは同じPod/時間窓内で、既定Kong access形式のPOST path・HTTP status・末尾request IDがすべて一致する行が1件だけなら、stdout/Lokiと当回の要求を関連付けます。run IDの単純な文字列一致との診断を分け、ID欠落・異path/status・重複・任意JSONへの埋込みはこの相関の根拠にしません。これは返却された範囲の相関であり、access/errorの独立した全量収集やログ網羅性を証明しません。
+
 未接続のaccess/error log・Konnect analytics、log rotation、export routing、sampling、retentionの未確認をPASSにしません。APIから返った範囲の検査と全sinkの網羅性は別です。欠落や打切りはUNCONFIRMED、漏出はFAILです。実行はcoverageが揃わなければexit2で止まり、実機の全S0受入を発行しません。
 
 ## ローカル検証と停止

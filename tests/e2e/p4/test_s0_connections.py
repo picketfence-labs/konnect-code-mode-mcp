@@ -12,8 +12,9 @@ import tempfile
 import threading
 import unittest
 
-from gateway_s0 import (MIXED_SHA, ORIGINAL, assert_json_preserved, compact, private_key, recipe, run_variant)
-from s0_collect_observations import collect_observations, trace_correlation, verify_gateway_identity
+from gateway_s0 import (MIXED_SHA, ORIGINAL, assert_json_preserved, compact, private_key, recipe,
+                        response_request_id, run_variant)
+from s0_collect_observations import access_correlation, collect_observations, trace_correlation, verify_gateway_identity
 from s0_fixtures import FixtureServer, PII_SENTINELS
 from s0_observer import projection_digest
 from s0_pii_relay import PIIRelay, pii_target
@@ -77,6 +78,11 @@ class PIITransportUnitStub(QuietHandler):
 
 class GatewayTransportUnitStub(QuietHandler):
     """Only exercises harness connections; never used as a Gateway substitute in S0."""
+    def end_headers(self):
+        for name, value in getattr(self.server, "response_headers", ()):
+            self.send_header(name, value)
+        super().end_headers()
+
     def do_POST(self):
         size = int(self.headers["Content-Length"])
         raw = self.rfile.read(size)
@@ -162,6 +168,18 @@ class ServerTests(unittest.TestCase):
                       403 if case.startswith("S0-15") else 413 if case == "S0-13-65537" else 503}
         identity = lambda _scope: {"verified": True, "restart_count": 0}
         return upstream, fixture, input_relay, output_relay, gateway, config, identity
+
+    def test_harness_retains_request_id_after_leak_scan_and_rejects_duplicate_ids(self):
+        for response_headers, expected_id, behavior in (
+            ([("X-Kong-Request-Id", "c" * 32)], "c" * 32, "PASS"),
+            ([("X-Kong-Request-Id", "c" * 32), ("x-kong-request-id", "d" * 32)], None, "PASS"),
+            ([("X-Kong-Request-Id", "c" * 32), ("Authorization", "synthetic-value")], None, "FAIL")):
+            with self.subTest(headers=[name for name, _ in response_headers]):
+                _, _, _, _, gateway, config, identity = self.chain()
+                gateway.response_headers = response_headers
+                report = run_variant(config, "S0-01", identity_reader=identity, unit=True)
+                self.assertEqual(report["behavior_status"], behavior)
+                self.assertEqual(report.get("gateway_request_id"), expected_id)
 
     def test_rpc_bytes_preserved_with_no_incoming_credentials_forwarded(self):
         upstream, fixture, input_relay, *_ = self.chain("S0-04")
@@ -321,6 +339,56 @@ class ContractTests(unittest.TestCase):
 
 
 class CollectorTests(unittest.TestCase):
+    def access_line(self, request_id="c" * 32, path="/e2e/s0/llm/v1/chat/completions", status=200):
+        return '127.0.0.1 - - [10/Dec/2026:06:00:00 +0000] "POST ' + path + ' HTTP/1.1" ' + str(status) + ' 670 "-" "-" kong_request_id: "' + request_id + '"'
+
+    def test_only_one_validated_response_request_id_is_retained(self):
+        self.assertEqual(response_request_id({"X-Kong-Request-Id": "c" * 32}), "c" * 32)
+        for headers in ({}, {"x-kong-request-id": "credential-value"},
+                        {"x-kong-request-id": "c" * 32 + ", " + "c" * 32},
+                        {"X-Kong-Request-Id": "c" * 32, "x-kong-request-id": "d" * 32},
+                        {"x-kong-request-id": "c" * 32 + "\n"}):
+            self.assertIsNone(response_request_id(headers))
+
+    def test_native_access_record_requires_response_id_path_and_status(self):
+        args = ("c" * 32, "/e2e/s0/llm/v1/chat/completions", 200)
+        self.assertEqual(access_correlation([self.access_line()], *args), 1)
+        for line in (self.access_line("d" * 32), self.access_line(path="/unrelated"),
+                     self.access_line(status=500), compact({"echo": self.access_line()}), "id=" + "c" * 32):
+            self.assertEqual(access_correlation([line], *args), 0)
+        self.assertEqual(access_correlation([self.access_line()] * 2, *args), 2)
+
+    def test_response_id_correlates_stdout_and_loki_without_run_id(self):
+        config = self.config()
+        config.update(gateway_request_id="c" * 32, request_path="/e2e/s0/llm/v1/chat/completions", http_status=200,
+                      window_end=(datetime.now(timezone.utc) + timedelta(seconds=1)).isoformat())
+        base_runner = self.runner([])
+        def runner(argv):
+            if "logs" in argv:
+                return 0, (datetime.now(timezone.utc).isoformat() + " " + self.access_line()).encode()
+            return base_runner(argv)
+        def getter(url):
+            if "/api/traces/" in url:
+                return 404, b"", True
+            return 200, compact({"status": "success", "data": {"resultType": "streams", "result": [
+                {"values": [["1", self.access_line()]]}]}}).encode(), True
+        result = collect_observations(config, runner=runner, getter=getter)
+        self.assertFalse(result["diagnostics"]["stdout_run_seen"])
+        for plane in ("dp_stdout", "loki"):
+            self.assertEqual(result["planes"][plane]["status"], "PASS")
+        self.assertEqual(result["diagnostics"]["stdout_access_matches"], 1)
+        self.assertEqual(result["diagnostics"]["loki"]["access_matches"], 1)
+        self.assertEqual(result["coverage"]["status"], "UNCONFIRMED")
+        self.assertEqual(result["planes"]["dp_access"]["status"], "UNCONFIRMED")
+
+    def test_duplicate_access_records_do_not_establish_unique_correlation(self):
+        config = self.config()
+        config.update(gateway_request_id="c" * 32, request_path="/e2e/s0/llm/v1/chat/completions", http_status=200)
+        raw = compact({"status": "success", "data": {"resultType": "streams", "result": [
+            {"values": [["1", self.access_line()], ["2", self.access_line()]]}]}}).encode()
+        result = collect_observations(config, runner=self.runner([]), getter=lambda _url: (200, raw, True))
+        self.assertEqual(result["planes"]["loki"]["status"], "UNCONFIRMED")
+
     def trace(self, trace_id=RUN, service="ai-gateway", project="agent-mcp-e2e-demo"):
         return {"batches": [{"resource": {"attributes": [
             {"key": "project", "value": {"stringValue": project}},

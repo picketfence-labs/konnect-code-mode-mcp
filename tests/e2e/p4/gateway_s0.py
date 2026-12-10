@@ -97,9 +97,20 @@ def http_request(url, method="GET", raw=None, headers=None, timeout=8):
         received = response.read(262145)
         if len(received) > 262144:
             raise ValueError("s0_response_limit")
-        return response.status, received, dict(response.getheaders())
+        response_headers = {}
+        for name, value in response.getheaders():
+            name = name.lower()
+            response_headers[name] = response_headers[name] + ", " + value if name in response_headers else value
+        return response.status, received, response_headers
     finally:
         connection.close()
+
+
+def response_request_id(headers):
+    values = [value for name, value in headers.items() if name.lower() == "x-kong-request-id"]
+    if len(values) == 1 and isinstance(values[0], str) and re.fullmatch(r"[a-f0-9]{32}", values[0]):
+        return values[0]
+    return None
 
 
 def private_key(path):
@@ -262,6 +273,10 @@ def run_variant(config, case, *, requester=http_request, identity_reader=verify_
         report["planes"]["client"] = client
         if client["status"] == "FAIL" or any(name.lower() in ("e2e-runtime-key", "authorization") for name in response_headers):
             raise ValueError("s0_client_leak")
+        # Only retain the validated server request ID after the complete header leak scan.
+        gateway_request_id = response_request_id(response_headers)
+        if gateway_request_id:
+            report["gateway_request_id"] = gateway_request_id
         if status != expected_status:
             raise ValueError("s0_unexpected_http_status")
         if chosen["success"]:
@@ -322,7 +337,9 @@ def run_variant(config, case, *, requester=http_request, identity_reader=verify_
     if config.get("observe") and not unit:
         observation_config = {**config["observe"], "run_id": run_id, "gateway": config["gateway"],
             "window_start": report["window_start"], "window_end": report["window_end"],
-            "sentinels": list(PII_SENTINELS), "credentials": credentials}
+            "sentinels": list(PII_SENTINELS), "credentials": credentials,
+            "gateway_request_id": report.get("gateway_request_id"), "request_path": chosen["path"],
+            "http_status": report.get("http_status")}
         try:
             observations = collect_observations(observation_config)
             report["observations"] = observations

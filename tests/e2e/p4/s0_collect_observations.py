@@ -150,6 +150,19 @@ def trace_correlation(body, run_id):
     return summary
 
 
+def access_correlation(lines, request_id, path, status):
+    """Match the response ID to one default Kong access record, not any echoed ID."""
+    if not isinstance(request_id, str) or not re.fullmatch(r"[a-f0-9]{32}", request_id):
+        return 0
+    if path not in ("/e2e/s0/llm/v1/chat/completions", "/e2e/s0/internal/guard/v1/chat/completions",
+                    "/e2e/s0/internal/provider/v1/chat/completions") or type(status) is not int or not 100 <= status <= 599:
+        return 0
+    pattern = re.compile(r'^\S+ - \S+ \[[^\]\r\n]+\] "POST ' + re.escape(path)
+                         + r' HTTP/[0-9.]+" ' + str(status)
+                         + r' [0-9]+ "[^"\r\n]*" "[^"\r\n]*" kong_request_id: "' + request_id + r'"$')
+    return sum(bool(pattern.fullmatch(line)) for line in lines)
+
+
 def collect_observations(config, *, runner=command, getter=get_bytes):
     run_id = config.get("run_id", "")
     if not re.fullmatch(r"[a-f0-9]{32}", run_id):
@@ -191,11 +204,15 @@ def collect_observations(config, *, runner=command, getter=get_bytes):
     after = verify_gateway_identity(scope, runner)
     stable = after["verified"] and identity["restart_count"] == after["restart_count"]
     data = b"\n".join(selected)
-    matched = run_id.encode() in data
+    access_args = (config.get("gateway_request_id"), config.get("request_path"), config.get("http_status"))
+    access_matches = access_correlation([line.decode(errors="replace") for line in selected], *access_args)
+    matched_run = run_id.encode() in data
+    matched = matched_run or access_matches == 1
     planes["dp_stdout"] = inspect_payload(data, markers, credentials, complete=bool(code == 0 and len(raw) < LIMIT
         and timestamp_complete and stable and matched))
     planes["dp_stdout"]["scope"] = "selected Pod current log stream/window; other files/rotation/export routes not proven"
-    diagnostics = {"pod_stable": stable, "stdout_run_seen": matched, "stdout_limit_reached": len(raw) >= LIMIT}
+    diagnostics = {"pod_stable": stable, "stdout_run_seen": matched_run,
+                   "stdout_access_matches": access_matches, "stdout_limit_reached": len(raw) >= LIMIT}
     for kind in ("loki", "tempo"):
         base = config.get(kind + "_url")
         if not base:
@@ -218,11 +235,12 @@ def collect_observations(config, *, runner=command, getter=get_bytes):
                     continue
                 values = [value[1] for stream in body["data"]["result"] for value in stream.get("values", [])]
                 payload = "\n".join(values).encode()
-                complete = len(values) < 500 and run_id.encode() in payload and stable
+                loki_access_matches = access_correlation(values, *access_args)
+                complete = len(values) < 500 and (run_id.encode() in payload or loki_access_matches == 1) and stable
                 # Labels and other response fields can also carry a leaked value.
                 planes[kind] = inspect_payload(received, markers, credentials, complete=complete)
                 diagnostics["loki"] = {"line_count": len(values), "run_seen": run_id.encode() in payload,
-                                       "limit_reached": len(values) >= 500}
+                                       "access_matches": loki_access_matches, "limit_reached": len(values) >= 500}
             else:
                 correlation = trace_correlation(body, run_id)
                 diagnostics["tempo"] = correlation
