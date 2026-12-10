@@ -339,3 +339,12 @@ Use a run-specific fixture Service before CP configuration refers to it, then ve
 - **修正**: 共有Promtailを変えず、collectorで厳格なDocker envelopeを1層だけ復号する。重複/未知field、stream/type/time不正、窓外/複数行、stderrによるaccess相関を拒否し、元の応答全体の漏出検査と独立access/error・analyticsの未確認を維持する。plain形式も維持する。
 - **検証と境界**: Docker正常、異常envelope、plainとの重複、stderr偽装、不正行混在、envelope内漏出、任意JSON/再帰包み込みの7回帰を追加した。実装者の確認であり独立reviewではない。追加Gateway POST/配備/共有観測設定変更0、実Provider/Lakera0、live disarmed。既存dirty差分は保持し、今回の追記だけを保存対象とする。追加の実機試行は別の具体範囲の本人判断後。
 - **指針・権限の摩擦**: 特になし。
+
+
+## 2026-12-10: S0の独立access/errorとUS analyticsの読取元を具体化
+
+- **観測**: MCPは同じhashi-sandbox組織の取得200、専用Gateway地域アクセス403。Kubernetesのmerged logsは取得できるが、PodLogOptions.streamはAll/Stdout/StderrともForbidden: may not be specifiedで拒否された。
+- **解決した読取経路**: Kong公式platform-apiのAnalytics v2仕様を確認し、既存CLIでUS /v2/metricsへr2の1分窓・専用Gatewayをquery。DP node一致のai_request_count5/total_tokens45/cost0を得た。内部モデル呼出数を利用者のPOST数/実請求に読み替えない。既存Promtailのread-only mountでも、同node・Pod UID・Docker container IDで束縛した1ファイルを読めた。raw本文は保存/表示せず、feature gate/共有Promtail/権限は変更していない。
+- **実装**: Gateway clientと別processの任意ホスト観測器を追加。既定describe、現行run時間窓、生存caller key、fresh Pod/owner/mount/ID、rotationなし、上限と両stream陽性対照を要求する。US queryはCLI pin/同期node/config版/二重filter/正確な返却窓を照合し、欠測やdriftは未確認、漏出はFAIL。管理PATを観測JSONやGateway clientへ渡さない。
+- **受入境界**: unit fixtureと既存経路の読取能力を、当回の全S0受入へ繰り上げない。既存r2のcoverage/exit2を保持し、追加の実Gateway POST/配備は新previewと本人判断後。実装者reviewであり独立reviewではない。
+- **指針・権限の摩擦**: Context7月次quota超過と旧API資料URLの404は公式仕様repoで補完した。その他の改善提案は特になし。

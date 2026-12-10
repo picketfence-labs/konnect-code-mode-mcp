@@ -141,3 +141,24 @@ python3 -B -m unittest discover -s tests/e2e/p4 -p 'test_*.py' -v
 Stop the foreground fixture with Ctrl-C/SIGTERM. The client ends after one variant. A stop request alone proves neither remote cessation nor avoided charges. Record ambiguity and stop new sends. CP/Kubernetes disable/remove/readback uses the separately approved IDs/UIDs and rollback procedure.
 
 The existing `demo-repo/v0.1` tests layout and Operator/Kubernetes recipe remain. PII source/image/profile, UI/Guides and shared resource writers are unchanged. See the [P4 entry](README.en.md) and [live preview](live-integration-preview.en.md).
+
+
+## Host-side independent logs and US analytics
+
+`s0_host_observations.py` is an optional read-only host process separate from the Gateway client. Describe is the default. Even with `--execute`, it does not change resources, feature gates or logging settings, or POST to a Gateway/Provider. Existing management credentials go only to the host kongctl child environment, never the Gateway client, fixture or observation JSON. It does not issue full S0 acceptance.
+
+```sh
+python3 -B tests/e2e/p4/s0_host_observations.py --config /private/tmp/s0-host-observe.json
+python3 -B tests/e2e/p4/s0_host_observations.py --config /private/tmp/s0-host-observe.json --execute
+python3 -B tests/e2e/p4/s0_host_observations.py --config /private/tmp/s0-host-observe.json --execute --harness-report /private/tmp/s0-harness-report.json
+```
+
+Provide the same run's `run_id`, `gateway` Pod UID/container/image, `window_start`/`window_end`, `gateway_request_id`, `request_path`, `http_status` and owner-only `caller_key_file`. `node_reader` specifies the existing Promtail `namespace=observability`, `container=promtail`, `pod`, `pod_uid`, `daemonset_uid` and `image`. `analytics` specifies the dedicated `gateway_id`, current `node_id`/`config_version` and pinned `cli_path`/`cli_sha256`. Bind these to the reviewed preview and current run; never store key or PAT literals in JSON. Read before deleting the caller key, within 15 minutes of the trial, for a window no longer than 10 minutes.
+
+The reader uses the existing read-only mount, verifies the Promtail owner/UID and same-node placement, and reads only the Docker log file for the bound Gateway container ID, below 1 MiB. It requires a fresh Gateway Pod, zero restarts, proxy access=/dev/stdout and error=/dev/stderr, and no rotations before or after reading. Selected-window envelopes are scanned separately. Access requires exactly one matching response ID/path/status; both streams need nonempty positive controls. Missing data, UID/container changes, stale Pods, rotation, malformed records or limits cannot pass. Reports contain counts/hashes/verdicts, never raw logs. This observes the current file and selected window, not retention or all sinks.
+
+Analytics verifies CLI ownership/mode/hash, the US organization and a synchronized DP node/config version bound to the current Pod hostname. It queries `llm_usage` at `https://us.api.konghq.com/v2/metrics` once, filtering by both Gateway and node, enclosing the trial window in minute boundaries, and requesting ai_request_count/total_tokens/cost with at most 10 groups. Empty data, a wrong node, shifted windows, truncation or warnings remain unconfirmed. Internal model calls are not user Gateway POST counts; reported cost is not the bill. The entire response is scanned for the live caller key, synthetic PII and original metadata; credentials and raw responses are omitted from reports.
+
+The current cluster rejects `PodLogOptions.stream`; this tool does not enable it. US CLI read success does not repair the MCP regional 403. Live checks established the US query and existing mount capability only. No full S0 run has yet used this observer with the live caller key and all source bindings. Positive/negative unit fixtures do not establish live all-plane acceptance; a new concrete preview and user execution decision are still required.
+
+`--harness-report` binds the same run, time window, response ID/status and Pod UID/image, then connects the three planes in a new integrated report. It preserves the original harness report/coverage and never overwrites an existing FAIL. Integrated coverage PASS does not replace independent review or full S0 acceptance; `s0_acceptance=NOT_EVALUATED` remains. Describe does not read the harness file either.

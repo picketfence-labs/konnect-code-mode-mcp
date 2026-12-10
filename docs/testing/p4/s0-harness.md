@@ -141,3 +141,24 @@ python3 -B -m unittest discover -s tests/e2e/p4 -p 'test_*.py' -v
 fixtureはforegroundのCtrl-C/SIGTERMで停止します。clientは1 variantで終了します。停止要求だけで遠隔処理の終了や課金回避を保証せず、曖昧な処理は記録して新規送信を止めてください。CP/Kubernetesの無効化・撤去・不存在確認は、承認済みの対象ID/UIDと切戻し手順で別途行います。
 
 標準`demo-repo/v0.1`の既存tests配置とOperator/Kubernetes recipeを維持します。PII source/image/profile、UI/Guideや共有資源のwriterは変更しません。[P4入口](README.md)と[常設preview](live-integration-preview.md)を参照してください。
+
+
+## ホスト側の独立ログ・US analytics読取
+
+`s0_host_observations.py`はGateway clientと別のホストprocessで実行する任意の読取観測器です。既定はdescribeだけで、`--execute`時も資源・feature gate・ログ設定を変更せず、Gateway/ProviderへPOSTしません。管理PATは既存ホスト環境からkongctlの子processへだけ供給し、Gateway client・fixture・観測JSONへ渡しません。観測器は全S0の受入を発行しません。
+
+```sh
+python3 -B tests/e2e/p4/s0_host_observations.py --config /private/tmp/s0-host-observe.json
+python3 -B tests/e2e/p4/s0_host_observations.py --config /private/tmp/s0-host-observe.json --execute
+python3 -B tests/e2e/p4/s0_host_observations.py --config /private/tmp/s0-host-observe.json --execute --harness-report /private/tmp/s0-harness-report.json
+```
+
+設定には同じrunの`run_id`、`gateway`のPod UID/container/image、`window_start`/`window_end`、`gateway_request_id`、`request_path`、`http_status`、owner-onlyの`caller_key_file`を指定します。`node_reader`には既存Promtailの`namespace=observability`、`container=promtail`、`pod`、`pod_uid`、`daemonset_uid`、`image`を、`analytics`には専用`gateway_id`、当回`node_id`/`config_version`、固定`cli_path`/`cli_sha256`を渡します。値は実行前previewと当回bindingで照合し、JSONへkeyやPAT literalを保存しません。caller keyの撤去前、試行から15分以内に読みます。読取窓は最大10分です。
+
+ログは既存read-only mountから、同node・owner・UIDを確認したPromtailで、GatewayのDocker container IDに対応する1ファイルだけを各1MiB未満で読みます。新しいGateway Podであること、restart0、proxy access=/dev/stdout・error=/dev/stderr、前後でrotationなしを確認します。選択窓のDocker envelopeを分けて検査し、accessには同じresponse request ID/path/statusの1件一致、両streamには非空の陽性対照を要求します。欠測、UID/container変化、古いPod、rotation、不正形式、上限到達をPASSにしません。raw本文は返さず、件数/hash/verdictだけを返します。これは選択した現行ファイル・時間窓の観測であり、保持期間や全sinkの網羅性ではありません。
+
+analyticsは固定CLIのowner/mode/hash、US組織、現Pod hostnameに対応するDP nodeの同期/config版を確認し、`https://us.api.konghq.com/v2/metrics`の`llm_usage`を1回だけqueryします。Gateway/nodeで二重filterし、元窓を含む分単位の境界、ai_request_count/total_tokens/cost、最大10groupへ限定します。空・別node・時間窓変更・truncated・warningは未確認です。内部のモデル呼出数を利用者のGateway POST回数と同一視せず、costを実請求と見なしません。返却JSON全体をcaller key/合成PII/原文metadataについて検査し、環境認証値やraw応答はreportへ含めません。
+
+Kubernetesの`PodLogOptions.stream`は現在の環境では拒否されるため有効化しません。MCPの地域403をUS CLIでの読取成功と混同しません。実機ではUS queryと既存mountの読取能力まで確認済みで、この観測器を当回の生存keyと全source bindingで通したS0受入は未実施です。陽性/陰性unit fixtureの成功を実機の全観測面PASSへ繰り上げず、新しい実行範囲のpreviewと本人判断を残します。
+
+`--harness-report`は同run・時間窓・response ID/status・Pod UID/imageを照合して、新しい統合reportへ3観測面を接続します。元のharness report/coverageを保全し、既存のFAILは上書きしません。統合coverageのPASSも独立reviewや全S0受入を代行せず、`s0_acceptance=NOT_EVALUATED`を維持します。describeではharness fileも読みません。
