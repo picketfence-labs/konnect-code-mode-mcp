@@ -348,3 +348,8 @@ Use a run-specific fixture Service before CP configuration refers to it, then ve
 - **実装**: Gateway clientと別processの任意ホスト観測器を追加。既定describe、現行run時間窓、生存caller key、fresh Pod/owner/mount/ID、rotationなし、上限と両stream陽性対照を要求する。US queryはCLI pin/同期node/config版/二重filter/正確な返却窓を照合し、欠測やdriftは未確認、漏出はFAIL。管理PATを観測JSONやGateway clientへ渡さない。
 - **受入境界**: unit fixtureと既存経路の読取能力を、当回の全S0受入へ繰り上げない。既存r2のcoverage/exit2を保持し、追加の実Gateway POST/配備は新previewと本人判断後。実装者reviewであり独立reviewではない。
 - **指針・権限の摩擦**: Context7月次quota超過と旧API資料URLの404は公式仕様repoで補完した。その他の改善提案は特になし。
+
+
+## 2026-12-10: S0観測で生存hop keyも漏出検査する
+
+ホスト観測器の接続reviewで、caller keyだけでなく新しい内部hop keyも検査対象に含める必要を確認した。ホスト観測器では両owner-only fileを必須にし、Gateway harnessにも任意のhop_key_fileを追加してclient/stdout/Loki/Tempoの検査メモリへだけ渡す。request header/body/reportへは追加しない。hop keyのclient応答・node log・analytics漏出の負例を追加し、欠測をPASSへ繰り上げない。追加業務POST/配備/認証・共有設定変更0、当回実機受入は新previewと本人判断後に残す。

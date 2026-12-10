@@ -217,6 +217,8 @@ def run_variant(config, case, *, requester=http_request, identity_reader=verify_
     if chosen["key_mode"] == "wrong":
         key = "S0_WRONG_KEY_SYNTHETIC_ONLY"
     credentials = tuple(value for value in (key, *CREDENTIAL_SENTINELS) if value)
+    if not unit and config.get("hop_key_file"):
+        credentials += (private_key(config["hop_key_file"]),)
     before = identity_reader(config["gateway"])
     if not before["verified"]:
         raise ValueError("s0_gateway_identity_unconfirmed")

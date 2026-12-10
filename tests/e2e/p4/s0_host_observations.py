@@ -216,7 +216,7 @@ def collect_host_observations(config, *, runner=host_command, environ=None):
         raise ValueError("bounded_current_host_observation_required")
     validate_scope(config["gateway"])
     from gateway_s0 import private_key
-    credentials = (private_key(config["caller_key_file"]), *CREDENTIAL_SENTINELS)
+    credentials = (private_key(config["caller_key_file"]), private_key(config["hop_key_file"]), *CREDENTIAL_SENTINELS)
     identity_runner = lambda argv: runner(argv)
     before = verify_gateway_identity(config["gateway"], identity_runner)
     planes = {name: unknown() for name in HOST_PLANES}

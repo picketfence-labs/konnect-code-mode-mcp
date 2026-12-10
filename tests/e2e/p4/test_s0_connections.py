@@ -202,6 +202,23 @@ class ServerTests(unittest.TestCase):
         self.assertNotIn(PII_SENTINELS[0], json.dumps(event))
         self.assertEqual(request(input_relay, "/", raw=raw)[0], 429)
 
+    def test_host_hop_key_is_scanned_but_never_forwarded_or_retained(self):
+        _, _, _, _, gateway, config, identity = self.chain()
+        hop = "S0_LIVE_HOP_FOR_UNIT_LEAK_CHECK"
+        gateway.response_headers = [("X-Unit-Leak", hop)]
+        with tempfile.TemporaryDirectory() as directory:
+            caller_file, hop_file = Path(directory) / "caller.key", Path(directory) / "hop.key"
+            caller_file.write_text("S0_CALLER_KEY_SYNTHETIC_ONLY")
+            hop_file.write_text(hop)
+            caller_file.chmod(0o600)
+            hop_file.chmod(0o600)
+            config.update(caller_key_file=str(caller_file), hop_key_file=str(hop_file), fixture={"run_id": RUN})
+            report = run_variant(config, "S0-01", identity_reader=identity,
+                                 readiness_reader=lambda *_: {"verified": True})
+        self.assertEqual(report["behavior_status"], "FAIL")
+        self.assertEqual(report["planes"]["client"]["status"], "FAIL")
+        self.assertNotIn(hop, compact(report))
+
     def test_rpc_failures_and_timeouts_never_call_the_actual_pii_target(self):
         for case in ("S0-08", "S0-09", "S0-12-sanitizer"):
             with self.subTest(case=case):

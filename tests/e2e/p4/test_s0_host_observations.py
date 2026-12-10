@@ -20,6 +20,7 @@ UID = "12345678-1234-1234-1234-123456789abc"
 NODE_ID = "23456789-2345-2345-2345-23456789abcd"
 CONTAINER_ID = "a" * 64
 KEY = "S0_PRIVATE_CALLER_FOR_UNIT_ONLY"
+HOP = "S0_PRIVATE_HOP_FOR_UNIT_ONLY"
 TOKEN = "S0_PRIVATE_MANAGEMENT_FOR_UNIT_ONLY"
 
 
@@ -31,6 +32,9 @@ class HostObservationTests(unittest.TestCase):
         caller = root / "caller.key"
         caller.write_text(KEY)
         caller.chmod(0o600)
+        hop = root / "hop.key"
+        hop.write_text(HOP)
+        hop.chmod(0o600)
         cli = root / "kongctl"
         cli.write_text("synthetic non-executed CLI fixture")
         cli.chmod(0o700)
@@ -39,7 +43,7 @@ class HostObservationTests(unittest.TestCase):
         scope = {"context": "minikube", "namespace": "agent-mcp-e2e-demo", "pod": "e2e-ai-gateway-abc-def",
                  "pod_uid": UID, "container": "ai-gateway", "image": "kong/ai-gateway@sha256:" + "b" * 64}
         self.config = {"run_id": "a" * 32, "gateway": scope, "window_start": self.start.isoformat(),
-            "window_end": self.end.isoformat(), "caller_key_file": str(caller), "gateway_request_id": "c" * 32,
+            "window_end": self.end.isoformat(), "caller_key_file": str(caller), "hop_key_file": str(hop), "gateway_request_id": "c" * 32,
             "request_path": "/e2e/s0/llm/v1/chat/completions", "http_status": 200,
             "node_reader": {"namespace": "observability", "pod": "loki-promtail-abc", "container": "promtail",
                 "pod_uid": UID, "daemonset_uid": UID, "image": "grafana/promtail:3.5.1"},
@@ -73,6 +77,7 @@ class HostObservationTests(unittest.TestCase):
     def runner(self, argv, *, env=None, input_data=None):
         self.commands.append(argv)
         self.assertNotIn(KEY, " ".join(argv))
+        self.assertNotIn(HOP, " ".join(argv))
         self.assertNotIn(TOKEN, " ".join(argv))
         self.assertFalse(any(action in argv for action in ("create", "apply", "delete", "patch")))
         if argv[0] == self.config["analytics"]["cli_path"]:
@@ -172,6 +177,16 @@ class HostObservationTests(unittest.TestCase):
         self.assertEqual(report["coverage"]["status"], "FAIL")
         self.assertNotIn(KEY, json.dumps(report))
         self.assertNotIn(PII_SENTINELS[0], json.dumps(report))
+
+    def test_live_hop_key_is_scanned_in_logs_and_analytics_without_becoming_report_data(self):
+        self.lines.append(self.log(HOP, "stderr"))
+        report = self.collect()
+        self.assertEqual(report["planes"]["dp_error"]["status"], "FAIL")
+        self.lines.pop()
+        self.leak_response = json.dumps({"copied": HOP}).encode()
+        report = self.collect()
+        self.assertEqual(report["planes"]["konnect_analytics"]["status"], "FAIL")
+        self.assertNotIn(HOP, json.dumps(report))
 
     def test_analytics_empty_wrong_node_coarsened_warning_and_truncation_stay_unknown(self):
         for field in ("empty_analytics", "wrong_node", "wrong_window", "warning", "truncated"):
