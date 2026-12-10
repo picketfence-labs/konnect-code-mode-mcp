@@ -255,7 +255,7 @@ def collect_host_observations(config, *, runner=host_command, environ=None):
 
 def merge_host_observations(harness, host):
     """Produce a new report without changing the original harness result."""
-    from gateway_s0 import recipe
+    from gateway_s0 import recipe, exercised_planes
     identity = harness.get("observations", {}).get("identity", {})
     if (harness.get("schema") != "e2e.s0-gateway-case/v1"
             or harness.get("execution_kind") != "real-gateway-target"
@@ -268,6 +268,14 @@ def merge_host_observations(harness, host):
             or any(identity.get(key) != host["identity"].get(key) for key in ("pod_uid", "image"))
             or host.get("diagnostics", {}).get("identity_stable") is not True):
         raise ValueError("host_harness_binding_mismatch")
+    required = exercised_planes(harness["case"])
+    if "pii_output" not in required:
+        skipped = harness.get("unexercised_planes", {}).get("pii_output")
+        plane = harness.get("planes", {}).get("pii_output", {})
+        if (skipped != "2.3.3 tool-only content:null; no tool-argument sanitization proof"
+                or harness.get("fixture_counts", {}).get("rpc_calls", {}).get("output") != 0
+                or plane.get("status") != "UNCONFIRMED" or plane.get("scanned_bytes") != 0):
+            raise ValueError("tool_output_unexercised_proof_missing_or_conflicting")
     result = deepcopy(harness)
     result["schema"] = "e2e.s0-host-integrated/v1"
     result["original_harness_privacy_coverage"] = deepcopy(harness["privacy_coverage"])
@@ -275,7 +283,7 @@ def merge_host_observations(harness, host):
     for name in HOST_PLANES:
         if result["planes"].get(name, {}).get("status") != "FAIL":
             result["planes"][name] = deepcopy(host["planes"][name])
-    result["privacy_coverage"] = summarize_coverage(REQUIRED_PLANES, result["planes"])
+    result["privacy_coverage"] = summarize_coverage(required, result["planes"])
     result["s0_acceptance"] = "NOT_EVALUATED"
     return result
 

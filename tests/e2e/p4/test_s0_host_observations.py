@@ -275,6 +275,28 @@ class HostObservationTests(unittest.TestCase):
         original["planes"]["dp_access"] = {"status": "FAIL", "complete": True, "scanned_bytes": 10}
         self.assertEqual(merge_host_observations(original, host)["planes"]["dp_access"]["status"], "FAIL")
 
+    def test_tool_only_exclusion_needs_zero_rpc_and_cannot_hide_a_failure(self):
+        host = self.collect()
+        original = self.harness(host)
+        original["case"] = "S0-05-response"
+        original["planes"]["pii_output"] = {"status":"UNCONFIRMED","complete":False,"scanned_bytes":0}
+        original["fixture_counts"] = {"rpc_calls":{"output":0}}
+        original["unexercised_planes"] = {"pii_output":"2.3.3 tool-only content:null; no tool-argument sanitization proof"}
+        merged = merge_host_observations(original, host)
+        self.assertEqual(merged["privacy_coverage"]["status"], "PASS")
+        self.assertEqual(len(merged["privacy_coverage"]["required_planes"]), 11)
+        self.assertIn("pii_output", merged["unexercised_planes"])
+        for mutation in ("missing_reason", "called_rpc", "hidden_fail"):
+            wrong=deepcopy(original)
+            if mutation=="missing_reason":wrong.pop("unexercised_planes")
+            elif mutation=="called_rpc":wrong["fixture_counts"]["rpc_calls"]["output"]=1
+            else:wrong["planes"]["pii_output"]={"status":"FAIL","complete":True,"scanned_bytes":10}
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                merge_host_observations(wrong, host)
+        wrong=deepcopy(original)
+        wrong["case"]="S0-01"
+        self.assertEqual(merge_host_observations(wrong, host)["privacy_coverage"]["status"], "UNCONFIRMED")
+
     def test_failed_or_unit_harness_does_not_start_host_reads(self):
         config = Path(self.temp.name) / "config.json"
         harness = Path(self.temp.name) / "harness.json"

@@ -362,3 +362,10 @@ Use a run-specific fixture Service before CP configuration refers to it, then ve
 - **修復候補と検証**: S0専用Gunicorn入口で、同例外だけを読み込み済み言語へfallbackする。実PIIのマスク処理、本文、regex、モデルを置き換えない。helper5条件、同image/UID10001/read-only/2GiB/実HTTP12条件が成功した。元FAILは保全し、修復後Gatewayと全S0は別判定にする。詳細は[S0 harness](p4/s0-harness.md)。
 - **補助処理**: 初回の継続用Service生成ファイル名に旧run IDが残りPOST前停止した。内容だけでなくファイル名も置換するよう修正し、当回の部分作成4K8s資源と2envを切り戻してから新runへ進めた。
 - **指針・権限の摩擦**: 本人の「操作不要なら停止せず続行」「判断に迷ったら呼ぶ」に従い、小工程で正常終了して作業を止めない。Context7は月次quota超過のため固定image内の同版sourceと実HTTPで確認した。
+
+
+## 2026-12-10: tool-onlyの未実行PII面と内部段modelの不整合
+
+S0-05はclientのtool構造/非PII値が一致したが、2.3.3のcontent:null応答で出力Sanitizer RPC0回となり、unit Gatewayが仮定した5段に一致しなかった。実4段に合わせて、非PII構造保持の11観測面と未実行の出力PII面を明示する。tool引数のPII除去を証明したとはしない。client全体の漏出検査、PII混入負例、RPC実行/FAILを除外できないmerge対照を維持する。
+
+S0-15-guardは内部URLに公開modelを送る入力不整合で500だった。内部modelへ直し、同じ通常callerの403/下流0を新runで確認する。元FAILは削除しない。各試行後のCP/Kubernetes/key/forward撤去とGateway復帰はPASS。通常callerの実装不具合やACL成功と誤分類しない。

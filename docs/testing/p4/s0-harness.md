@@ -175,3 +175,10 @@ Kubernetesの`PodLogOptions.stream`は現在の環境では拒否されるため
 S0試験Deploymentではこの入口と`pii_language_fallback.py`を専用read-only ConfigMapへ置き、Gunicornへ`--pythonpath /opt/e2e-pii,/app,/app/ai_pii_service pii_demo_wsgi:app`を渡す。image digest・日本語モデル・非root・read-only・資源上限は維持する。新しいConfigMapを含め今回作成した資源だけを撤去する。通常UI/Guideや常設PIIへの適用は含めない。
 
 helperの5単体条件と、同image・network none・UID10001・実Gunicorn HTTPの12条件（単独email/phone/marker、混在/入れ子JSON、非PII保持、400負例）が成功した。実Gatewayでの修復後確認と全S0/独立reviewは別に記録する。Task249は本人の継続指示に従い、合意範囲の通常修正・検証をケースごとの承認待ちへ分割しない。
+
+
+## tool-onlyと内部段迂回の実機契約
+
+2.3.3のtool-only応答（`content: null`）では、tool_callsの構造は維持されるが出力SanitizerのRPCは0回だった。S0-05の非PII構造保持を常に5段の実行証拠とみなしていたunit Gatewayと期待段数を、観測した4段へ合わせた。reportには出力PII面を「未実行、tool引数のサニタイズ証明なし」と明記し、観測範囲は11面に限定する。12面PASSやtool引数のPII除去を主張しない。clientの全byte漏出検査は残り、tool引数への合成PII混入はFAILになる。通常応答や、RPC実行/FAILが存在するreportからこの面を除外することはできない。
+
+S0-15は内部段のURLだけでなくbodyのmodelも`e2e-s0-guard`または`e2e-s0-provider`へ合わせ、同じ通常callerでACL拒否を確認する。公開用modelのまま送った旧試行は500となり、ACLの期待403と異なるFAILとして保全した。正確なmodelを持つ要求に対する403と下流0件を別に検証する。

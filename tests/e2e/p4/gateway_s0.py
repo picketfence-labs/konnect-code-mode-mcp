@@ -54,6 +54,9 @@ def recipe(case):
         result["request"]["messages"][0]["content"] = original
     elif case in ("S0-05-request", "S0-05-response"):
         result["scenario"] = "provider_tool"
+        # 2.3.3 does not call the output Sanitizer for content:null tool-only replies.
+        # This case checks non-PII structure, and still rejects any PII in client bytes.
+        result["phases"] = [name for name in FLOW if name != "pii_output"]
         result["request"]["tools"] = [{"type": "function", "function": {"name": "fixed_summary",
             "description": "Return a fixed synthetic aggregate", "parameters": {"type": "object",
                 "properties": {"city": {"type": "string"}, "mean": {"type": "number"}}, "required": ["city", "mean"]}}}]
@@ -77,6 +80,7 @@ def recipe(case):
         result.update(success=False, phases=[], key_mode=case.rsplit("-", 1)[1])
     elif case in ("S0-15-guard", "S0-15-provider"):
         result.update(success=False, phases=[], path="/e2e/s0/internal/" + case.rsplit("-", 1)[1] + "/v1/chat/completions")
+        result["request"]["model"] = "e2e-s0-" + case.rsplit("-", 1)[1]
     elif case == "S0-16":
         result.update(success=False, phases=[], implemented=False, reason="stage_ledger_grant_not_connected")
     else:
@@ -85,6 +89,12 @@ def recipe(case):
     result["raw"] = compact(result["request"]).encode()
     result["body_sha256"] = hashlib.sha256(result["raw"]).hexdigest()
     return result
+
+
+def exercised_planes(case):
+    recipe(case)  # Reject an unknown case instead of accepting caller-selected exclusions.
+    return tuple(name for name in REQUIRED_PLANES
+                 if not (case in ("S0-05-request", "S0-05-response") and name == "pii_output"))
 
 
 def http_request(url, method="GET", raw=None, headers=None, timeout=8):
@@ -186,7 +196,8 @@ def run_variant(config, case, *, requester=http_request, identity_reader=verify_
               "gateway_posts": 0, "retry_count": 0, "behavior_status": "UNCONFIRMED",
               "fixture_control_posts": 0,
               "s0_acceptance": "NOT_EVALUATED", "planes": {name: unknown() for name in REQUIRED_PLANES}}
-    report["privacy_coverage"] = summarize_coverage(REQUIRED_PLANES, report["planes"])
+    required_planes = exercised_planes(case)
+    report["privacy_coverage"] = summarize_coverage(required_planes, report["planes"])
     if not chosen["implemented"]:
         report["reason"] = chosen["reason"]
         return report
@@ -350,7 +361,9 @@ def run_variant(config, case, *, requester=http_request, identity_reader=verify_
                     report["planes"][name] = observation
         except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
             report["observations"] = {"status": "UNCONFIRMED", "reason": "s0_observation_read_failed"}
-    report["privacy_coverage"] = summarize_coverage(REQUIRED_PLANES, report["planes"])
+    if case in ("S0-05-request", "S0-05-response") and report["behavior_status"] == "PASS":
+        report["unexercised_planes"] = {"pii_output": "2.3.3 tool-only content:null; no tool-argument sanitization proof"}
+    report["privacy_coverage"] = summarize_coverage(required_planes, report["planes"])
     return report
 
 

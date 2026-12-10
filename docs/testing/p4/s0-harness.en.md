@@ -175,3 +175,10 @@ The pinned `v0.3.1-ja` PII image returns original text with HTTP 200 when langde
 Mount this entry and `pii_language_fallback.py` in a dedicated read-only ConfigMap and pass `--pythonpath /opt/e2e-pii,/app,/app/ai_pii_service pii_demo_wsgi:app` to Gunicorn in the temporary S0 PII Deployment. Keep the image digest, Japanese model, non-root/read-only settings and resource bounds. Teardown includes the added ConfigMap and only the trial-owned resources. Permanent PII, UI and Guide changes are excluded.
 
 Five helper unit controls and twelve real Gunicorn HTTP conditions in the same image, with network none and UID10001, passed: standalone email/phone/marker, mixed and nested JSON, non-PII preservation and a 400 negative control. Record repaired Gateway results, full S0 acceptance and independent review separately. Under the user's Task249 continuation instruction, routine repairs and tests within the agreed scope do not wait for per-case approval.
+
+
+## Real tool-only and internal-route bypass contracts
+
+On 2.3.3, a tool-only reply (`content: null`) retained tool_calls but made zero output Sanitizer RPC calls. The S0-05 unit Gateway and expected stage sequence now match those four observed stages. The report explicitly records the output PII plane as unexercised, with no tool-argument sanitization proof, and limits coverage to eleven planes. It does not claim twelve-plane coverage or PII redaction inside tool arguments. Full-byte client leak checks remain: injected PII in tool arguments fails. This exclusion cannot hide a normal reply, an actual output RPC, or a failed observation.
+
+S0-15 pairs each internal URL with its correct body model (`e2e-s0-guard` or `e2e-s0-provider`) before testing the ordinary caller's ACL. The old request kept the public model and returned 500; retain it as a failure against the expected 403. Verify 403 and zero downstream calls for the correctly routed request separately.

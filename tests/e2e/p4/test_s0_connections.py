@@ -125,8 +125,11 @@ class GatewayTransportUnitStub(QuietHandler):
             message = response["choices"][0]["message"]
             if message.get("tool_calls"):
                 function = message["tool_calls"][0]["function"]
-                function["arguments"], _ = sanitize(server.output_relay, function["arguments"])
-                guard({"messages": [{"content": function["arguments"]}]})
+                # Match the observed 2.3.3 tool-only path, not an imagined
+                # output-argument sanitizer. Any client PII must still fail.
+                if getattr(server, "leak_tool_arguments", False):
+                    function["arguments"] = compact({"email": PII_SENTINELS[0]})
+                guard({"messages": [{"content": None}]})
             else:
                 message["content"], _ = sanitize(server.output_relay, message["content"])
                 guard({"messages": [{"content": message["content"]}]})
@@ -263,6 +266,20 @@ class ServerTests(unittest.TestCase):
                 self.assertEqual(report["s0_acceptance"], "NOT_EVALUATED")
                 self.assertNotIn(PII_SENTINELS[0], json.dumps(report))
 
+    def test_tool_only_case_records_unexercised_output_and_keeps_client_leak_gate(self):
+        _, fixture, *_, config, identity = self.chain("S0-05-request")
+        report = run_variant(config, "S0-05-request", identity_reader=identity, unit=True)
+        self.assertEqual(report["behavior_status"], "PASS")
+        self.assertEqual(fixture.snapshot()["rpc_calls"]["output"], 0)
+        self.assertNotIn("pii_output", report["privacy_coverage"]["required_planes"])
+        self.assertIn("no tool-argument sanitization proof", report["unexercised_planes"]["pii_output"])
+        *_, gateway, config, identity = self.chain("S0-05-response")
+        gateway.leak_tool_arguments = True
+        report = run_variant(config, "S0-05-response", identity_reader=identity, unit=True)
+        self.assertEqual(report["behavior_status"], "FAIL")
+        self.assertEqual(report["planes"]["client"]["status"], "FAIL")
+        self.assertNotIn(PII_SENTINELS[0], compact(report))
+
     def test_harness_fault_refusal_auth_body_and_bypass_variants(self):
         cases = ["S0-06", "S0-07", "S0-08", "S0-09", "S0-10", "S0-11", "S0-12-sanitizer",
                  "S0-12-guard", "S0-12-provider", "S0-13-65536", "S0-13-65537", "S0-14-missing",
@@ -312,6 +329,14 @@ class ServerTests(unittest.TestCase):
 
 
 class ContractTests(unittest.TestCase):
+    def test_bypass_negative_uses_the_internal_routes_model_before_testing_acl(self):
+        for target in ("guard", "provider"):
+            case=recipe("S0-15-"+target)
+            self.assertEqual(case["request"]["model"], "e2e-s0-"+target)
+            self.assertIn("/internal/"+target+"/", case["path"])
+            self.assertFalse(case["success"])
+            self.assertEqual(case["phases"], [])
+
     def test_exact_original_fixture_and_profile_matching_marker(self):
         import hashlib
         self.assertEqual(hashlib.sha256(compact(ORIGINAL).encode()).hexdigest(), MIXED_SHA)
