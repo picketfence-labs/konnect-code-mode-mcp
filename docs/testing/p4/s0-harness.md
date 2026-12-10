@@ -164,3 +164,14 @@ Kubernetesの`PodLogOptions.stream`は現在の環境では拒否されるため
 `--harness-report`は同run・時間窓・response ID/status・Pod UID/imageを照合して、新しい統合reportへ3観測面を接続します。元のharness report/coverageを保全し、既存のFAILは上書きしません。統合coverageのPASSも独立reviewや全S0受入を代行せず、`s0_acceptance=NOT_EVALUATED`を維持します。describeではharness fileも読みません。
 
 任意の`hop_key_file`をGateway harnessにも指定すると、client応答・stdout・Loki・Tempoの既存検査でも生存hop keyを照合します。keyは検査用メモリだけで扱い、request header/bodyやreportへ追加しません。ホスト観測器では両key fileを必須にし、一方の欠落で収集を開始しません。
+
+
+## 単独メール・電話番号の言語判定不能を補うS0専用入口
+
+固定PII image `v0.3.1-ja`では、単独メールや電話番号に対するlangdetectの`LangDetectException`をサービスが捕捉し、検出器を呼ばず原文を200で返すことを実Gatewayと同imageで再現した。混在JSONの成功だけではこのケースを保証できない。失敗記録を保全し、期待値や合成入力は変更しない。
+
+`tests/e2e/p4/pii_demo_wsgi.py`は、同imageの実PII appを読み、言語判定不能の場合だけ既に読み込んだ言語へfallbackするS0専用Gunicorn入口である。日本語専用imageでは`ja`になる。マスク処理・regex・NLPモデルを置き換えず、本文も変更しない。言語pipelineが無ければ起動を拒否し、判定成功と別種の例外をhelperが変更しない。これはデモ側の明示的な修復であり、元imageや製品側の修正済み保証ではない。
+
+S0試験Deploymentではこの入口と`pii_language_fallback.py`を専用read-only ConfigMapへ置き、Gunicornへ`--pythonpath /opt/e2e-pii,/app,/app/ai_pii_service pii_demo_wsgi:app`を渡す。image digest・日本語モデル・非root・read-only・資源上限は維持する。新しいConfigMapを含め今回作成した資源だけを撤去する。通常UI/Guideや常設PIIへの適用は含めない。
+
+helperの5単体条件と、同image・network none・UID10001・実Gunicorn HTTPの12条件（単独email/phone/marker、混在/入れ子JSON、非PII保持、400負例）が成功した。実Gatewayでの修復後確認と全S0/独立reviewは別に記録する。Task249は本人の継続指示に従い、合意範囲の通常修正・検証をケースごとの承認待ちへ分割しない。

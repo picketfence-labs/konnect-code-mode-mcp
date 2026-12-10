@@ -164,3 +164,14 @@ The current cluster rejects `PodLogOptions.stream`; this tool does not enable it
 `--harness-report` binds the same run, time window, response ID/status and Pod UID/image, then connects the three planes in a new integrated report. It preserves the original harness report/coverage and never overwrites an existing FAIL. Integrated coverage PASS does not replace independent review or full S0 acceptance; `s0_acceptance=NOT_EVALUATED` remains. Describe does not read the harness file either.
 
 The Gateway harness also accepts an optional `hop_key_file` so its client-response, stdout, Loki and Tempo scans include the live hop key. Keys are used only in inspection memory and are never added to request headers/bodies or reports. The host observer requires both key files and starts no collection when either is missing.
+
+
+## S0-only entry for language detection without textual features
+
+The pinned `v0.3.1-ja` PII image returns original text with HTTP 200 when langdetect raises `LangDetectException` for a standalone email address or phone number. This was reproduced through the real Gateway and the same image. A passing mixed-JSON case does not cover it. Keep the failure evidence and the original fixtures and expectations.
+
+`tests/e2e/p4/pii_demo_wsgi.py` loads the installed PII app and falls back to an already loaded language only for this exception (`ja` in the Japanese image). It does not replace sanitization, regexes, models, or text. Missing loaded pipelines prevent startup; successful detection and unrelated exceptions are unchanged by the helper. This is an explicit demo repair, not a fix to the original image or a product-wide guarantee.
+
+Mount this entry and `pii_language_fallback.py` in a dedicated read-only ConfigMap and pass `--pythonpath /opt/e2e-pii,/app,/app/ai_pii_service pii_demo_wsgi:app` to Gunicorn in the temporary S0 PII Deployment. Keep the image digest, Japanese model, non-root/read-only settings and resource bounds. Teardown includes the added ConfigMap and only the trial-owned resources. Permanent PII, UI and Guide changes are excluded.
+
+Five helper unit controls and twelve real Gunicorn HTTP conditions in the same image, with network none and UID10001, passed: standalone email/phone/marker, mixed and nested JSON, non-PII preservation and a 400 negative control. Record repaired Gateway results, full S0 acceptance and independent review separately. Under the user's Task249 continuation instruction, routine repairs and tests within the agreed scope do not wait for per-case approval.

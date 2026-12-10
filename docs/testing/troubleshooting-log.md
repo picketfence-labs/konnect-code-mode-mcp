@@ -353,3 +353,12 @@ Use a run-specific fixture Service before CP configuration refers to it, then ve
 ## 2026-12-10: S0観測で生存hop keyも漏出検査する
 
 ホスト観測器の接続reviewで、caller keyだけでなく新しい内部hop keyも検査対象に含める必要を確認した。ホスト観測器では両owner-only fileを必須にし、Gateway harnessにも任意のhop_key_fileを追加してclient/stdout/Loki/Tempoの検査メモリへだけ渡す。request header/body/reportへは追加しない。hop keyのclient応答・node log・analytics漏出の負例を追加し、欠測をPASSへ繰り上げない。追加業務POST/配備/認証・共有設定変更0、当回実機受入は新previewと本人判断後に残す。
+
+
+## 2026-12-10: S0単独PIIが言語判定不能で原文のまま通過する
+
+- **実測**: S0-02-emailはHTTP200だったが、PII出力に単独メールが残り、模擬Guard・固定Providerでも漏出を検出した。FAILとして列を止め、試験CP16/K8s6/key/forwardを撤去しGatewayを復帰した。実Provider/Lakera送信は0。
+- **原因**: 固定PII imageのserver.pyは言語判定の例外で原文をsanitized_textとして返していた。同image/network noneで単独メール・電話番号のLangDetectExceptionと未マスク200を再現した。混在JSON・markerは別挙動だった。
+- **修復候補と検証**: S0専用Gunicorn入口で、同例外だけを読み込み済み言語へfallbackする。実PIIのマスク処理、本文、regex、モデルを置き換えない。helper5条件、同image/UID10001/read-only/2GiB/実HTTP12条件が成功した。元FAILは保全し、修復後Gatewayと全S0は別判定にする。詳細は[S0 harness](p4/s0-harness.md)。
+- **補助処理**: 初回の継続用Service生成ファイル名に旧run IDが残りPOST前停止した。内容だけでなくファイル名も置換するよう修正し、当回の部分作成4K8s資源と2envを切り戻してから新runへ進めた。
+- **指針・権限の摩擦**: 本人の「操作不要なら停止せず続行」「判断に迷ったら呼ぶ」に従い、小工程で正常終了して作業を止めない。Context7は月次quota超過のため固定image内の同版sourceと実HTTPで確認した。
