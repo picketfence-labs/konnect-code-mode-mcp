@@ -16,7 +16,9 @@ SAFE_LITERAL_NAMES = {'GUIDE_ROLE', 'AGENT_MODE', 'PORT', 'HOSTNAME', 'NODE_ENV'
     'E2E_OTEL_ENABLED', 'E2E_OTLP_TRACES_URL', 'OTEL_SDK_DISABLED', 'OTEL_SERVICE_NAME', 'POD_UID',
     'E2E_VALIDATION_STAGE_LEDGER', 'E2E_VALIDATION_CONTROL', 'E2E_VALIDATION_RUN_ID', 'E2E_VALIDATION_STATE_DIRECTORY', 'E2E_VALIDATION_GRANT_FILE'}
 ENDPOINT = 'http://e2e-ai-gateway.' + NS + '.svc.cluster.local:8000'
-STATE_PARENT = '/var/run/e2e-validation'
+# The pinned Debian images resolve /var/run to /run. The private publisher
+# requires a canonical parent, so the mount and every runtime binding use /run.
+STATE_PARENT = '/run/e2e-validation'
 STATE = STATE_PARENT + '/process'
 PII_IMAGE = 'kong/ai-pii-service:v0.3.1-ja@sha256:09dcc6aecd13d6e9c2314d1a9316307141c8dd109c4c0ed38328ced3c3920fe5'
 NLP = 'nlp_engine_name: spacy\nmodels:\n- lang_code: ja\n  model_name: ja_core_news_lg\nner_model_configuration:\n  labels_to_ignore:\n  - PERSON\n'
@@ -113,7 +115,7 @@ def render(preimages, publication, run_id):
             env[key] = {'name': key, 'valueFrom': {'secretKeyRef': {'name': secret_name, 'key': key, 'optional': True}}}
         container['env'] = list(env.values())
         mounts = container.setdefault('volumeMounts', [])
-        require(not any(m.get('mountPath') in [STATE_PARENT, '/tmp'] for m in mounts), 'runtime_mount_conflict')
+        require(not any(m.get('mountPath') in [STATE_PARENT, '/var/run/e2e-validation', '/tmp'] for m in mounts), 'runtime_mount_conflict')
         mounts.extend([{'name': 'validation-state', 'mountPath': STATE_PARENT},
                        {'name': 'validation-tmp', 'mountPath': '/tmp'}])
         spec.setdefault('volumes', []).extend([{'name': 'validation-state', 'emptyDir': {'medium': 'Memory', 'sizeLimit': '16Mi'}},

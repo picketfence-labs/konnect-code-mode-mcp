@@ -102,7 +102,9 @@ class LiveRenderTests(unittest.TestCase):
             for key in ['E2E_VALIDATION_STAGE_LEDGER', 'E2E_VALIDATION_CONTROL']:
                 self.assertEqual(env[key]['value'], '1')
             self.assertEqual(env['POD_UID']['valueFrom']['fieldRef']['fieldPath'], 'metadata.uid')
+            self.assertEqual(env['E2E_VALIDATION_STATE_DIRECTORY']['value'], '/run/e2e-validation/process')
             self.assertEqual(env['E2E_VALIDATION_GRANT_FILE']['value'], live.STATE + '/active-grant.json')
+            self.assertEqual(container['volumeMounts'][-2]['mountPath'], '/run/e2e-validation')
             self.assertEqual([v['emptyDir']['sizeLimit'] for v in pod['volumes']], ['16Mi', '64Mi'])
             self.assertFalse(any('hostPath' in v or 'secret' in v for v in pod['volumes']))
 
@@ -150,11 +152,12 @@ class LiveRenderTests(unittest.TestCase):
         with self.assertRaises(ValueError): live.render(before, images, 'a' * 32)
 
     def test_foreign_literals_commands_mounts_or_containers_cannot_be_copied(self):
-        for kind in ['literal', 'command', 'mount', 'volume', 'container', 'replicas']:
+        for kind in ['literal', 'command', 'mount', 'alias_mount', 'volume', 'container', 'replicas']:
             before, images = fixtures(); pod = before[0]['selected_spec']['template']['spec']; container = pod['containers'][0]
             if kind == 'literal': container['env'].append({'name': 'API_KEY', 'value': 'never-copy'})
             if kind == 'command': container['command'] = ['unverified']
             if kind == 'mount': container['volumeMounts'] = [{'name': 'old', 'mountPath': '/tmp'}]
+            if kind == 'alias_mount': container['volumeMounts'] = [{'name': 'old-other-name', 'mountPath': '/var/run/e2e-validation'}]
             if kind == 'volume': pod['volumes'] = [{'name': 'validation-state', 'emptyDir': {}}]
             if kind == 'container': pod['containers'].append({'name': 'unexpected'})
             if kind == 'replicas': before[0]['selected_spec']['replicas'] = 0
