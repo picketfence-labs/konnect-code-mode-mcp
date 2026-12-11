@@ -17,6 +17,17 @@ function privateBytes(path, limit) {
   } finally { closeSync(fd) }
 }
 
+export function cleanupStageBudgetCase(ledger, grantFile, { stop = stopStageLedger, remove = unlinkSync } = {}) {
+  const result = { ledger_stop: 'FAIL', active_grant_removal: 'FAIL' }
+  try { stop(ledger); result.ledger_stop = 'PASS' } catch {}
+  // A failed issuance stop must never skip removal of a delivered grant.
+  try {
+    if (existsSync(grantFile)) remove(grantFile)
+    if (!existsSync(grantFile)) result.active_grant_removal = 'PASS'
+  } catch {}
+  return result
+}
+
 export async function runStageBudgetCase(config, realFetch = globalThis.fetch) {
   const root = resolve(config.state_directory)
   const parent = lstatSync(dirname(root))
@@ -49,6 +60,7 @@ export async function runStageBudgetCase(config, realFetch = globalThis.fetch) {
   const snapshot = budget.snapshot()
   const checkpoint = Object.fromEntries(['attempts', 'spent_usd', 'reserved_usd', 'stopped', 'stage'].map(k => [k, snapshot[k]]))
   const source = join(directory, 'grant-S1-probe.json')
+  let executionFailed = false, cleanup
   try {
     issueStageGrant({ ...ledger, descriptor: budget.descriptor(), checkpoint, stage: 'S1',
       grantFile: source, expiresAt: Date.now() + 60000 })
@@ -60,19 +72,21 @@ export async function runStageBudgetCase(config, realFetch = globalThis.fetch) {
     liveTarget = true
     try { await budget.fetch(config.endpoint, init) }
     catch (error) { denial = error.message === 'validation_stage_request_limit' }
-  } finally {
-    stopStageLedger(ledger)
-    if (existsSync(grantFile)) unlinkSync(grantFile)
-  }
-  const allocated = stageLedgerSnapshot(ledger), final = budget.snapshot()
-  const good = denial && fixedCalls === 4 && realCalls === 0 && final.attempts === 4
-    && allocated.allocated_requests === 4 && allocated.stopped && !existsSync(grantFile)
+  } catch { executionFailed = true }
+  finally { cleanup = cleanupStageBudgetCase(ledger, grantFile) }
+  let allocated = null
+  try { allocated = stageLedgerSnapshot(ledger) } catch {}
+  const final = budget.snapshot()
+  const good = !executionFailed && denial && fixedCalls === 4 && realCalls === 0 && final.attempts === 4
+    && allocated?.allocated_requests === 4 && allocated.stopped
+    && cleanup.ledger_stop === 'PASS' && cleanup.active_grant_removal === 'PASS'
   return { schema: 'e2e.s0-stage-budget/v1', status: good ? 'PASS' : 'FAIL',
     run_id: config.run_id, expected_refusal: 'validation_stage_request_limit', refusal_observed: denial,
     local_fixed_response_calls: fixedCalls, real_gateway_fetch_calls: realCalls,
-    runtime_attempts: final.attempts, allocated_requests: allocated.allocated_requests,
-    allocated_max_usd: allocated.allocated_usd, ledger_stopped: allocated.stopped,
-    active_grant_removed: !existsSync(grantFile), real_provider_lakera_posts: 0,
+    runtime_attempts: final.attempts, allocated_requests: allocated?.allocated_requests ?? null,
+    allocated_max_usd: allocated?.allocated_usd ?? null,
+    ledger_stopped: cleanup.ledger_stop === 'PASS' && allocated?.stopped === true,
+    active_grant_removed: cleanup.active_grant_removal === 'PASS', cleanup, real_provider_lakera_posts: 0,
     scope: 'Temporary host-client test only; preload uses local Responses; no live S1-S3 activation or Pod grant delivery' }
 }
 

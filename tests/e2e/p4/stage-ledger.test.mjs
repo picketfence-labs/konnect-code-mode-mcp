@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { spawn } from 'node:child_process'
 import { createValidationTransport } from '../../../shared/runtime-controls.mjs'
 import { initializeStageLedger, issueStageGrant, stageLedgerSnapshot, validationStageLimits, stopStageLedger } from '../../../shared/validation-stage-ledger.mjs'
-import { runStageBudgetCase } from './stage-budget-client.mjs'
+import { runStageBudgetCase, cleanupStageBudgetCase } from './stage-budget-client.mjs'
 
 const RUN = 'a'.repeat(32), NOW = 1800000000000
 const endpoint = 'http://127.0.0.1:18180/e2e/s0/llm/v1/chat/completions'
@@ -260,4 +260,22 @@ test('S0-16 client exhausts only local Responses and never invokes the Gateway f
   assert.equal(real, 0)
   await assert.rejects(runStageBudgetCase({ run_id: RUN, state_directory: join(c.root, 'case-state'),
     endpoint, caller_key_file: join(c.root, 'never-read.key') }), /EEXIST/)
+})
+
+test('S0-16 cleanup removes the active grant even when stopping issuance throws', t => {
+  const c = context(t), file = join(c.runtime, 'active-grant.json')
+  writeFileSync(file, 'synthetic', { mode: 0o600 })
+  const result = cleanupStageBudgetCase(c, file, { stop: () => { throw new Error('synthetic failure') } })
+  assert.deepEqual(result, { ledger_stop: 'FAIL', active_grant_removal: 'PASS' })
+  assert.equal(existsSync(file), false)
+  assert.equal(stageLedgerSnapshot(c).stopped, false)
+})
+
+test('S0-16 cleanup reports failed grant removal independently of successful issuance stop', t => {
+  const c = context(t), file = join(c.runtime, 'active-grant.json')
+  writeFileSync(file, 'synthetic', { mode: 0o600 })
+  const result = cleanupStageBudgetCase(c, file, { remove: () => { throw new Error('synthetic failure') } })
+  assert.deepEqual(result, { ledger_stop: 'PASS', active_grant_removal: 'FAIL' })
+  assert.equal(existsSync(file), true)
+  assert.equal(stageLedgerSnapshot(c).stopped, true)
 })

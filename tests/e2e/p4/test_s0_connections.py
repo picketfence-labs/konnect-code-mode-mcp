@@ -11,9 +11,10 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 
 from gateway_s0 import (MIXED_SHA, ORIGINAL, assert_json_preserved, compact, private_key, recipe,
-                        response_request_id, run_variant)
+                        response_request_id, run_variant, http_request, verify_arrivals)
 from s0_collect_observations import access_correlation, collect_observations, trace_correlation, verify_gateway_identity
 from s0_fixtures import FixtureServer, PII_SENTINELS
 from s0_observer import projection_digest, request_projection
@@ -204,6 +205,50 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(event["response_bytes"], len(received))
         self.assertNotIn(PII_SENTINELS[0], json.dumps(event))
         self.assertEqual(request(input_relay, "/", raw=raw)[0], 429)
+        self.assertEqual(fixture.snapshot()["arrivals"]["pii_input"], 2)
+        self.assertEqual(fixture.snapshot()["rpc_calls"]["input"], 1)
+
+    def test_rejected_duplicate_downstream_arrivals_fail_even_with_clean_events(self):
+        for phase in ("provider", "guard_output", "pii_input", "pii_output"):
+            with self.subTest(phase=phase):
+                _, fixture, input_relay, output_relay, gateway, config, identity = self.chain()
+                def requester(url, method="GET", raw=None, headers=None, timeout=8):
+                    result = http_request(url, method, raw, headers, timeout)
+                    if method == "POST" and url.startswith(config["gateway_url"] + "/"):
+                        if phase == "provider":
+                            duplicate = request(fixture, "/v1/chat/completions", recipe("S0-01")["request"])
+                        elif phase == "guard_output":
+                            duplicate = request(fixture, "/v2/guard", {})
+                        else:
+                            relay = input_relay if phase == "pii_input" else output_relay
+                            duplicate = request(relay, "/", {"jsonrpc": "2.0", "id": 23,
+                                "method": "llm.v1.sanitizePrompt", "params": {"text": "safe"}})
+                        self.assertEqual(duplicate[0], 429)
+                    return result
+                report = run_variant(config, "S0-01", requester=requester, identity_reader=identity, unit=True)
+                self.assertEqual(report["behavior_status"], "FAIL")
+                self.assertEqual(report["failure_phase"], "fixture_evidence")
+                self.assertEqual(len(fixture.snapshot()["events"]), 5)
+
+    def test_duplicate_input_guard_arrival_is_detected_before_provider(self):
+        _, fixture, _, _, _, config, identity = self.chain("S0-06")
+        def requester(url, method="GET", raw=None, headers=None, timeout=8):
+            result = http_request(url, method, raw, headers, timeout)
+            if method == "POST" and url.startswith(config["gateway_url"] + "/"):
+                self.assertEqual(request(fixture, "/v2/guard", {})[0], 200)
+            return result
+        report = run_variant(config, "S0-06", requester=requester, identity_reader=identity, unit=True)
+        self.assertEqual(report["behavior_status"], "FAIL")
+        self.assertEqual(fixture.snapshot()["arrivals"]["guard_input"], 2)
+        self.assertEqual(fixture.snapshot()["provider_calls"], 0)
+
+    def test_downstream_report_does_not_claim_runtime_key_value_inspection(self):
+        _, _, _, _, _, config, identity = self.chain()
+        report = run_variant(config, "S0-01", identity_reader=identity, unit=True)
+        self.assertEqual(report["behavior_status"], "PASS")
+        self.assertEqual(report["credential_inspection"]["runtime_key_values_at_downstream"], "UNCONFIRMED")
+        for phase in ("pii_input", "guard_input", "provider", "pii_output", "guard_output"):
+            self.assertIs(report["planes"][phase]["runtime_key_values_scanned"], False)
 
     def test_host_hop_key_is_scanned_but_never_forwarded_or_retained(self):
         _, _, _, _, gateway, config, identity = self.chain()
@@ -344,12 +389,45 @@ class ServerTests(unittest.TestCase):
             self.assertIsNone(report["http_status"])
             self.assertEqual(report["budget_refusal"]["local_fixed_response_calls"], 4)
             self.assertEqual(report["fixture_counts"], {"provider_calls": 0, "guard_calls": 0,
-                                                       "rpc_calls": {"input": 0, "output": 0}})
+                                                       "rpc_calls": {"input": 0, "output": 0},
+                                                       "arrivals": dict.fromkeys(recipe("S0-01")["phases"], 0)})
             self.assertEqual(fixture.snapshot()["events"], [])
             self.assertEqual(report["privacy_coverage"]["status"], "UNCONFIRMED")
 
+    def test_budget_child_timeout_and_invalid_reports_do_not_prove_zero_posts(self):
+        import hashlib
+        node = Path(subprocess.run(["node", "-p", "process.execPath"], capture_output=True,
+                                  text=True, check=True).stdout.strip()).resolve()
+        outcomes = [subprocess.TimeoutExpired("node", 15),
+                    subprocess.CompletedProcess([], 0, b"not json", b""),
+                    subprocess.CompletedProcess([], 0, b"[]", b""),
+                    subprocess.CompletedProcess([], 0, b"null", b""),
+                    subprocess.CompletedProcess([], 0, b'{"real_gateway_fetch_calls":0}', b""),
+                    subprocess.CompletedProcess([], 0, b"x" * 16385, b"")]
+        for outcome in outcomes:
+            _, _, *_, config, identity = self.chain("S0-16")
+            with tempfile.TemporaryDirectory() as directory:
+                config.update(node_binary=str(node), node_sha256=hashlib.sha256(node.read_bytes()).hexdigest(),
+                              budget_state_directory=str(Path(directory) / "budget"), caller_key_file="unused")
+                options = {"side_effect": outcome} if isinstance(outcome, Exception) else {"return_value": outcome}
+                with patch("gateway_s0.subprocess.run", **options):
+                    report = run_variant(config, "S0-16", identity_reader=identity, unit=True)
+                self.assertEqual(report["behavior_status"], "FAIL")
+                self.assertEqual(report["gateway_posts"], "UNCONFIRMED")
+
 
 class ContractTests(unittest.TestCase):
+    def test_arrival_report_requires_exact_typed_counts(self):
+        counts = dict.fromkeys(recipe("S0-01")["phases"], 0)
+        verify_arrivals({"arrivals": counts}, [])
+        for evidence in ({}, {"arrivals": {}}, {"arrivals": {**counts, "provider": False}},
+                         {"arrivals": {**counts, "provider": 1}}):
+            with self.assertRaises(ValueError):
+                verify_arrivals(evidence, [])
+
+    def test_tool_direction_labels_share_one_roundtrip_stimulus(self):
+        self.assertEqual(recipe("S0-05-request")["raw"], recipe("S0-05-response")["raw"])
+
     def test_bypass_negative_uses_the_internal_routes_model_before_testing_acl(self):
         for target in ("guard", "provider"):
             case=recipe("S0-15-"+target)
@@ -543,6 +621,32 @@ class CollectorTests(unittest.TestCase):
             {"key": "project", "value": {"stringValue": project}},
             {"key": "service.name", "value": {"stringValue": service}}]},
             "scopeSpans": [{"spans": [{"traceId": trace_id, "spanId": "1" * 16}]}]}]}
+
+    def test_correlated_tempo_forbidden_attribute_names_fail_without_sentinels(self):
+        for location in ("resource", "scope", "span", "event", "link", "nested", "safe"):
+            with self.subTest(location=location):
+                trace = self.trace()
+                batch = trace["batches"][0]
+                scope = batch["scopeSpans"][0]
+                span = scope["spans"][0]
+                bad = {"key": "original_text", "value": {"stringValue": "ordinary value"}}
+                if location == "resource":
+                    batch["resource"]["attributes"].append(bad)
+                elif location == "scope":
+                    scope["scope"] = {"attributes": [bad]}
+                elif location in ("event", "link"):
+                    span[location + "s"] = [{"attributes": [bad]}]
+                elif location == "nested":
+                    span["attributes"] = [{"key": "outer", "value": {"kvlistValue": {"values": [bad]}}}]
+                else:
+                    span["attributes"] = ([{"key": "http.response.status_code", "value": {"intValue": "200"}}]
+                                          if location == "safe" else [bad])
+                def getter(url):
+                    return (200, compact(trace).encode(), True) if "/api/traces/" in url else (404, b"", True)
+                result = collect_observations(self.config(), runner=self.runner([]), getter=getter)
+                observation = result["planes"]["tempo"]
+                self.assertEqual(observation["status"], "PASS" if location == "safe" else "FAIL")
+                self.assertFalse(observation["sentinel_present"])
 
     def config(self):
         now = datetime.now(timezone.utc)

@@ -49,6 +49,10 @@ S0-16は一時host clientだけでv2 transportを作り、実networkを使わな
 
 既存24＋段階16のNode40条件はhost23.6.1と固定Guide imageのNode22.23.5/UID10001/read-only/network noneで成功し、Python P4全97条件もrepo配置で成功しました。初回のflat候補コピーで3件の相対pathエラー、移動後の並行テストで動的import先1件のエラーを検出し、正しい実配置で修正・再検証しました。期待値や実装の拒否条件を弱めていません。
 
+## 例外時の計数と撤去
+
+子process起動後のtimeout・解析不能・不正な計数reportでは、Gateway送信数を`UNCONFIRMED`とします。有効な同runの計数reportを検査できた場合だけ0を確定します。台帳の発行停止とactive grant撤去は独立に試行し、`cleanup.ledger_stop`と`cleanup.active_grant_removal`を別々に返します。一方の失敗をもう一方の成功で隠さず、停止処理の例外でも撤去を省略しません。この修正は非推論の回帰で検証し、当初の実機receiptは変更しません。
+
 ## 受入と残る範囲
 
 実装者による検証です。独立review、全sink routing/sampling/retention、稼働UI/Guideへのv2 profile/image/grant配送、実Provider/Guardと業務受入は残ります。S0-16のhost client成功をPod配送・実LLM・全S0合格の証拠へ転用しません。live disarmed/Search保留を維持します。

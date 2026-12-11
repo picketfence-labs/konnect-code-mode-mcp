@@ -4,6 +4,14 @@
 
 S0の接続準備に使うdeveloper向けツールです。固定Provider・模擬Guard、実PII RPCの観測とfault中継、1 variantだけを送るGateway client、限定log/trace収集を提供します。**実GatewayでのS0合格は未確認です。** unit fixtureの成功と、実Gateway/実NLPの結果を区別してください。
 
+## 独立review後の検査範囲
+
+処理成功数とは別に全5 hopの到着数を記録します。上限・deadline・不正本文等で拒否した到着も数え、余分な到着や計数欠落は不合格にします。過去の実機receiptはこの計数を持たないため、処理されたhop数とclient単一POSTの証拠として保持し、下流再到着ゼロの証明には使いません。修正版のローカル回帰結果で過去の実機結果を遡って更新しません。
+
+下流fixtureの鍵検査は、固定合成credentialの本文・ヘッダー内の値と`E2E-Runtime-Key`ヘッダー名に限ります。PII relayは同ヘッダー名を検査し、実PIIへの送信ヘッダーを組み直します。任意の実caller/hop鍵値が下流本文や別名ヘッダーへ漏れていないことは未確認です。reportの`credential_inspection`と下流面の`runtime_key_values_scanned=false`がこの範囲を示します。client/選択済みsinkに供給した鍵値の検査とは区別してください。TempoはJSONプロパティ名に加え、OTLP属性の`key`値と入れ子のKeyValueも検査します。
+
+既存の26は試験ラベル別の実行数です。`S0-05-request`と`S0-05-response`は同一のtool往復刺激を使い、requestのtool schemaとresponseのtool構造を別のassertionとして検査します。独立した方向別の2刺激ではありません。reportは共通の`stimulus_group`を示します。
+
 ## 適用前に揃えるもの
 
 既存の専用AI Gateway 2.3.3に、S0専用Model/Policy/認証と閉じた内部転送先を用意してください。CP/Kubernetesの適用、image供給、正確なHTTP status/timeout、停止・切戻し、Pod/Service/EndpointSliceの照合と必要な独立reviewは別の実行判断です。このツールは資源を作成せず、承認や実行枠を発行しません。

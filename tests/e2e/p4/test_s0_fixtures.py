@@ -10,6 +10,18 @@ from s0_observer import MAX_BYTES, inspect_payload, summarize_coverage
 
 
 class ObserverTests(unittest.TestCase):
+    def test_otlp_attribute_names_and_nested_values_without_markers(self):
+        for name in ("original_text", "analyzer_results", "pii.original_text"):
+            payload = {"attributes": [{"key": "outer", "value": {"kvlistValue": {"values": [
+                {"key": name, "value": {"stringValue": "ordinary value"}}]}}}]}
+            scan = inspect_payload(json.dumps(payload).encode())
+            self.assertEqual(scan["status"], "FAIL")
+            self.assertTrue(scan["metadata_present"])
+            self.assertFalse(scan["sentinel_present"])
+        safe = {"attributes": [{"key": "http.response.status_code", "value": {"intValue": "200"}},
+                               {"key": "note", "value": {"stringValue": "original_text"}}]}
+        self.assertEqual(inspect_payload(json.dumps(safe).encode())["status"], "PASS")
+
     def test_detects_literals_escaped_and_nested_json_without_echoing_them(self):
         marker = PII_SENTINELS[0]
         escaped = "".join("\\u%04x" % ord(char) for char in marker)
@@ -95,6 +107,12 @@ class FixtureTests(unittest.TestCase):
         self.assertEqual(evidence["provider_calls"], 1)
         self.assertEqual(self.provider(server)[0], 429)
         self.assertEqual(self.request(server, "/v2/guard")[0], 429)
+        evidence = server.snapshot()
+        self.assertEqual(evidence["arrivals"], {"provider": 2, "guard_input": 1, "guard_output": 2,
+                                               "pii_input": 0, "pii_output": 0})
+        self.assertEqual(evidence["provider_calls"], 1)
+        self.assertEqual(evidence["guard_calls"], 2)
+        self.assertEqual(len(evidence["events"]), 3)
 
     def test_deterministic_input_and_output_guard_failures(self):
         for phase in ("input", "output"):
@@ -144,6 +162,16 @@ class FixtureTests(unittest.TestCase):
         self.assertEqual(self.request(server, "/fixture/reset")[0], 404)
         self.assertEqual(self.request(server, "/llm/v1/sanitizePrompt")[0], 404)
         self.assertEqual(server.snapshot()["provider_calls"], 0)
+
+    def test_malformed_and_expired_arrivals_are_counted_without_processing(self):
+        for expired in (False, True):
+            server = self.start()
+            if expired:
+                server.deadline = 0
+            self.request(server, "/v1/chat/completions", raw=b"invalid")
+            self.assertEqual(server.snapshot()["arrivals"]["provider"], 1)
+            self.assertEqual(server.snapshot()["provider_calls"], 0)
+            self.assertEqual(server.snapshot()["events"], [])
 
     def test_run_exhaustion_and_expired_deadline_never_reset(self):
         server = self.start()

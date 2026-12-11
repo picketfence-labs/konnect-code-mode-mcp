@@ -49,6 +49,10 @@ The dedicated real Gateway/CP16/Kubernetes7 setup confirmed zero sends and zero 
 
 All 40 Node conditions—24 legacy plus 16 stage conditions—passed on host 23.6.1 and fixed Guide-image Node 22.23.5/UID10001/read-only/network none. All 97 Python P4 conditions passed in the repository layout. The initial flat candidate copy produced three relative-path errors, and moving the concurrency test exposed one dynamic-import path error. Both were fixed and rechecked in the correct layout without weakening refusal conditions.
 
+## Ambiguous counts and independent cleanup
+
+A child timeout, unreadable stdout or invalid count report after launch leaves Gateway sends `UNCONFIRMED`. Zero is established only after validating the count report for the same run. Issuance stop and active-grant removal are attempted independently and reported as `cleanup.ledger_stop` and `cleanup.active_grant_removal`. A stop failure cannot skip removal, and one successful action cannot hide failure of the other. Non-inference regression checks verify this repair; earlier live receipts remain unchanged.
+
 ## Acceptance and remaining scope
 
 These are implementation-author checks. Independent review, complete sink routing/sampling/retention, deployed UI/Guide v2 profiles/images/grant delivery, real Provider/Guard traffic, and business acceptance remain. The host-client result does not prove Pod delivery, real LLM behavior, or complete S0 acceptance. Keep live disarmed and Search deferred.

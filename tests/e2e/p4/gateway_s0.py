@@ -102,6 +102,14 @@ def exercised_planes(case):
                  if not (case in ("S0-05-request", "S0-05-response") and name == "pii_output"))
 
 
+def verify_arrivals(evidence, phases):
+    expected = {phase: phases.count(phase) for phase in FLOW}
+    arrivals = evidence.get("arrivals")
+    if (not isinstance(arrivals, dict) or set(arrivals) != set(expected)
+            or any(type(value) is not int for value in arrivals.values()) or arrivals != expected):
+        raise ValueError("s0_hop_arrivals_unconfirmed_or_extra")
+
+
 def http_request(url, method="GET", raw=None, headers=None, timeout=8):
     parsed = internal_url(url)
     connection_type = http.client.HTTPSConnection if parsed.scheme == "https" else http.client.HTTPConnection
@@ -201,6 +209,15 @@ def run_variant(config, case, *, requester=http_request, identity_reader=verify_
               "gateway_posts": 0, "retry_count": 0, "behavior_status": "UNCONFIRMED",
               "fixture_control_posts": 0,
               "s0_acceptance": "NOT_EVALUATED", "planes": {name: unknown() for name in REQUIRED_PLANES}}
+    report["credential_inspection"] = {
+        "runtime_key_values_at_downstream": "UNCONFIRMED",
+        "provider_guard": "Fixed synthetic credential literals in body/headers and E2E-Runtime-Key header name only",
+        "pii_rpc": "E2E-Runtime-Key header name only; incoming headers are not forwarded to real PII",
+        "client_and_collected_sinks": "Supplied caller/hop key values plus fixed synthetic credential literals; selected bytes only"}
+    if case in ("S0-05-request", "S0-05-response"):
+        report["tool_contract"] = {"stimulus_group": "S0-05-tool-roundtrip",
+            "assertions": ["request_tool_schema", "response_tool_structure"],
+            "independent_directional_stimuli": False}
     required_planes = exercised_planes(case)
     report["privacy_coverage"] = summarize_coverage(required_planes, report["planes"])
     if not chosen["implemented"]:
@@ -252,6 +269,7 @@ def run_variant(config, case, *, requester=http_request, identity_reader=verify_
         raise ValueError("s0_fixture_run_mismatch")
     status, raw, _headers = requester(base + "/fixture/evidence")
     preimage = json.loads(raw)
+    verify_arrivals(preimage, [])
     if (status != 200 or preimage.get("run_id") != run_id or preimage.get("scenario") != chosen["scenario"]
             or preimage.get("projection_profile") != chosen["profile"]
             or preimage.get("output_kind") != chosen["output_kind"] or not preimage.get("pii_configured")
@@ -310,6 +328,7 @@ def run_variant(config, case, *, requester=http_request, identity_reader=verify_
                 or evidence.get("case_started") != case):
             raise ValueError("s0_fixture_lifecycle_unconfirmed")
         events = evidence["events"]
+        verify_arrivals(evidence, chosen["phases"])
         if [event["phase"] for event in events] != chosen["phases"]:
             raise ValueError("s0_stage_order_or_count_changed")
         if evidence["provider_calls"] != int("provider" in chosen["phases"]):
@@ -336,11 +355,14 @@ def run_variant(config, case, *, requester=http_request, identity_reader=verify_
                         "scanned_bytes": event["sanitized_bytes"], "rpc_response_bytes": event["response_bytes"],
                         "rpc_original_present": event["original_present"],
                         "rpc_metadata_present": event["rpc_metadata_present"],
-                        "scope": "RPC originals are intentional; only sanitized_text must be clean"}
+                        "scope": "RPC originals are intentional; only sanitized_text must be clean",
+                        "runtime_key_values_scanned": False}
             else:
                 if event["status"] != "PASS" or event["header_observation"]["status"] != "PASS":
                     raise ValueError("s0_downstream_leak_or_incomplete_observation")
                 report["planes"][phase] = {key: event[key] for key in ("status", "complete", "scanned_bytes", "sha256")}
+                report["planes"][phase]["runtime_key_values_scanned"] = False
+                report["planes"][phase]["credential_scope"] = report["credential_inspection"]["provider_guard"]
                 if phase == "provider" and event["request_projection_sha256"] != request_projection(chosen["request"], chosen["profile"]):
                     raise ValueError("s0_non_pii_request_structure_changed")
         failure_phase = "identity_after"
@@ -348,7 +370,7 @@ def run_variant(config, case, *, requester=http_request, identity_reader=verify_
         if not after["verified"] or before["restart_count"] != after["restart_count"]:
             raise ValueError("s0_gateway_drift")
         report.update(behavior_status="PASS", http_status=status,
-                      fixture_counts={key: evidence[key] for key in ("provider_calls", "guard_calls", "rpc_calls")})
+                      fixture_counts={key: evidence[key] for key in ("provider_calls", "guard_calls", "rpc_calls", "arrivals")})
     except (OSError, ValueError, TypeError, KeyError, IndexError, http.client.HTTPException, RecursionError):
         # Never include remote payloads, headers, exception strings or credentials in the report.
         report.update(behavior_status="FAIL", reason="s0_expectation_or_connection_failed",
@@ -392,24 +414,30 @@ def run_budget_refusal(config, report, base, requester, identity_reader, before,
         with os.fdopen(fd, "w") as stream:
             json.dump(data, stream)
         env = {key: value for key, value in os.environ.items() if key in ("PATH", "TMPDIR", "LANG", "LC_ALL")}
+        # Once the child may run, no result/timeout is not proof of zero sends.
+        report["gateway_posts"] = "UNCONFIRMED"
         process = subprocess.run([str(node), str(Path(__file__).with_name("stage-budget-client.mjs")),
                     "--config", str(configuration), "--execute"], capture_output=True, timeout=15, env=env)
         if len(process.stdout) > 16384 or len(process.stderr) > 16384:
             raise ValueError("s0_budget_report_limit")
         budget = json.loads(process.stdout)
-        report["gateway_posts"] = budget.get("real_gateway_fetch_calls", "UNCONFIRMED")
+        if not isinstance(budget, dict):
+            raise ValueError("s0_budget_report_invalid")
         scan = inspect_payload(process.stdout + b"\n" + process.stderr, PII_SENTINELS, credentials)
         report["planes"]["client"] = scan
         if (process.returncode != 0 or budget.get("schema") != "e2e.s0-stage-budget/v1"
                 or budget.get("status") != "PASS" or budget.get("run_id") != config["run_id"]
                 or budget.get("expected_refusal") != "validation_stage_request_limit"
                 or budget.get("refusal_observed") is not True or budget.get("local_fixed_response_calls") != 4
+                or type(budget.get("real_gateway_fetch_calls")) is not int
                 or budget.get("real_gateway_fetch_calls") != 0 or budget.get("runtime_attempts") != 4
                 or budget.get("allocated_requests") != 4 or budget.get("ledger_stopped") is not True
                 or budget.get("active_grant_removed") is not True or scan["status"] != "PASS"):
             raise ValueError("s0_budget_refusal_unconfirmed")
+        report["gateway_posts"] = 0
         status, raw, _ = requester(base + "/fixture/evidence")
         evidence = json.loads(raw)
+        verify_arrivals(evidence, [])
         if (status != 200 or evidence.get("run_id") != config["run_id"]
                 or evidence.get("case_started") != "S0-16" or evidence.get("active_requests") != 0
                 or evidence.get("events") != [] or evidence.get("provider_calls") != 0
@@ -419,7 +447,7 @@ def run_budget_refusal(config, report, base, requester, identity_reader, before,
         if not after["verified"] or before["restart_count"] != after["restart_count"]:
             raise ValueError("s0_gateway_drift")
         report.update(behavior_status="PASS", http_status=None, budget_refusal=budget,
-            fixture_counts={key: evidence[key] for key in ("provider_calls", "guard_calls", "rpc_calls")},
+            fixture_counts={key: evidence[key] for key in ("provider_calls", "guard_calls", "rpc_calls", "arrivals")},
             unexercised_planes={name: "client budget refused before Gateway dispatch" for name in REQUIRED_PLANES if name != "client"})
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
         report.update(behavior_status="FAIL", reason="s0_budget_refusal_unconfirmed", stopped=True)

@@ -59,6 +59,12 @@ def inspect_payload(raw, sentinels=(), credentials=(), *, complete=True):
             node = nodes.pop()
             if isinstance(node, dict):
                 result["metadata_present"] |= any(key.lower() in METADATA_KEYS for key in node)
+                # OTLP KeyValue stores the attribute name in a value, also inside
+                # resource/scope/span/event/link attributes and nested kvlistValue.
+                attribute = node.get("key")
+                if isinstance(attribute, str) and "value" in node:
+                    result["metadata_present"] |= bool(re.search(
+                        r"(?:^|[./])(?:original_text|analyzer_results)$", attribute, re.IGNORECASE))
                 nodes.extend(node.keys())
                 nodes.extend(node.values())
             elif isinstance(node, list):

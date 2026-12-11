@@ -389,3 +389,10 @@ Gatewayの総body上限とPII単一text上限を分離し、S0-13は同じ65536/
 S0-16の一時host clientは4件のlocal fixed Responsesだけでstage枠を消費し、次の実Gateway向け要求をfetch前に拒否した。専用CP16/K8s7の実fixtureでGateway POST0・PII/Guard/Provider0、active grant除去・台帳stopと全試験資源撤去/Gateway復帰を確認。HTTP/log/traceが発生しない面をPASSにせずUNCONFIRMEDのまま保持する。実Provider/Lakera・live S1–S3・常設UI/Guideをarmした結果ではない。
 
 台帳の最大枠予約は実使用量/請求台帳とは区別する。hostのstopは新規発行だけを止め、配送済みgrantの失効・remote取消しは代行しない。Pod配送、新image/volume/envの適用、全sink網羅性・独立reviewと実業務受入は残る。local POSIX/trusted single-operatorの範囲であり、NFSや同UID敵対者・管理root全削除/任意rollbackへの耐性を保証しない。摩擦:手順書の版名と実binary、候補のflat配置とrepo配置を区別する必要があった。
+
+
+### 2026-12-11 — S0 independent-review repairs
+
+The independent review found that rejected downstream duplicates were absent from processed-hop counters, OTLP KeyValue attribute names could evade the metadata scanner, and downstream runtime-key claims exceeded the fixture's synthetic-value/header-name checks. It also found that an ambiguous S0-16 child exit could retain an initial zero count and an issuance-stop exception could skip active-grant removal. Added exact arrival accounting, attribute-name controls, explicit credential scope, unknown child counts and independent cleanup results. The two S0-05 direction labels share a single stimulus and now expose separate assertions rather than independent-direction coverage.
+
+P4 Python106 and Node42 regressions pass; all42 Node cases also pass in the existing fixed image with no network and a read-only source mount. Stage-ledger cases are now included in the existing CI command. Docs102/links876/language-pairs38 and diff checks pass. These are source/local repairs: no Gateway re-send, deployment or real Provider/Lakera request. Earlier live receipts remain unchanged and cannot prove the new arrival/metadata checks. Follow-up independent review and full S0/runtime acceptance remain pending.

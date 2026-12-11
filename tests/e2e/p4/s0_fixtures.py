@@ -49,6 +49,8 @@ class FixtureServer(ThreadingHTTPServer):
         self.deadline = time.monotonic() + lifetime
         self.lock = threading.Lock()
         self.events, self.provider_calls, self.guard_calls = [], 0, 0
+        # Count arrivals before validation/limits, including requests rejected without an event.
+        self.arrivals = dict.fromkeys(("pii_input", "guard_input", "provider", "pii_output", "guard_output"), 0)
         self.requests = 0
         super().__init__((bind, port), Handler)
 
@@ -66,6 +68,7 @@ class FixtureServer(ThreadingHTTPServer):
                     "output_kind": self.output_kind, "fault_delay_ms": self.fault_delay_ms,
                     "max_body": self.max_body,
                     "case_started": self.case_started,
+                    "arrivals": dict(self.arrivals),
                     "events": [dict(event) for event in self.events]}
 
 
@@ -110,6 +113,10 @@ class Handler(BaseHTTPRequestHandler):
     def _post(self):
         server = self.server
         with server.lock:
+            phase = ("provider" if self.path == "/v1/chat/completions" else
+                     "guard_output" if server.provider_calls else "guard_input")
+            if self.path in ("/v1/chat/completions", "/v2/guard"):
+                server.arrivals[phase] += 1
             server.requests += 1
             allowed = server.requests <= 16 and time.monotonic() < server.deadline
         if not allowed:
@@ -141,7 +148,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             with server.lock:
                 fresh = (server.case_started is None and server.requests == 1 and not server.events
-                         and server.active_requests == 1 and not any(server.rpc_calls.values()))
+                         and server.active_requests == 1 and not any(server.rpc_calls.values())
+                         and not any(server.arrivals.values()))
                 if fresh:
                     server.case_started = body["case"]
             self.send_json(200 if fresh else 409, {"started": fresh})

@@ -82,6 +82,8 @@ class RelayHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         fixture, direction = self.server.fixture, self.server.direction
+        with fixture.lock:
+            fixture.arrivals["pii_" + direction] += 1
         if self.path != "/":
             self.send_bytes(404, b'{"error":"s0_rpc_path"}')
             return

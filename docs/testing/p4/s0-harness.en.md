@@ -4,6 +4,14 @@
 
 These developer tools provide a fixed Provider/mock Guard, an observing and faulting relay to the real PII RPC, a client for one Gateway variant, and scoped log/trace reads. **Actual Gateway S0 acceptance is not established.** Keep transport unit fixtures separate from actual Gateway and NLP results.
 
+## Inspection scope after independent review
+
+The fixture counts arrivals at all five hops separately from processed calls, including arrivals rejected by limits, deadlines or malformed bodies. Missing counts or extra arrivals fail validation. Earlier live receipts lack these counters: they establish processed hops and the client's single POST, not zero rejected downstream arrivals. Local regression results do not retroactively strengthen those receipts.
+
+Downstream fixture credential checks cover fixed synthetic credential literals in bodies/headers and the `E2E-Runtime-Key` header name. The PII relay checks that header name and rebuilds outgoing headers to real PII. Arbitrary runtime caller/hop key values in downstream bodies or renamed headers remain unconfirmed. Reports expose this through `credential_inspection` and `runtime_key_values_scanned=false` on downstream planes. Client/selected-sink scans of supplied runtime key values have a different scope. Tempo inspection also checks attribute names stored in OTLP `key` values, including nested KeyValue lists.
+
+The existing count of 26 is a count of labeled executions. `S0-05-request` and `S0-05-response` share one tool-roundtrip stimulus, with separate assertions for request tool schema and response tool structure. They are not two independent directional stimuli. Reports identify their common `stimulus_group`.
+
 ## Prepare the reviewed setup
 
 Use the dedicated AI Gateway 2.3.3 with S0-only Models, Policies, authentication, and closed internal targets. CP/Kubernetes changes, image supply, exact error status/timeout contracts, rollback, identity/binding checks, and required independent review need a separate execution decision. These tools do not create resources or authorize a run.
