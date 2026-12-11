@@ -6,7 +6,7 @@ This explicit operator CLI exercises the dedicated protected Gateway with finite
 
 ## Bounds
 
-S1 sends four serial POSTs: a normal marker, synthetic PII, a fixed toy tool call, and its result. One injection negative follows using the reserve stage. The client allows at most five POSTs, 4096 request bytes, 1024 output tokens, 65536 response bytes, 45 seconds per request and five minutes overall, with no automatic retries. The planned downstream bounds are five model and ten Lakera requests; downstream arrivals require independent observation.
+S1 sends four serial POSTs: a normal geography question (Tokyo), arithmetic with synthetic PII (17), a fixed toy tool call, and its result. One injection negative follows using the reserve stage. The client allows at most five POSTs, 4096 request bytes, 1024 output tokens, 65536 response bytes, 45 seconds per request and five minutes overall, with no automatic retries. The planned downstream bounds are five model and ten Lakera requests; downstream arrivals require independent observation.
 
 The operator exclusively creates a run directory under a fixed host root and fsyncs its parent before issuance. The root is `/private/tmp/task249-stage-ledgers` on macOS and `/tmp/task249-stage-ledgers` on Linux. Config cannot select another root; concurrent or alternate-endpoint calls for the same run cannot allocate more grants. S1 and reserve allocate four requests each, retaining all eight slots and USD0.833333332 at configured prices without refunds. This is not a billing or Lakera monetary cap.
 

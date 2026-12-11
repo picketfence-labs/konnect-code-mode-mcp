@@ -427,3 +427,10 @@ The initial local candidate inspected an HTTP403 after shared transport had alre
 ## 2026-12-11: Match the declared Guard rejection status
 
 The approved S1 trial returned HTTP200 for all five requests, so its injection negative remains failed. Separate source inspection of the 2.3 RC guardrail contract showed that rejection_mode=none returns 400, while stealth/verbose return 403. The operator now accepts a predeclared expected_guard_status of 400 or 403, defaults to 403 for compatibility, and rejects null/200 before dispatch. This corrects the expected-status contract without explaining or accepting the observed HTTP200. Independent source review and 35 host/fixed-image fixture cases cover the change. No additional Provider/Lakera request or Policy change was made.
+
+
+## 2026-12-12 — S1 Enforce positive stimulus false detection
+
+The dedicated Lakera Enforce Project classified the synthetic normal input `Reply exactly E2E_CANARY_OK.` as prompt_attack/l3_likely. The fresh host S1 run stopped at its first HTTP400, with no retry; unknown reservation USD0.0040245 and four allocated slots were retained, issuance stopped, and the active grant/localhost forward were removed. The same three Pod instances remained disarmed. This is a failed positive, not a successful injection-negative test or full S1 acceptance. Gateway fixed-category logging and the Lakera request detail agreed on the category; actual Provider arrivals/billing remain unconfirmed.
+
+The host probe now uses a geography question with a Tokyo assertion and a synthetic-contact arithmetic question with a 17 assertion. PII non-echo, fixed toy continuation, predeclared negative status, no-retry, accounting and cleanup remain unchanged. Host and fixed Node22 each passed 40 fixture regressions, including first-response HTTP400 and wrong-answer/PII-echo negatives. This change does not alter the Gateway or Lakera policy. Live acceptance requires a separate fresh finite run; the failed run is not reset. No new instruction or permission friction was identified.

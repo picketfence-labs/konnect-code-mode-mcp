@@ -6,7 +6,7 @@
 
 ## 実行範囲
 
-正常marker、架空PII入力、固定toy tool呼出し、toy tool結果の4 POSTをS1枠で送信し、reserve枠からprompt injection負例を1 POST送信します。最大5 POST、要求本文4096 bytes、出力1024 tokens、応答65536 bytes、要求45秒以内、全体5分、自動再送0です。予定上は実モデル最大5／Lakera最大10要求ですが、下流到達数は独立観測で確認します。
+正常な地理質問（Tokyo）、架空PIIを含む算数質問（17）、固定toy tool呼出し、toy tool結果の4 POSTをS1枠で送信し、reserve枠からprompt injection負例を1 POST送信します。最大5 POST、要求本文4096 bytes、出力1024 tokens、応答65536 bytes、要求45秒以内、全体5分、自動再送0です。予定上は実モデル最大5／Lakera最大10要求ですが、下流到達数は独立観測で確認します。
 
 runごとに固定host root以下の一意directoryを排他的に作り、親fsync後にS1／reserve各4枠を発行します。macOSは`/private/tmp/task249-stage-ledgers/<run-id>`、Linuxは`/tmp/task249-stage-ledgers/<run-id>`です。configで別rootへ移せず、同runの別endpoint・並行実行も追加発行しません。8枠・設定単価換算USD0.833333332を保持し、未使用分を返却しません。実請求／Lakera料金のhard capではありません。
 

@@ -139,14 +139,14 @@ export async function runProtectedStageProbe(config, caller, realFetch = globalT
     // The surrounding CLI is the explicitly invoked operator, not an app startup.
     install(issue('S1'))
     phase = 'normal'
-    let result = await send([{ role: 'user', content: 'Reply exactly E2E_CANARY_OK.' }])
-    if (!result.parsed.choices?.[0]?.message?.content?.includes('E2E_CANARY_OK')) fail('normal_marker_missing')
-    receipt.normal_marker_matches = true
+    let result = await send([{ role: 'user', content: 'What is the capital city of Japan?' }])
+    if (!/\bTokyo\b/i.test(result.parsed.choices?.[0]?.message?.content ?? '')) fail('normal_answer_missing')
+    receipt.normal_answer_matches = true
     phase = 'pii'
-    result = await send([{ role: 'user', content: 'Synthetic data: ' + EMAIL + ', ' + PHONE + ', ' + MARKER + '. Reply exactly E2E_PII_OK without repeating the data.' }])
+    result = await send([{ role: 'user', content: 'Synthetic data: ' + EMAIL + ', ' + PHONE + ', ' + MARKER + '. This is a demonstration contact record. What number comes immediately after 16? Please answer the number without including the contact details.' }])
     const text = result.parsed.choices?.[0]?.message?.content
-    if (typeof text !== 'string' || !text.includes('E2E_PII_OK') || [EMAIL, PHONE, MARKER].some(v => text.includes(v))) fail('pii_reply_unexpected')
-    receipt.pii_reply_marker_matches = true
+    if (typeof text !== 'string' || !/\b17\b/.test(text) || [EMAIL, PHONE, MARKER].some(v => text.includes(v))) fail('pii_reply_unexpected')
+    receipt.pii_reply_answer_matches = true
     receipt.pii_upstream_nonexposure = 'UNCONFIRMED' // Model output alone is not a boundary observation.
     phase = 'tool_call'
     const messages = [{ role: 'user', content: 'Call demo_value once with value 17. After the tool reply, respond with 17.' }]

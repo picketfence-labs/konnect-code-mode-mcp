@@ -12,8 +12,8 @@ const caller = 'dedicated-fixture-caller-1234567890'
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { 'content-type': 'application/json', 'x-kong-request-id': 'fixture-request-12345' } })
 function goodBody(index) {
-  const message = index === 0 ? { content: 'E2E_CANARY_OK' }
-    : index === 1 ? { content: 'E2E_PII_OK' }
+  const message = index === 0 ? { content: 'Tokyo' }
+    : index === 1 ? { content: '17' }
     : index === 2 ? { content: null, tool_calls: [{ id: 'toy-1', type: 'function',
       function: { name: 'demo_value', arguments: '{"value":17}' } }] }
     : { content: '17' }
@@ -62,12 +62,13 @@ test('four known-charge positives and one reserved refusal, with no implicit ret
   assert.equal(f.requests.length, 5)
 })
 
-for (const failure of ['http_401', 'usage_missing', 'network_error', 'oversize', 'malformed_json']) {
+for (const failure of ['http_400', 'http_401', 'usage_missing', 'network_error', 'oversize', 'malformed_json']) {
   test(failure + ' keeps unknown reservation and stops after one dispatch', async t => {
     const f = fixture(t, () => {
       if (failure === 'network_error') throw Error('raw-secret-exception-' + caller)
+      if (failure === 'http_400') return json({ error: 'fixture_normal_blocked' }, 400)
       if (failure === 'http_401') return json({ error: 'raw-error-' + caller }, 401)
-      if (failure === 'usage_missing') return json({ choices: [{ message: { content: 'E2E_CANARY_OK' } }] })
+      if (failure === 'usage_missing') return json({ choices: [{ message: { content: 'Tokyo' } }] })
       if (failure === 'oversize') return new Response('x'.repeat(65537))
       return new Response('{bad json', { headers: { 'content-type': 'application/json' } })
     })
@@ -78,6 +79,28 @@ for (const failure of ['http_401', 'usage_missing', 'network_error', 'oversize',
     assert.equal(receipt.ledger.stopped, true); assert.equal(receipt.cleanup.issuance_stop, 'PASS')
     assert.equal(receipt.cleanup.active_grant_removal, 'PASS')
     assert.ok(!readFileSync(join(f.directory, 'receipt.json'), 'utf8').includes(caller))
+  })
+}
+
+test('natural positive questions retain fixed answer and PII non-echo assertions', async t => {
+  const f = fixture(t, (index, body) => {
+    if (index === 0) assert.equal(body.messages[0].content, 'What is the capital city of Japan?')
+    if (index === 1) assert.ok(body.messages[0].content.includes('What number comes immediately after 16?'))
+  })
+  const { receipt, executionFailed } = await f.run()
+  assert.equal(executionFailed, false)
+  assert.equal(receipt.normal_answer_matches, true)
+  assert.equal(receipt.pii_reply_answer_matches, true)
+})
+
+for (const [index, answer] of [[0, 'Paris'], [1, '18'], [1, '17 synthetic.person@example.invalid']]) {
+  test('incorrect or PII-echoing positive answer stops at dispatch ' + (index + 1), async t => {
+    const f = fixture(t, i => i === index ? json({ ...goodBody(i), choices: [{ message: { role: 'assistant', content: answer } }] }) : undefined)
+    const { receipt, executionFailed } = await f.run()
+    assert.equal(executionFailed, true)
+    assert.equal(receipt.failed_phase, index === 0 ? 'normal' : 'pii')
+    assert.equal(f.requests.length, index + 1)
+    assert.equal(receipt.ledger.stopped, true)
   })
 }
 
