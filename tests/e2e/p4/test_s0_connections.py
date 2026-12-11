@@ -328,6 +328,27 @@ class ServerTests(unittest.TestCase):
             run_variant(config, "S0-14-missing", identity_reader=identity, unit=True)
 
 
+    def test_budget_refusal_uses_the_actual_node_client_and_never_reaches_gateway(self):
+        import hashlib
+        from pathlib import Path
+        _, fixture, *_, config, identity = self.chain("S0-16")
+        node = Path(subprocess.run(["node", "-p", "process.execPath"], capture_output=True,
+                                  text=True, check=True).stdout.strip()).resolve()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            config.update(node_binary=str(node), node_sha256=hashlib.sha256(node.read_bytes()).hexdigest(),
+                          budget_state_directory=str(root / "budget"), caller_key_file=str(root / "unused.key"))
+            report = run_variant(config, "S0-16", identity_reader=identity, unit=True)
+            self.assertEqual(report["behavior_status"], "PASS")
+            self.assertEqual(report["gateway_posts"], 0)
+            self.assertIsNone(report["http_status"])
+            self.assertEqual(report["budget_refusal"]["local_fixed_response_calls"], 4)
+            self.assertEqual(report["fixture_counts"], {"provider_calls": 0, "guard_calls": 0,
+                                                       "rpc_calls": {"input": 0, "output": 0}})
+            self.assertEqual(fixture.snapshot()["events"], [])
+            self.assertEqual(report["privacy_coverage"]["status"], "UNCONFIRMED")
+
+
 class ContractTests(unittest.TestCase):
     def test_bypass_negative_uses_the_internal_routes_model_before_testing_acl(self):
         for target in ("guard", "provider"):
@@ -377,9 +398,8 @@ class ContractTests(unittest.TestCase):
                 pii_target(value)
         with self.assertRaises(ValueError):
             run_variant({"gateway_url": "https://example.com", "fixture_url": "http://localhost"}, "S0-01", unit=True)
-        result = run_variant({}, "S0-16", unit=True)
-        self.assertEqual(result["gateway_posts"], 0)
-        self.assertEqual(result["reason"], "stage_ledger_grant_not_connected")
+        with self.assertRaises(KeyError):
+            run_variant({}, "S0-16", unit=True)
 
     def test_caller_file_modes_and_describe_have_no_network_or_key_read(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -108,7 +108,7 @@ python3 -B tests/e2e/p4/gateway_s0.py --config CONFIG_FILE --case S0-04 --execut
 | S0-13-65536/65537 | byte境界 |
 | S0-14-missing/wrong | caller key負例 |
 | S0-15-guard/provider | 内部段迂回負例 |
-| S0-16 | 段階台帳/grant未接続のためUNCONFIRMED、POST0 |
+| S0-16 | [段階台帳/grant](stage-budget.md)の送信前拒否。固定応答で枠を消費後、実Gateway POST0・下流0を確認 |
 
 reportはbehavior、各観測面、全体coverageを分け、`s0_acceptance`は`NOT_EVALUATED`です。元JSONの非PIIキー・型・値、指定PII除去、段数と順序、回数、caller header/原文metadataを確認します。receiptへpayloadや例外本文を出しません。FAIL/UNCONFIRMEDなら自動で次のvariantへ進みません。
 

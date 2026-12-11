@@ -378,3 +378,14 @@ S0-13の65536-byte要求はGatewayでHTTP500となり、実PII RPCが400、Provi
 Gatewayの総body上限とPII単一text上限を分離し、S0-13は同じ65536/65537 bytesを2メッセージで生成する。観測projectionは2番目以降の内容/roleも含め、改変・role変更・欠落を負例にした。65537-byteは保存済みparse-request分岐の厳密なHTTP400と実機の下流0に照合し、ハーネスの誤った期待413を修正した。実Provider/Lakera送信0、公開入口65536-byte制限とPII image/モデル/マスク処理は維持。旧FAILと撤去・切戻し証跡を保持する。
 
 再開時に既存GatewayのOOM履歴1回を検出し、POST前に停止した。現在ReadyのPodに対して起動前のrestart数を保存値へbindingし、試験用rollout後restart0・試験中のdrift拒否・切戻し時の同Deployment UID/元spec/Ready/CP同期確認を維持して続行した。資源上限や認証を変更していない。残件は段階台帳/grant、全sink網羅性と独立reviewで、正常な終了コードを全S0受入としない。
+
+
+## 2026-12-11 — S0-16の段階台帳と送信前予算拒否を接続
+
+従来のS0-16は台帳/grant未接続でPOST0/UNCONFIRMEDだった。host operator向けの永続台帳はgrant全枠を先にfsync/atomic renameで予約し、origin/排他lockで再初期化・並行二重発行・不確かな書込み後の再割当を拒否する。段階v2 grantは既存Pod/process・instance ID・role counterを維持してS1/S2/S3/reserveを切り替え、stage開始checkpointからの差分と全role96/設定単価US$10枠の両方を検査する。既定のv1と稼働UI/Guideは変更しない。
+
+旧会計/transport24条件と新stage16条件がNode40件として成功。候補をflatな/tmpへ置いて全Python suiteを実行した初回は3件がrepo相対scriptを見つけられず失敗し、実repo配置で97件すべて成功した。並行発行テストの動的importも移動後の実pathへ直し再検証した。host node@22というpathのactualが23.6.1だったため、名前を版の証拠へ使わず、既存固定Guide imageのNode22.23.5/UID10001/read-only/network noneでも40件を確認・専用container不存在を確認した。型宣言とoperator CLIのinit→issue→snapshot→stopも成功。
+
+S0-16の一時host clientは4件のlocal fixed Responsesだけでstage枠を消費し、次の実Gateway向け要求をfetch前に拒否した。専用CP16/K8s7の実fixtureでGateway POST0・PII/Guard/Provider0、active grant除去・台帳stopと全試験資源撤去/Gateway復帰を確認。HTTP/log/traceが発生しない面をPASSにせずUNCONFIRMEDのまま保持する。実Provider/Lakera・live S1–S3・常設UI/Guideをarmした結果ではない。
+
+台帳の最大枠予約は実使用量/請求台帳とは区別する。hostのstopは新規発行だけを止め、配送済みgrantの失効・remote取消しは代行しない。Pod配送、新image/volume/envの適用、全sink網羅性・独立reviewと実業務受入は残る。local POSIX/trusted single-operatorの範囲であり、NFSや同UID敵対者・管理root全削除/任意rollbackへの耐性を保証しない。摩擦:手順書の版名と実binary、候補のflat配置とrepo配置を区別する必要があった。

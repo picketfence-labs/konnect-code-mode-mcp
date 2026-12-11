@@ -9,6 +9,7 @@ import hashlib
 import http.client
 import json
 import os
+from pathlib import Path
 import re
 import stat
 import subprocess
@@ -86,7 +87,7 @@ def recipe(case):
         result.update(success=False, phases=[], path="/e2e/s0/internal/" + case.rsplit("-", 1)[1] + "/v1/chat/completions")
         result["request"]["model"] = "e2e-s0-" + case.rsplit("-", 1)[1]
     elif case == "S0-16":
-        result.update(success=False, phases=[], implemented=False, reason="stage_ledger_grant_not_connected")
+        result.update(success=False, phases=[])
     else:
         raise ValueError("unknown_s0_variant")
     result.setdefault("implemented", True)
@@ -223,8 +224,8 @@ def run_variant(config, case, *, requester=http_request, identity_reader=verify_
     settle = config.get("fixture_settle_ms", 2500)
     if not 0 < timeout <= 45 or not 0 <= settle <= 5000:
         raise ValueError("s0_deadline_invalid")
-    expected_status = config.get("expected_http_status", 200 if chosen["success"] else None)
-    if (type(expected_status) is not int or not 100 <= expected_status <= 599
+    expected_status = None if case == "S0-16" else config.get("expected_http_status", 200 if chosen["success"] else None)
+    if case != "S0-16" and (type(expected_status) is not int or not 100 <= expected_status <= 599
             or (not chosen["success"] and not 400 <= expected_status <= 599)
             or (chosen["success"] and expected_status != 200)):
         raise ValueError("s0_exact_expected_status_required")
@@ -269,6 +270,8 @@ def run_variant(config, case, *, requester=http_request, identity_reader=verify_
         compact({"run_id": run_id, "case": case}).encode(), {"Content-Type": "application/json"}, 8)
     if status != 200 or json.loads(raw).get("started") is not True:
         raise ValueError("s0_fixture_case_already_started")
+    if case == "S0-16":
+        return run_budget_refusal(config, report, base, requester, identity_reader, before, credentials)
     headers = {"Content-Type": "application/json", "traceparent": "00-" + run_id + "-" + uuid.uuid4().hex[:16] + "-01"}
     if key:
         headers["E2E-Runtime-Key"] = key
@@ -371,6 +374,60 @@ def run_variant(config, case, *, requester=http_request, identity_reader=verify_
     return report
 
 
+
+def run_budget_refusal(config, report, base, requester, identity_reader, before, credentials):
+    """Exhaust the real staged transport locally, then prove zero Gateway dispatches."""
+    report.update(run_id=config["run_id"], window_start=datetime.now(timezone.utc).isoformat())
+    try:
+        node = Path(config["node_binary"])
+        if (not node.is_absolute() or node.name != "node" or not node.is_file()
+                or hashlib.sha256(node.read_bytes()).hexdigest() != config["node_sha256"]):
+            raise ValueError("s0_node_pin_required")
+        directory = Path(config["budget_state_directory"])
+        configuration = directory.parent / "stage-budget-client-config.json"
+        data = {"run_id": config["run_id"], "state_directory": str(directory),
+                "endpoint": config["gateway_url"].rstrip("/") + ENTRY,
+                "caller_key_file": config["caller_key_file"]}
+        fd = os.open(configuration, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w") as stream:
+            json.dump(data, stream)
+        env = {key: value for key, value in os.environ.items() if key in ("PATH", "TMPDIR", "LANG", "LC_ALL")}
+        process = subprocess.run([str(node), str(Path(__file__).with_name("stage-budget-client.mjs")),
+                    "--config", str(configuration), "--execute"], capture_output=True, timeout=15, env=env)
+        if len(process.stdout) > 16384 or len(process.stderr) > 16384:
+            raise ValueError("s0_budget_report_limit")
+        budget = json.loads(process.stdout)
+        report["gateway_posts"] = budget.get("real_gateway_fetch_calls", "UNCONFIRMED")
+        scan = inspect_payload(process.stdout + b"\n" + process.stderr, PII_SENTINELS, credentials)
+        report["planes"]["client"] = scan
+        if (process.returncode != 0 or budget.get("schema") != "e2e.s0-stage-budget/v1"
+                or budget.get("status") != "PASS" or budget.get("run_id") != config["run_id"]
+                or budget.get("expected_refusal") != "validation_stage_request_limit"
+                or budget.get("refusal_observed") is not True or budget.get("local_fixed_response_calls") != 4
+                or budget.get("real_gateway_fetch_calls") != 0 or budget.get("runtime_attempts") != 4
+                or budget.get("allocated_requests") != 4 or budget.get("ledger_stopped") is not True
+                or budget.get("active_grant_removed") is not True or scan["status"] != "PASS"):
+            raise ValueError("s0_budget_refusal_unconfirmed")
+        status, raw, _ = requester(base + "/fixture/evidence")
+        evidence = json.loads(raw)
+        if (status != 200 or evidence.get("run_id") != config["run_id"]
+                or evidence.get("case_started") != "S0-16" or evidence.get("active_requests") != 0
+                or evidence.get("events") != [] or evidence.get("provider_calls") != 0
+                or evidence.get("guard_calls") != 0 or evidence.get("rpc_calls") != {"input": 0, "output": 0}):
+            raise ValueError("s0_budget_downstream_unconfirmed")
+        after = identity_reader(config["gateway"])
+        if not after["verified"] or before["restart_count"] != after["restart_count"]:
+            raise ValueError("s0_gateway_drift")
+        report.update(behavior_status="PASS", http_status=None, budget_refusal=budget,
+            fixture_counts={key: evidence[key] for key in ("provider_calls", "guard_calls", "rpc_calls")},
+            unexercised_planes={name: "client budget refused before Gateway dispatch" for name in REQUIRED_PLANES if name != "client"})
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+        report.update(behavior_status="FAIL", reason="s0_budget_refusal_unconfirmed", stopped=True)
+    report["window_end"] = datetime.now(timezone.utc).isoformat()
+    report["privacy_coverage"] = summarize_coverage(REQUIRED_PLANES, report["planes"])
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True)
@@ -388,7 +445,8 @@ def main():
                       "gateway_posts": 0, "body_sha256": chosen["body_sha256"], "body_bytes": len(chosen["raw"]),
                       "fixture_scenario": chosen["scenario"], "projection_profile": chosen["profile"],
                       "output_kind": chosen["output_kind"], "expected_phases": chosen["phases"],
-                      "implemented": chosen["implemented"], "negative_status_requires_contract": not chosen["success"]}
+                      "implemented": chosen["implemented"], "negative_status_requires_contract": not chosen["success"] and args.case != "S0-16",
+                      "expected_gateway_posts": 0 if args.case == "S0-16" else 1}
         print(json.dumps(report, ensure_ascii=False))
         if args.execute and (report["behavior_status"] != "PASS" or report["privacy_coverage"]["status"] != "PASS"):
             raise SystemExit(2)

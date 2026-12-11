@@ -1,3 +1,4 @@
+import { validationStageLimits, validationStageSequence } from './validation-stage-ledger.mjs'
 import { randomUUID } from 'node:crypto'
 import { lstatSync, readFileSync } from 'node:fs'
 
@@ -7,20 +8,23 @@ const TYPES = new Set(['application/json'])
 
 /** A process starts disarmed. A grant binds one Pod/process instance to one finite run. */
 export function createValidationTransport({ role, runId, podUid, grantFile, endpoint, model,
-  fetchImpl = globalThis.fetch, now = Date.now, onReceipt = () => {}, onAccounting }) {
+  fetchImpl = globalThis.fetch, now = Date.now, onReceipt = () => {}, onAccounting, staged = false }) {
   const limit = ROLE_LIMITS[role]
   let url
   try { url = new URL(endpoint) } catch { throw new Error('invalid_validation_config') }
-  if (!limit || !RUN.test(runId ?? '') || !podUid || !grantFile || !model
+  if (typeof staged !== 'boolean' || !limit || !RUN.test(runId ?? '') || !podUid || !grantFile || !model
       || !['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash
       || !(['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) || url.hostname.endsWith('.svc.cluster.local'))
       || !url.pathname.endsWith('/chat/completions')) throw new Error('invalid_validation_config')
   const instanceId = randomUUID()
   const usdLimit = 10 * limit / 96
   let attempts = 0, spent = 0, reserved = 0, inFlight = 0, stopped = false
-  const descriptor = () => ({ schema: 'e2e.validation-grant/v1', role, run_id: runId, pod_uid: podUid,
+  let activeStage = null
+  const seenStages = new Set()
+  const descriptor = () => ({ schema: staged ? 'e2e.validation-grant/v2' : 'e2e.validation-grant/v1', role, run_id: runId, pod_uid: podUid,
     instance_id: instanceId, max_requests: limit, max_usd: usdLimit })
-  const snapshot = () => ({ ...descriptor(), attempts, spent_usd: spent, reserved_usd: reserved, stopped })
+  const snapshot = () => ({ ...descriptor(), attempts, spent_usd: spent, reserved_usd: reserved, stopped,
+    ...(staged ? { stage: activeStage?.name ?? null } : {}) })
 
   function armed() {
     try {
@@ -28,15 +32,26 @@ export function createValidationTransport({ role, runId, podUid, grantFile, endp
       if (!info.isFile() || info.isSymbolicLink() || info.uid !== process.getuid()
           || ![0o400, 0o600].includes(info.mode & 0o777) || info.size > 4096) return false
       const grant = JSON.parse(readFileSync(grantFile, 'utf8'))
-      return Object.entries(descriptor()).every(([key, value]) => grant[key] === value)
-        && Number.isSafeInteger(grant.expires_at) && grant.expires_at > now()
-        && grant.expires_at <= now() + 2 * 60 * 60 * 1000
+      if (!Object.entries(descriptor()).every(([key, value]) => grant[key] === value)
+          || !Number.isSafeInteger(grant.expires_at) || grant.expires_at <= now()
+          || grant.expires_at > now() + 2 * 60 * 60 * 1000) return false
+      if (!staged) return true
+      const stageLimits = validationStageLimits(grant.stage, role)
+      if (grant.stage_max_requests !== stageLimits.max_requests || grant.stage_max_usd !== stageLimits.max_usd) return false
+      if (activeStage?.name !== grant.stage) {
+        if (inFlight || reserved !== 0 || validationStageSequence(role)[seenStages.size] !== grant.stage
+            || grant.stage_start_attempts !== attempts || grant.stage_start_spent_usd !== spent) return false
+        activeStage = { name: grant.stage, startAttempts: attempts, startSpent: spent, ...stageLimits }
+        seenStages.add(grant.stage)
+      }
+      return grant.stage_start_attempts === activeStage.startAttempts && grant.stage_start_spent_usd === activeStage.startSpent
     } catch { return false }
   }
 
   const transport = async (input, init = {}) => {
     if (stopped || !armed()) throw new Error('validation_not_armed')
     if (attempts >= limit || inFlight) throw new Error('validation_request_limit')
+    if (staged && attempts - activeStage.startAttempts >= activeStage.max_requests) throw new Error('validation_stage_request_limit')
     const target = new URL(input instanceof Request ? input.url : String(input))
     if (target.href !== url.href || (init.method ?? 'GET').toUpperCase() !== 'POST'
         || typeof init.body !== 'string' || Buffer.byteLength(init.body) > 65536) throw new Error('invalid_validation_request')
@@ -50,6 +65,7 @@ export function createValidationTransport({ role, runId, podUid, grantFile, endp
     // This is a configured-price safety allowance, not a provider-side billing cap.
     const reservation = (Buffer.byteLength(init.body) * 2 * 0.75 + max * 3.75) / 1e6
     if (spent + reserved + reservation > usdLimit) throw new Error('validation_cost_limit')
+    if (staged && spent + reserved - activeStage.startSpent + reservation > activeStage.max_usd) throw new Error('validation_stage_cost_limit')
     init.signal?.throwIfAborted()
     attempts++; inFlight++; reserved += reservation
     // One terminal event per dispatched request. Pre-dispatch refusals have no charge to report.
@@ -149,6 +165,6 @@ export function createDelegationGate() {
 
 export function validationFromEnv(env, role, endpoint, model, traceFields = () => ({})) {
   return createValidationTransport({ role, runId: env.E2E_VALIDATION_RUN_ID, podUid: env.POD_UID,
-    grantFile: env.E2E_VALIDATION_GRANT_FILE, endpoint, model,
+    grantFile: env.E2E_VALIDATION_GRANT_FILE, endpoint, model, staged: env.E2E_VALIDATION_STAGE_LEDGER === '1',
     onReceipt: receipt => console.log(JSON.stringify({ event: 'validation_model_usage', ...receipt, validation_run_id: receipt.run_id, ...traceFields() })) })
 }

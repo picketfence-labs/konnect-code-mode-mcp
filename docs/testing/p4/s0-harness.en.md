@@ -108,7 +108,7 @@ python3 -B tests/e2e/p4/gateway_s0.py --config CONFIG_FILE --case S0-04 --execut
 | S0-13-65536/65537 | Byte boundary |
 | S0-14-missing/wrong | Caller-key negative controls |
 | S0-15-guard/provider | Internal-stage bypass negatives |
-| S0-16 | Stage ledger/grant not connected: UNCONFIRMED, zero POSTs |
+| S0-16 | [Stage-ledger/grant](stage-budget.en.md) refusal before dispatch. After local fixed-response preload, Gateway POST0 and downstream0 |
 
 The report separates behavior, observation planes and coverage; `s0_acceptance` remains `NOT_EVALUATED`. It checks non-PII JSON keys/types/values, designated PII removal, stage order/counts, caller headers and original metadata. Payloads and exception text are not emitted. FAIL/UNCONFIRMED never advances automatically to another variant.
 

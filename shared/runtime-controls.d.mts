@@ -1,5 +1,5 @@
 export interface ValidationDescriptor {
-  schema: 'e2e.validation-grant/v1';
+  schema: 'e2e.validation-grant/v1' | 'e2e.validation-grant/v2';
   role: string;
   run_id: string;
   pod_uid: string;
@@ -8,6 +8,8 @@ export interface ValidationDescriptor {
   max_usd: number;
 }
 export interface ValidationSnapshot extends ValidationDescriptor {
+  /** Present only in the opt-in staged v2 profile. */
+  stage?: string | null;
   attempts: number;
   spent_usd: number;
   reserved_usd: number;
@@ -30,6 +32,8 @@ export interface ValidationAccountingEvent extends Omit<ValidationSnapshot, 'sch
   cost_usd: number | null;
 }
 export interface ValidationTransportConfig {
+  /** Opt in to v2 grants and fixed stage limits; counters and instance stay unchanged between stages. */
+  staged?: boolean;
   role: string;
   runId: string;
   podUid: string;
