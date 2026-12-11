@@ -51,6 +51,8 @@ All 40 Node conditions—24 legacy plus 16 stage conditions—passed on host 23.
 
 ## Ambiguous counts and independent cleanup
 
+Active-grant removal calls unlink directly and accepts only `ENOENT` as prior absence. Search-permission and other I/O failures do not establish successful removal. If the child returns a structured FAIL for the same run, the parent projects only the two `budget_cleanup` results after validating schema, run ID and fixed enums. Overall failure and unknown Gateway sends remain unchanged; free-form child details and raw exceptions are not copied.
+
 A child timeout, unreadable stdout or invalid count report after launch leaves Gateway sends `UNCONFIRMED`. Zero is established only after validating the count report for the same run. Issuance stop and active-grant removal are attempted independently and reported as `cleanup.ledger_stop` and `cleanup.active_grant_removal`. A stop failure cannot skip removal, and one successful action cannot hide failure of the other. Non-inference regression checks verify this repair; earlier live receipts remain unchanged.
 
 ## Acceptance and remaining scope

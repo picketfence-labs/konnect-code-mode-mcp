@@ -279,3 +279,14 @@ test('S0-16 cleanup reports failed grant removal independently of successful iss
   assert.equal(existsSync(file), true)
   assert.equal(stageLedgerSnapshot(c).stopped, true)
 })
+
+test('S0-16 cleanup accepts only ENOENT as absence and rejects EACCES or other IO failures', t => {
+  const c = context(t), file = join(c.runtime, 'missing-grant.json')
+  for (const code of ['ENOENT', 'EACCES', 'EIO']) {
+    const result = cleanupStageBudgetCase(c, file, {
+      remove: () => { throw Object.assign(new Error('synthetic IO failure'), { code }) }
+    })
+    assert.deepEqual(result, { ledger_stop: 'PASS', active_grant_removal: code === 'ENOENT' ? 'PASS' : 'FAIL' })
+  }
+  assert.deepEqual(cleanupStageBudgetCase(c, file), { ledger_stop: 'PASS', active_grant_removal: 'PASS' })
+})

@@ -51,6 +51,8 @@ S0-16は一時host clientだけでv2 transportを作り、実networkを使わな
 
 ## 例外時の計数と撤去
 
+active grantは直接unlinkし、`ENOENT`だけを既に不存在として許容します。検索権限不足や他のI/O失敗は撤去成功としません。子が同runの構造化FAILを返した場合も、schema・run ID・固定enumを検査した`budget_cleanup`の2結果だけを親reportへ投影します。全体FAILとGateway送信数未確認は維持し、子の自由記述やraw例外は転記しません。
+
 子process起動後のtimeout・解析不能・不正な計数reportでは、Gateway送信数を`UNCONFIRMED`とします。有効な同runの計数reportを検査できた場合だけ0を確定します。台帳の発行停止とactive grant撤去は独立に試行し、`cleanup.ledger_stop`と`cleanup.active_grant_removal`を別々に返します。一方の失敗をもう一方の成功で隠さず、停止処理の例外でも撤去を省略しません。この修正は非推論の回帰で検証し、当初の実機receiptは変更しません。
 
 ## 受入と残る範囲

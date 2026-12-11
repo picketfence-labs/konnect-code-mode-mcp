@@ -425,6 +425,14 @@ def run_budget_refusal(config, report, base, requester, identity_reader, before,
             raise ValueError("s0_budget_report_invalid")
         scan = inspect_payload(process.stdout + b"\n" + process.stderr, PII_SENTINELS, credentials)
         report["planes"]["client"] = scan
+        cleanup = budget.get("cleanup")
+        if (budget.get("schema") == "e2e.s0-stage-budget/v1" and budget.get("run_id") == config["run_id"]
+                and budget.get("status") in ("PASS", "FAIL") and isinstance(cleanup, dict)
+                and set(cleanup) == {"ledger_stop", "active_grant_removal"}
+                and all(isinstance(value, str) and value in ("PASS", "FAIL") for value in cleanup.values())):
+            # Retain only validated fixed enums even when the child failed.
+            # Raw child errors/report fields cannot enter this projection.
+            report["budget_cleanup"] = dict(cleanup)
         if (process.returncode != 0 or budget.get("schema") != "e2e.s0-stage-budget/v1"
                 or budget.get("status") != "PASS" or budget.get("run_id") != config["run_id"]
                 or budget.get("expected_refusal") != "validation_stage_request_limit"
@@ -432,7 +440,8 @@ def run_budget_refusal(config, report, base, requester, identity_reader, before,
                 or type(budget.get("real_gateway_fetch_calls")) is not int
                 or budget.get("real_gateway_fetch_calls") != 0 or budget.get("runtime_attempts") != 4
                 or budget.get("allocated_requests") != 4 or budget.get("ledger_stopped") is not True
-                or budget.get("active_grant_removed") is not True or scan["status"] != "PASS"):
+                or budget.get("active_grant_removed") is not True or scan["status"] != "PASS"
+                or report.get("budget_cleanup") != {"ledger_stop": "PASS", "active_grant_removal": "PASS"}):
             raise ValueError("s0_budget_refusal_unconfirmed")
         report["gateway_posts"] = 0
         status, raw, _ = requester(base + "/fixture/evidence")

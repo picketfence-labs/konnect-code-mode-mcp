@@ -22,9 +22,13 @@ export function cleanupStageBudgetCase(ledger, grantFile, { stop = stopStageLedg
   try { stop(ledger); result.ledger_stop = 'PASS' } catch {}
   // A failed issuance stop must never skip removal of a delivered grant.
   try {
-    if (existsSync(grantFile)) remove(grantFile)
-    if (!existsSync(grantFile)) result.active_grant_removal = 'PASS'
-  } catch {}
+    remove(grantFile)
+    result.active_grant_removal = 'PASS'
+  } catch (error) {
+    // Only an explicit ENOENT proves prior absence. EACCES and other I/O
+    // failures cannot be treated as successful removal via existsSync(false).
+    if (error?.code === 'ENOENT') result.active_grant_removal = 'PASS'
+  }
   return result
 }
 

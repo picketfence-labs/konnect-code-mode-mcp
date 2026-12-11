@@ -394,6 +394,31 @@ class ServerTests(unittest.TestCase):
             self.assertEqual(fixture.snapshot()["events"], [])
             self.assertEqual(report["privacy_coverage"]["status"], "UNCONFIRMED")
 
+    def test_budget_failure_retains_only_validated_cleanup_results_and_unknown_posts(self):
+        import hashlib
+        node = Path(subprocess.run(["node", "-p", "process.execPath"], capture_output=True,
+                                  text=True, check=True).stdout.strip()).resolve()
+        variants = [({"ledger_stop": "FAIL", "active_grant_removal": "PASS"}, RUN, True),
+                    ({"ledger_stop": "PASS", "active_grant_removal": "FAIL"}, RUN, True),
+                    ({"ledger_stop": "FAIL", "active_grant_removal": "PASS"}, "b" * 32, False),
+                    ({"ledger_stop": "UNKNOWN", "active_grant_removal": "PASS"}, RUN, False),
+                    ({"ledger_stop": True, "active_grant_removal": "PASS"}, RUN, False)]
+        for cleanup, child_run, project in variants:
+            _, _, *_, config, identity = self.chain("S0-16")
+            with tempfile.TemporaryDirectory() as directory:
+                config.update(node_binary=str(node), node_sha256=hashlib.sha256(node.read_bytes()).hexdigest(),
+                              budget_state_directory=str(Path(directory) / "budget"), caller_key_file="unused")
+                body = {"schema": "e2e.s0-stage-budget/v1", "run_id": child_run, "status": "FAIL",
+                        "cleanup": cleanup, "real_gateway_fetch_calls": 0, "detail": "private-child-detail"}
+                process = subprocess.CompletedProcess([], 2, compact(body).encode(), b"")
+                with patch("gateway_s0.subprocess.run", return_value=process):
+                    report = run_variant(config, "S0-16", identity_reader=identity, unit=True)
+                self.assertEqual(report["behavior_status"], "FAIL")
+                self.assertEqual(report["gateway_posts"], "UNCONFIRMED")
+                self.assertNotIn("budget_refusal", report)
+                self.assertEqual(report.get("budget_cleanup"), cleanup if project else None)
+                self.assertNotIn("private-child-detail", compact(report))
+
     def test_budget_child_timeout_and_invalid_reports_do_not_prove_zero_posts(self):
         import hashlib
         node = Path(subprocess.run(["node", "-p", "process.execPath"], capture_output=True,

@@ -396,3 +396,10 @@ S0-16の一時host clientは4件のlocal fixed Responsesだけでstage枠を消�
 The independent review found that rejected downstream duplicates were absent from processed-hop counters, OTLP KeyValue attribute names could evade the metadata scanner, and downstream runtime-key claims exceeded the fixture's synthetic-value/header-name checks. It also found that an ambiguous S0-16 child exit could retain an initial zero count and an issuance-stop exception could skip active-grant removal. Added exact arrival accounting, attribute-name controls, explicit credential scope, unknown child counts and independent cleanup results. The two S0-05 direction labels share a single stimulus and now expose separate assertions rather than independent-direction coverage.
 
 P4 Python106 and Node42 regressions pass; all42 Node cases also pass in the existing fixed image with no network and a read-only source mount. Stage-ledger cases are now included in the existing CI command. Docs102/links876/language-pairs38 and diff checks pass. These are source/local repairs: no Gateway re-send, deployment or real Provider/Lakera request. Earlier live receipts remain unchanged and cannot prove the new arrival/metadata checks. Follow-up independent review and full S0/runtime acceptance remain pending.
+
+
+### 2026-12-11 — S0 cleanup review follow-up
+
+The second independent review accepted the five initial repair areas with limits and found two remaining cleanup-reporting issues. Active-grant removal now unlinks directly and accepts only ENOENT as prior absence; EACCES and other I/O failures remain failures. The parent retains only schema/run-bound fixed cleanup enums from a structured child FAIL, while keeping overall failure and Gateway sends unconfirmed. Tests cover each one-sided cleanup failure reaching the parent, wrong run/invalid enums, and ENOENT/EACCES/EIO distinction.
+
+P4 Python107, Node43, the same fixed-image Node43, docs102/links876/language-pairs38 and diff checks pass. No live Gateway re-send, deployment or real Provider/Lakera call. Earlier live receipts are unchanged; full sink/runtime/business acceptance remains outside these source fixes.
