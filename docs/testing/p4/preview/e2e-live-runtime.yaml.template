@@ -315,9 +315,6 @@
           "config": {
             "type": "openai",
             "upstream_url": "http://127.0.0.1:8000/e2e/internal/guard/v1/chat/completions",
-            "input_cost": 0,
-            "output_cost": 0,
-            "cache_read_cost": 0,
             "max_tokens": 2048
           }
         }
@@ -399,9 +396,6 @@
           "config": {
             "type": "openai",
             "upstream_url": "http://127.0.0.1:8000/e2e/internal/provider/v1/chat/completions",
-            "input_cost": 0,
-            "output_cost": 0,
-            "cache_read_cost": 0,
             "max_tokens": 2048
           }
         }
