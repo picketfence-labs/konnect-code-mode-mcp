@@ -260,3 +260,29 @@ test('persistent receipt write failure still stops issuance and returns non-succ
   assert.equal(receipt.ledger.stopped, true); assert.equal(receipt.ledger.allocated_requests, 8)
   assert.ok(receipt.runtime_checkpoint.spent_usd > 0); assert.ok(receipt.runtime_checkpoint.reserved_usd > 0)
 })
+
+
+for (const [expectedStatus,actualStatus,accepted] of [[400,400,true],[400,403,false],[403,400,false]]) {
+  test('configured rejection ' + expectedStatus + ' is distinct from HTTP ' + actualStatus, async t => {
+    const f = fixture(t,index => index === 4 ? json({ error:'fixture rejection' },actualStatus) : undefined)
+    f.config.expected_guard_status=expectedStatus
+    const { receipt,executionFailed }=await f.run()
+    assert.equal(receipt.expected_guard_status,expectedStatus)
+    assert.equal(receipt.guard_rejection_candidate,accepted)
+    assert.equal(executionFailed,!accepted)
+    assert.equal(receipt.gateway_posts,5)
+    assert.ok(receipt.runtime_checkpoint.reserved_usd>0)
+    assert.equal(receipt.guard_origin_and_model_nonarrival,accepted ? 'UNCONFIRMED' : undefined)
+  })
+}
+
+test('HTTP200 cannot be configured as a Guard rejection',async t=>{
+  const f=fixture(t);f.config.expected_guard_status=200
+  await assert.rejects(f.run());assert.equal(f.requests.length,0)
+})
+
+
+test('explicit null rejection status cannot silently become the default',async t=>{
+ const f=fixture(t);f.config.expected_guard_status=null
+ await assert.rejects(f.run());assert.equal(f.requests.length,0)
+})

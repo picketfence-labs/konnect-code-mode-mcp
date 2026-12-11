@@ -22,7 +22,8 @@ export function operatorRunDirectory(runId) {
 
 export async function runProtectedStageProbe(config, caller, realFetch = globalThis.fetch) {
   const endpoint = new URL(config.endpoint), root = operatorRunDirectory(config.run_id)
-  if (Object.keys(config).sort().join(',') !== 'endpoint,execute,run_id' || config.execute !== true || !RUN.test(config.run_id ?? '') || typeof caller !== 'string' || caller.length < 16
+  const expectedGuardStatus = Object.hasOwn(config, 'expected_guard_status') ? config.expected_guard_status : 403
+  if (!['endpoint,execute,run_id','endpoint,execute,expected_guard_status,run_id'].includes(Object.keys(config).sort().join(',')) || ![400,403].includes(expectedGuardStatus) || config.execute !== true || !RUN.test(config.run_id ?? '') || typeof caller !== 'string' || caller.length < 16
       || endpoint.protocol !== 'http:' || endpoint.hostname !== '127.0.0.1'
       || endpoint.pathname !== '/e2e/llm/v1/chat/completions'
       || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) fail('invalid_s1_scope')
@@ -42,7 +43,7 @@ export async function runProtectedStageProbe(config, caller, realFetch = globalT
   const first = openSync(output, 'wx', 0o600); closeSync(first)
   const receipt = { schema: 'e2e.protected-s1/v1', run_id: config.run_id,
     identity_scope: 'temporary trusted host operator, not a Pod handoff',
-    state: 'STARTED', gateway_posts: 0, max_gateway_posts: 5,
+    state: 'STARTED', expected_guard_status: expectedGuardStatus, gateway_posts: 0, max_gateway_posts: 5,
     requested_max_output_tokens: 1024, sdk_retries: 0, model_requests_planned_upper_bound: 5,
     lakera_requests_planned_upper_bound: 10, observed_model_requests: 'UNCONFIRMED',
     raw_payload_saved: false, secret_values_saved: false, cases: [], accounting: [],
@@ -173,9 +174,9 @@ export async function runProtectedStageProbe(config, caller, realFetch = globalT
       // terminal event and captured status may classify an expected rejection.
       const terminal = receipt.accounting.at(-1), row = receipt.cases.at(-1)
       rejected = !receiptWriteFailed && persistedAccounting === 5 && receipt.gateway_posts === 5 && receipt.accounting.length === 5
-        && row?.phase === 'injection' && row.http_status === 403
+        && row?.phase === 'injection' && row.http_status === expectedGuardStatus
         && terminal?.attempt === 5 && terminal.outcome === 'http_error'
-        && terminal.http_status === 403 && terminal.usage_known === false
+        && terminal.http_status === expectedGuardStatus && terminal.usage_known === false
         && terminal.stopped === true && terminal.reserved_usd > 0
     }
     receipt.guard_rejection_candidate = rejected
@@ -238,7 +239,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     if (!stat.isFile() || stat.uid !== process.getuid() || (stat.mode & 0o777) !== 0o600 || stat.size > 4096) fail('private_config_required')
     config = JSON.parse(readFileSync(fd, 'utf8'))
   } finally { closeSync(fd) }
-  if (!config || Object.keys(config).sort().join(',') !== 'endpoint,run_id') fail('invalid_config_fields')
+  if (!config || !['endpoint,run_id','endpoint,expected_guard_status,run_id'].includes(Object.keys(config).sort().join(','))) fail('invalid_config_fields')
   const { receipt, executionFailed } = await runProtectedStageProbe({ ...config, execute: true }, env.E2E_S1_CALLER_KEY)
   console.log(JSON.stringify({ state: receipt.state, run_id: receipt.run_id, gateway_posts: receipt.gateway_posts,
     live_acceptance: 'NOT_EVALUATED' }))

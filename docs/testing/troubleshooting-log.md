@@ -422,3 +422,8 @@ Optional trace callback/property failures now yield empty trace fields without s
 ## 2026-12-11: Protected S1 operator failure handling
 
 The initial local candidate inspected an HTTP403 after shared transport had already thrown, allowed a different operator root for the same run, and could hide receipt/cleanup failures. Independent read review identified the latter paths before any live execution. The operator now binds one fixed host root to each run, classifies refusal from durably saved terminal accounting, stops issuance independently on I/O failures, hashes correlation IDs and reconstructs the fixed toy continuation. Host and fixed-image fixture suites pass 30 cases; no Provider/Lakera traffic or Pod grants were sent. See [operator instructions](p4/protected-stage-probe.md). Existing unrelated working-copy changes remain separate.
+
+
+## 2026-12-11: Match the declared Guard rejection status
+
+The approved S1 trial returned HTTP200 for all five requests, so its injection negative remains failed. Separate source inspection of the 2.3 RC guardrail contract showed that rejection_mode=none returns 400, while stealth/verbose return 403. The operator now accepts a predeclared expected_guard_status of 400 or 403, defaults to 403 for compatibility, and rejects null/200 before dispatch. This corrects the expected-status contract without explaining or accepting the observed HTTP200. Independent source review and 35 host/fixed-image fixture cases cover the change. No additional Provider/Lakera request or Policy change was made.
