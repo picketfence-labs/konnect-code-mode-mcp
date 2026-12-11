@@ -24,6 +24,12 @@ probeはS1→reserve、GuideはS2→S3、UIはS3だけです。次のgrantは、
 
 ## operatorの入力と操作
 
+staged v2 runtimeでは`E2E_VALIDATION_STATE_DIRECTORY`をcanonical absolute pathの専用process directoryに設定し、`E2E_VALIDATION_GRANT_FILE`をその中の`active-grant.json`にします。親はアプリUIDが書ける既存volumeとし、process directory自体は起動時にmode0700で排他的に作ります。既存directory・不適切なowner/mode・symlink・書込み失敗では停止し、restart時に自動resetしません。これはsourceの準備で、稼働volume/envの追加はまだ行っていません。通常v1は従来どおりです。
+
+`state.json`はmode0600の固定fieldだけをatomic rename/fsyncで書き、descriptor、checkpoint、sequence、idleを保持します。起動時と送信の前後に更新し、並行要求の途中はidle=falseです。operatorは既存の単一担当契約で新しい入力を止め、同じlive Pod/container・image・restart/instanceの状態からこのfileを取得し、privateな`GRANT_REQUEST_FILE`としてCLIへ渡します。CLIはidle=false・stopped・未完了予約を持つruntime envelopeを拒否し、既存の手動descriptor/checkpoint形式も維持します。fileの存在だけでprocessの生存や取得後のidleを保証しません。stageの切替はtransportの実counter/checkpoint照合でも拒否できるため、競合を自動resetで回避しないでください。
+
+UIは既存`instrumentation.ts`のa2a起動処理からbudgetを初期化し、Guideはlive起動時に初期化します。staged v2では成功・HTTP失敗・例外・usage欠落のterminal accountingを固定fieldと検証済みtrace IDだけで出力します。checkpointの書込み失敗は新規送信を止めます。送信後の失敗で既知spendや未知予約を取り消さず、remoteの停止・配送済みgrantの失効を保証しません。
+
 repo rootで実行します。`LEDGER_DIRECTORY`はoperator所有・mode0700のcanonical absolute path、`RUN_ID`は同runの32桁hexです。この場所をrunの途中で変更・再作成しません。`GRANT_REQUEST_FILE`はmode0600のJSONで、実processが返すv2 descriptorとidle checkpointだけを`descriptor`/`checkpoint`に収めます。Pod UID・instance ID・単価/枠を手入力で推測せず、operatorがlive出典を照合します。CLIは任意JSONの本人性やPod出典を認証しません。
 
 `GRANT_EXPIRES_AT_MS`は現在より後、2時間以内のepoch millisecondsです。例はWeatherの最初のS2枠です。init/issue/stopは`--execute`が無ければ書込みません。snapshotは読取だけです。

@@ -24,6 +24,12 @@ Probe progresses S1→reserve, Guides progress S2→S3, and UI uses S3 only. A l
 
 ## Operator inputs and commands
 
+For staged v2, set `E2E_VALIDATION_STATE_DIRECTORY` to a canonical absolute process directory and `E2E_VALIDATION_GRANT_FILE` to `active-grant.json` within it. Its parent must be an existing volume writable by the application UID. Startup creates the process directory exclusively with mode0700. Existing directories, unsafe ownership/mode, symlinks or write failures stop the runtime instead of resetting it on restart. This is source preparation; no live volume/env change has been applied. Legacy v1 behavior is unchanged.
+
+The mode0600 `state.json` contains fixed fields only: descriptor, checkpoint, sequence and idle. Atomic rename/fsync publishes startup and before/after-send states; concurrent activity remains idle=false. Under the trusted single-operator contract, pause new inputs and obtain this file from the same verified live Pod/container, image and restart/instance into a private `GRANT_REQUEST_FILE`. The CLI rejects busy, stopped or unresolved-reservation envelopes and retains the existing manual descriptor/checkpoint format. File existence alone does not prove process liveness or continued idleness after reading. The transport also checks actual counters/checkpoints at stage activation; never reset state to bypass a race.
+
+Existing UI `instrumentation.ts` initializes the budget on a2a startup; Guide initializes it on live startup. Staged v2 emits terminal accounting for success, HTTP failure, exception and unknown usage using fixed fields and validated trace IDs only. Checkpoint write failure stops new sends without undoing known spend or unknown reservations. It does not prove remote cancellation or revoke a delivered grant.
+
 Run from the repository root. `LEDGER_DIRECTORY` is an operator-owned mode0700 canonical absolute path, and `RUN_ID` is the same run's 32-character hexadecimal ID. Do not move or recreate this directory during a run. `GRANT_REQUEST_FILE` is mode0600 JSON containing only the actual process's v2 `descriptor` and idle `checkpoint`. Verify the live source; do not invent Pod UID, instance ID, prices, or quotas. The CLI does not authenticate the human or Pod origin of arbitrary JSON.
 
 `GRANT_EXPIRES_AT_MS` is an epoch-millisecond deadline in the future, at most two hours away. The example issues Weather's first S2 allocation. init/issue/stop do not write without `--execute`; snapshot is read-only.

@@ -1,6 +1,7 @@
 /** Explicit host-operator ledger/grant operations. No network or Pod mutation. */
 import { openSync, closeSync, fstatSync, readFileSync, constants } from 'node:fs'
 import { initializeStageLedger, issueStageGrant, stageLedgerSnapshot, stopStageLedger } from '../shared/validation-stage-ledger.mjs'
+import { runtimeGrantRequest } from '../shared/validation-runtime-state.mjs'
 
 try {
   const [operation, ...args] = process.argv.slice(2)
@@ -32,6 +33,7 @@ try {
             || info.size <= 0 || info.size > 16384) throw new Error('invalid_stage_request_file')
         request = JSON.parse(readFileSync(fd))
       } finally { closeSync(fd) }
+      if (request?.schema === 'e2e.validation-runtime-state/v1') request = runtimeGrantRequest(request)
       if (!request || Object.keys(request).sort().join(',') !== 'checkpoint,descriptor') throw new Error('invalid_stage_request_file')
       receipt = issueStageGrant({ ...config, descriptor: request.descriptor, checkpoint: request.checkpoint,
         stage: options['--stage'], grantFile: options['--grant-file'], expiresAt: Number(options['--expires-at']) })

@@ -1,6 +1,8 @@
 import { validationStageLimits, validationStageSequence } from './validation-stage-ledger.mjs'
 import { randomUUID } from 'node:crypto'
 import { lstatSync, readFileSync } from 'node:fs'
+import { isAbsolute, join, resolve } from 'node:path'
+import { createRuntimeStatePublisher } from './validation-runtime-state.mjs'
 
 const ROLE_LIMITS = Object.freeze({ ui: 16, insurance: 36, weather: 36, probe: 8 })
 const RUN = /^[a-f0-9]{32}$/
@@ -164,7 +166,44 @@ export function createDelegationGate() {
 }
 
 export function validationFromEnv(env, role, endpoint, model, traceFields = () => ({})) {
-  return createValidationTransport({ role, runId: env.E2E_VALIDATION_RUN_ID, podUid: env.POD_UID,
-    grantFile: env.E2E_VALIDATION_GRANT_FILE, endpoint, model, staged: env.E2E_VALIDATION_STAGE_LEDGER === '1',
-    onReceipt: receipt => console.log(JSON.stringify({ event: 'validation_model_usage', ...receipt, validation_run_id: receipt.run_id, ...traceFields() })) })
+  const staged = env.E2E_VALIDATION_STAGE_LEDGER === '1'
+  const directory = env.E2E_VALIDATION_STATE_DIRECTORY
+  if (staged) {
+    if (!directory || !isAbsolute(directory) || resolve(directory) !== directory
+        || env.E2E_VALIDATION_GRANT_FILE !== join(directory, 'active-grant.json')) throw new Error('invalid_validation_config')
+  }
+  function safeTrace() {
+    const trace = traceFields(), safe = {}
+    for (const key of ['trace_id', 'run_id', 'span_id']) {
+      const value = trace[key], length = key === 'span_id' ? 16 : 32
+      if (typeof value === 'string' && value.length === length && /^[a-f0-9]+$/.test(value) && !/^0+$/.test(value)) safe[key] = value
+    }
+    return safe
+  }
+  const budget = createValidationTransport({ role, runId: env.E2E_VALIDATION_RUN_ID, podUid: env.POD_UID,
+    grantFile: env.E2E_VALIDATION_GRANT_FILE, endpoint, model, staged,
+    onAccounting: staged ? event => {
+      console.log(JSON.stringify({ ...event, ...safeTrace(), event: 'validation_model_accounting', validation_run_id: event.run_id }))
+    } : undefined,
+    onReceipt: receipt => console.log(JSON.stringify({ event: 'validation_model_usage', ...receipt, validation_run_id: receipt.run_id, ...(staged ? safeTrace() : traceFields()) })) })
+  if (!staged) return budget
+  let publisher
+  try { publisher = createRuntimeStatePublisher(directory) }
+  catch { throw new Error('validation_runtime_state_stopped') }
+  let active = 0, controlStopped = false
+  const snapshot = () => {
+    const current = budget.snapshot()
+    return { ...current, stopped: controlStopped || current.stopped }
+  }
+  function publish() {
+    try { publisher(budget.descriptor(), snapshot(), active === 0) }
+    catch { controlStopped = true; throw new Error('validation_runtime_state_stopped') }
+  }
+  publish()
+  return { descriptor: budget.descriptor, snapshot, fetch: async (input, init) => {
+    if (controlStopped) throw new Error('validation_runtime_state_stopped')
+    active++
+    try { publish(); return await budget.fetch(input, init) }
+    finally { active--; publish() }
+  } }
 }
