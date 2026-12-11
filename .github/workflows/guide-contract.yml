@@ -37,6 +37,8 @@ jobs:
         run: node ../../tests/e2e/p4/runtime-smoke.mjs
       - name: Check validation budget and serialized delegation
         run: node --test tests/e2e/p4/runtime-controls.test.mjs tests/e2e/p4/runtime-accounting.test.mjs tests/e2e/p4/stage-ledger.test.mjs tests/e2e/p4/runtime-state.test.mjs tests/e2e/p4/runtime-control.test.mjs
+      - name: Check protected S1 operator with local fixtures only
+        run: node --test tests/e2e/p4/protected-stage-probe.test.mjs
       - name: Check bounded Provider probe with local fixtures only
         env:
           PROBE_FIXTURE_OUTPUT_PREFIX: ${{ runner.temp }}/provider-probe
