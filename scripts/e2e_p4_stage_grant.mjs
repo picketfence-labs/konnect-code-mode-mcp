@@ -5,7 +5,7 @@ import { runtimeGrantRequest } from '../shared/validation-runtime-state.mjs'
 
 try {
   const [operation, ...args] = process.argv.slice(2)
-  const allowed = new Set(['--directory', '--run-id', '--request-file', '--grant-file', '--stage', '--expires-at'])
+  const allowed = new Set(['--directory', '--run-id', '--request-file', '--grant-file', '--stage', '--expires-at', '--handoff-nonce'])
   const options = {}
   for (let i = 0; i < args.length; i++) {
     const key = args[i]
@@ -33,7 +33,9 @@ try {
             || info.size <= 0 || info.size > 16384) throw new Error('invalid_stage_request_file')
         request = JSON.parse(readFileSync(fd))
       } finally { closeSync(fd) }
-      if (request?.schema === 'e2e.validation-runtime-state/v1') request = runtimeGrantRequest(request)
+      if (options['--handoff-nonce'] !== undefined || request?.schema === 'e2e.validation-runtime-handoff/v1') {
+        request = runtimeGrantRequest(request, options['--handoff-nonce'])
+      }
       if (!request || Object.keys(request).sort().join(',') !== 'checkpoint,descriptor') throw new Error('invalid_stage_request_file')
       receipt = issueStageGrant({ ...config, descriptor: request.descriptor, checkpoint: request.checkpoint,
         stage: options['--stage'], grantFile: options['--grant-file'], expiresAt: Number(options['--expires-at']) })

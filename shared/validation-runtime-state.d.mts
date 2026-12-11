@@ -7,5 +7,12 @@ export interface ValidationRuntimeState {
   descriptor: ValidationDescriptor;
   checkpoint: RuntimeCheckpoint;
 }
-export function runtimeGrantRequest(state: unknown): {descriptor: ValidationDescriptor; checkpoint: RuntimeCheckpoint};
+export interface ValidationRuntimeHandoff {
+  schema: 'e2e.validation-runtime-handoff/v1';
+  nonce: string;
+  state: ValidationRuntimeState;
+  state_sha256: string;
+}
+export function createRuntimeHandoff(state: ValidationRuntimeState, nonce: string): ValidationRuntimeHandoff;
+export function runtimeGrantRequest(handoff: unknown, expectedNonce: string): {descriptor: ValidationDescriptor; checkpoint: RuntimeCheckpoint};
 export function createRuntimeStatePublisher(directory: string): (descriptor: ValidationDescriptor, snapshot: ValidationSnapshot, idle: boolean) => ValidationRuntimeState;

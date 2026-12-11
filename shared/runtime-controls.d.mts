@@ -1,3 +1,4 @@
+import type { ValidationRuntimeHandoff } from './validation-runtime-state.mjs';
 export interface ValidationDescriptor {
   schema: 'e2e.validation-grant/v1' | 'e2e.validation-grant/v2';
   role: string;
@@ -53,6 +54,10 @@ export interface Budget {
   fetch: typeof fetch;
   descriptor(): ValidationDescriptor;
   snapshot(): ValidationSnapshot;
+  /** Staged env only. Fresh in-process publish acknowledgement, never a state-file assertion.
+   * Operator/Pod bridge must obtain this after quiescing inputs, for a fresh host nonce.
+   */
+  runtimeHandoff?(nonce: string): ValidationRuntimeHandoff;
 }
 export function validationFromEnv(env: NodeJS.ProcessEnv, role: string, endpoint: string, model: string, traceFields?: () => Record<string, string>): Budget;
 export function createValidationTransport(config: ValidationTransportConfig): Budget;

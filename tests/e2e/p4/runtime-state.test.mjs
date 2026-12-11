@@ -5,6 +5,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
+import { createHash, randomUUID } from 'node:crypto'
+import fs from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
 import { validationFromEnv } from '../../../shared/runtime-controls.mjs'
 import { runtimeGrantRequest, createRuntimeStatePublisher } from '../../../shared/validation-runtime-state.mjs'
 import { initializeStageLedger, issueStageGrant, stageLedgerSnapshot } from '../../../shared/validation-stage-ledger.mjs'
@@ -22,12 +25,15 @@ function context(t, fetchImpl = async () => ok()) {
   const savedFetch = globalThis.fetch, savedLog = console.log, logs = []
   globalThis.fetch = fetchImpl; console.log = (...args) => logs.push(args.join(' '))
   t.after(() => { globalThis.fetch = savedFetch; console.log = savedLog })
-  const create = (changes = {}, trace = () => ({})) => validationFromEnv({ ...env, ...changes }, 'probe', endpoint, 'e2e-s0-chat', trace)
+  let current
+  const create = (changes = {}, trace = () => ({})) => current = validationFromEnv({ ...env, ...changes }, 'probe', endpoint, 'e2e-s0-chat', trace)
   return { root, directory, ledger, grantFile, env, logs, create,
+    handoff: nonce => current.runtimeHandoff(nonce),
     state: () => JSON.parse(readFileSync(join(directory, 'state.json'), 'utf8')) }
 }
 function issue(c, stage) {
-  const request = runtimeGrantRequest(c.state()), source = join(c.ledger, 'grant-' + stage + '.json')
+  const nonce = randomUUID().replaceAll('-', '')
+  const request = runtimeGrantRequest(c.handoff(nonce), nonce), source = join(c.ledger, 'grant-' + stage + '.json')
   issueStageGrant({ directory: c.ledger, runId: RUN, ...request, stage, grantFile: source, expiresAt: Date.now() + 60000 })
   copyFileSync(source, c.grantFile); chmodSync(c.grantFile, 0o600)
 }
@@ -52,7 +58,7 @@ test('checkpoint is busy during a request and idle only after usage settles', as
   issue(c, 'S1')
   const pending = b.fetch(endpoint, init)
   assert.equal(c.state().idle, false)
-  assert.throws(() => runtimeGrantRequest(c.state()), /validation_runtime_state_invalid/)
+  assert.throws(() => b.runtimeHandoff(RUN), /validation_runtime_handoff_unavailable/)
   const sequence = c.state().sequence
   await assert.rejects(b.fetch(endpoint, init), /validation_request_limit/)
   assert.equal(c.state().idle, false)
@@ -140,24 +146,101 @@ test('runtime envelope rejects busy, stopped, reserved, malformed and extra-fiel
   for (const changed of [{ ...state, idle: false }, { ...state, sequence: 0 }, { ...state, extra: true },
     { ...state, descriptor: { ...state.descriptor, schema: 'e2e.validation-grant/v1' } },
     { ...state, checkpoint: { ...state.checkpoint, reserved_usd: 1 } },
-    { ...state, checkpoint: { ...state.checkpoint, stopped: true } }]) assert.throws(() => runtimeGrantRequest(changed))
+    { ...state, checkpoint: { ...state.checkpoint, stopped: true } }]) {
+      const handoff = { schema: 'e2e.validation-runtime-handoff/v1', nonce: RUN, state: changed,
+        state_sha256: createHash('sha256').update(JSON.stringify(changed)).digest('hex') }
+      assert.throws(() => runtimeGrantRequest(handoff, RUN))
+    }
+  assert.throws(() => runtimeGrantRequest(state, RUN))
+  const handoff = c.handoff(RUN)
+  assert.throws(() => runtimeGrantRequest(handoff, 'b'.repeat(32)))
+  assert.throws(() => runtimeGrantRequest({ ...handoff, state_sha256: '0'.repeat(64) }, RUN))
 })
 
-test('existing host CLI accepts a private idle process envelope and refuses a busy one', t => {
-  const c = context(t); c.create()
+test('host CLI rejects a visible state file and accepts only the nonce-bound in-process handoff', t => {
+  const c = context(t); const budget = c.create()
   const script = fileURLToPath(new URL('../../../scripts/e2e_p4_stage_grant.mjs', import.meta.url))
-  const args = ['issue', '--directory', c.ledger, '--run-id', RUN, '--request-file', join(c.directory, 'state.json'),
+  const requestFile = join(c.root, 'handoff.json')
+  const args = ['issue', '--directory', c.ledger, '--run-id', RUN, '--request-file', requestFile,
+    '--handoff-nonce', RUN,
     '--grant-file', join(c.ledger, 'grant-cli.json'), '--stage', 'S1', '--expires-at', String(Date.now() + 60000), '--execute']
   const original = c.state()
-  writeFileSync(join(c.directory, 'state.json'), JSON.stringify({ ...original, idle: false }))
+  writeFileSync(requestFile, JSON.stringify(original), { mode: 0o600 })
   const refused = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' })
   assert.equal(refused.status, 1)
   assert.equal(stageLedgerSnapshot({ directory: c.ledger, runId: RUN }).allocated_requests, 0)
-  writeFileSync(join(c.directory, 'state.json'), JSON.stringify(original))
+  writeFileSync(requestFile, JSON.stringify({ descriptor: original.descriptor, checkpoint: original.checkpoint }))
+  const downgraded = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' })
+  assert.equal(downgraded.status, 1)
+  assert.equal(stageLedgerSnapshot({ directory: c.ledger, runId: RUN }).allocated_requests, 0)
+  writeFileSync(requestFile, JSON.stringify(budget.runtimeHandoff(RUN)))
   const accepted = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' })
   assert.equal(accepted.status, 0, accepted.stdout + accepted.stderr)
   assert.equal(JSON.parse(accepted.stdout).pod_writes, 0)
   assert.equal(stageLedgerSnapshot({ directory: c.ledger, runId: RUN }).allocated_requests, 4)
+})
+
+test('post-rename directory fsync failure cannot authorize host allocation from visible state', async t => {
+  for (const outcome of ['success', 'unknown']) await t.test(outcome, async st => {
+    let failDirectorySync = false, calls = 0
+    const originalSync = fs.fsyncSync
+    fs.fsyncSync = fd => {
+      if (failDirectorySync && fs.fstatSync(fd).isDirectory()) throw Object.assign(new Error('private-sync-error'), { code: 'EIO' })
+      return originalSync(fd)
+    }
+    syncBuiltinESMExports()
+    const restore = () => { fs.fsyncSync = originalSync; syncBuiltinESMExports() }
+    st.after(restore)
+    const c = context(st, async () => {
+      calls++
+      if (calls === 4) {
+        failDirectorySync = true
+        if (outcome === 'unknown') throw new Error('private-network-error')
+      }
+      return ok()
+    }), b = c.create()
+    issue(c, 'S1')
+    for (let i = 0; i < 3; i++) await b.fetch(endpoint, init)
+    await assert.rejects(b.fetch(endpoint, init), /validation_runtime_state_stopped/)
+    restore()
+    const visible = c.state()
+    assert.equal(visible.idle, true)
+    assert.equal(visible.checkpoint.attempts, 4)
+    assert.equal(visible.checkpoint.stopped, outcome === 'unknown')
+    assert.ok(visible.checkpoint.spent_usd > 0)
+    assert.equal(visible.checkpoint.reserved_usd > 0, outcome === 'unknown')
+    assert.equal(b.snapshot().stopped, true)
+    await assert.rejects(b.fetch(endpoint, init), /validation_runtime_state_stopped/)
+    assert.equal(calls, 4)
+    const nonce = randomUUID().replaceAll('-', '')
+    assert.throws(() => b.runtimeHandoff(nonce), /validation_runtime_handoff_unavailable/)
+    const script = fileURLToPath(new URL('../../../scripts/e2e_p4_stage_grant.mjs', import.meta.url))
+    const issued = spawnSync(process.execPath, [script, 'issue', '--directory', c.ledger, '--run-id', RUN,
+      '--request-file', join(c.directory, 'state.json'), '--handoff-nonce', nonce,
+      '--grant-file', join(c.ledger, 'grant-reserve.json'), '--stage', 'reserve',
+      '--expires-at', String(Date.now() + 60000), '--execute'], { encoding: 'utf8' })
+    assert.equal(issued.status, 1)
+    assert.equal(stageLedgerSnapshot({ directory: c.ledger, runId: RUN }).allocated_requests, 4)
+    assert.equal(existsSync(join(c.ledger, 'grant-reserve.json')), false)
+  })
+})
+
+test('trace acquisition failures cannot suppress the fixed terminal accounting event', async t => {
+  for (const outcome of ['success', 'http_error']) await t.test(outcome, async st => {
+    const c = context(st, async () => outcome === 'success' ? ok() : new Response('private-body', { status: 401 }))
+    const trace = outcome === 'success' ? () => { throw new Error('private-trace-error') }
+      : () => Object.defineProperty({}, 'trace_id', { get() { throw new Error('private-trace-property') } })
+    const b = c.create({}, trace); issue(c, 'S1')
+    if (outcome === 'success') await b.fetch(endpoint, init)
+    else await assert.rejects(b.fetch(endpoint, init), /validation_send_stopped/)
+    const events = c.logs.map(line => JSON.parse(line)).filter(event => event.event === 'validation_model_accounting')
+    assert.equal(events.length, 1)
+    assert.equal(events[0].outcome, outcome)
+    assert.equal(events[0].validation_run_id, RUN)
+    assert.equal(events[0].trace_id, undefined)
+    assert.ok(!c.logs.join('').includes('private-'))
+    assert.ok(outcome === 'success' ? b.snapshot().spent_usd > 0 : b.snapshot().reserved_usd > 0)
+  })
 })
 
 test('legacy env keeps v1 receipt behavior and creates no staged state directory', async t => {

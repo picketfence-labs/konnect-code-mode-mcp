@@ -1,5 +1,6 @@
 /** Private, operator-readable checkpoints for the opt-in staged validation runtime. */
 import { randomUUID } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { closeSync, constants, fsyncSync, lstatSync, mkdirSync, openSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join } from 'node:path'
 
@@ -7,12 +8,29 @@ const SCHEMA = 'e2e.validation-runtime-state/v1'
 const fail = () => { throw new Error('validation_runtime_state_invalid') }
 
 /** Structural envelope gate; issueStageGrant independently validates descriptor and checkpoint. */
-export function runtimeGrantRequest(state) {
+function idleRequest(state) {
   if (!state || Object.keys(state).sort().join(',') !== 'checkpoint,descriptor,idle,schema,sequence'
       || state.schema !== SCHEMA || !Number.isSafeInteger(state.sequence) || state.sequence < 1
       || state.idle !== true || state.descriptor?.schema !== 'e2e.validation-grant/v2'
       || !state.checkpoint || state.checkpoint.reserved_usd !== 0 || state.checkpoint.stopped !== false) fail()
   return { descriptor: state.descriptor, checkpoint: state.checkpoint }
+}
+
+export function createRuntimeHandoff(state, nonce) {
+  idleRequest(state)
+  if (typeof nonce !== 'string' || !/^[a-f0-9]{32}$/.test(nonce)) fail()
+  return { schema: 'e2e.validation-runtime-handoff/v1', nonce, state,
+    state_sha256: createHash('sha256').update(JSON.stringify(state)).digest('hex') }
+}
+
+export function runtimeGrantRequest(handoff, expectedNonce) {
+  if (!handoff || Object.keys(handoff).sort().join(',') !== 'nonce,schema,state,state_sha256'
+      || handoff.schema !== 'e2e.validation-runtime-handoff/v1'
+      || typeof expectedNonce !== 'string' || !/^[a-f0-9]{32}$/.test(expectedNonce)
+      || handoff.nonce !== expectedNonce
+      || typeof handoff.state_sha256 !== 'string'
+      || handoff.state_sha256 !== createHash('sha256').update(JSON.stringify(handoff.state)).digest('hex')) fail()
+  return idleRequest(handoff.state)
 }
 
 export function createRuntimeStatePublisher(directory) {

@@ -2,7 +2,7 @@ import { validationStageLimits, validationStageSequence } from './validation-sta
 import { randomUUID } from 'node:crypto'
 import { lstatSync, readFileSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
-import { createRuntimeStatePublisher } from './validation-runtime-state.mjs'
+import { createRuntimeStatePublisher, createRuntimeHandoff } from './validation-runtime-state.mjs'
 
 const ROLE_LIMITS = Object.freeze({ ui: 16, insurance: 36, weather: 36, probe: 8 })
 const RUN = /^[a-f0-9]{32}$/
@@ -173,12 +173,14 @@ export function validationFromEnv(env, role, endpoint, model, traceFields = () =
         || env.E2E_VALIDATION_GRANT_FILE !== join(directory, 'active-grant.json')) throw new Error('invalid_validation_config')
   }
   function safeTrace() {
-    const trace = traceFields(), safe = {}
-    for (const key of ['trace_id', 'run_id', 'span_id']) {
-      const value = trace[key], length = key === 'span_id' ? 16 : 32
-      if (typeof value === 'string' && value.length === length && /^[a-f0-9]+$/.test(value) && !/^0+$/.test(value)) safe[key] = value
-    }
-    return safe
+    try {
+      const trace = traceFields(), safe = {}
+      for (const key of ['trace_id', 'run_id', 'span_id']) {
+        const value = trace[key], length = key === 'span_id' ? 16 : 32
+        if (typeof value === 'string' && value.length === length && /^[a-f0-9]+$/.test(value) && !/^0+$/.test(value)) safe[key] = value
+      }
+      return safe
+    } catch { return {} } // Optional trace acquisition cannot suppress a fixed terminal event.
   }
   const budget = createValidationTransport({ role, runId: env.E2E_VALIDATION_RUN_ID, podUid: env.POD_UID,
     grantFile: env.E2E_VALIDATION_GRANT_FILE, endpoint, model, staged,
@@ -196,11 +198,19 @@ export function validationFromEnv(env, role, endpoint, model, traceFields = () =
     return { ...current, stopped: controlStopped || current.stopped }
   }
   function publish() {
-    try { publisher(budget.descriptor(), snapshot(), active === 0) }
+    try { return publisher(budget.descriptor(), snapshot(), active === 0) }
     catch { controlStopped = true; throw new Error('validation_runtime_state_stopped') }
   }
   publish()
-  return { descriptor: budget.descriptor, snapshot, fetch: async (input, init) => {
+  const runtimeHandoff = nonce => {
+    if (controlStopped || active || budget.snapshot().stopped || budget.snapshot().reserved_usd !== 0) {
+      throw new Error('validation_runtime_handoff_unavailable')
+    }
+    // This result is created only after the *whole* publish returned successfully,
+    // including directory fsync. Visible state.json alone is not issuance authority.
+    return createRuntimeHandoff(publish(), nonce)
+  }
+  return { descriptor: budget.descriptor, snapshot, runtimeHandoff, fetch: async (input, init) => {
     if (controlStopped) throw new Error('validation_runtime_state_stopped')
     active++
     try { publish(); return await budget.fetch(input, init) }
