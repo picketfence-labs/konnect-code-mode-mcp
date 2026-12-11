@@ -18,6 +18,8 @@ ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000 NEXT_TELEMETRY_DISABLED=1
 COPY --from=build /app/chat-ui/.next/standalone ./
 COPY --from=build /app/chat-ui/.next/static ./chat-ui/.next/static
 COPY --from=build /app/chat-ui/public ./chat-ui/public
+# Private exec client must remain a real module outside the Next standalone bundle.
+COPY --from=build /app/shared ./shared
 USER 10001:10001
 EXPOSE 3000
 CMD ["node", "chat-ui/server.js"]

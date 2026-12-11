@@ -7,6 +7,7 @@ on:
       - 'shared/**'
       - 'chat-ui/**'
       - 'scripts/e2e_p4_*.py'
+      - 'scripts/e2e_p4_*.mjs'
       - 'tests/e2e/p4/**'
       - 'config/konnect/e2e-guide-agents.yaml'
 permissions:
@@ -35,7 +36,7 @@ jobs:
         working-directory: services/guide-agent
         run: node ../../tests/e2e/p4/runtime-smoke.mjs
       - name: Check validation budget and serialized delegation
-        run: node --test tests/e2e/p4/runtime-controls.test.mjs tests/e2e/p4/runtime-accounting.test.mjs tests/e2e/p4/stage-ledger.test.mjs tests/e2e/p4/runtime-state.test.mjs
+        run: node --test tests/e2e/p4/runtime-controls.test.mjs tests/e2e/p4/runtime-accounting.test.mjs tests/e2e/p4/stage-ledger.test.mjs tests/e2e/p4/runtime-state.test.mjs tests/e2e/p4/runtime-control.test.mjs
       - name: Check bounded Provider probe with local fixtures only
         env:
           PROBE_FIXTURE_OUTPUT_PREFIX: ${{ runner.temp }}/provider-probe

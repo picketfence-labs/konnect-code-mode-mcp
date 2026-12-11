@@ -1,11 +1,22 @@
 /** Explicit host-operator ledger/grant operations. No network or Pod mutation. */
 import { openSync, closeSync, fstatSync, readFileSync, constants } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { initializeStageLedger, issueStageGrant, stageLedgerSnapshot, stopStageLedger } from '../shared/validation-stage-ledger.mjs'
 import { runtimeGrantRequest } from '../shared/validation-runtime-state.mjs'
 
+function readPrivate(path) {
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW)
+  try {
+    const info = fstatSync(fd)
+    if (!info.isFile() || info.uid !== process.getuid() || (info.mode & 0o777) !== 0o600
+        || info.size <= 0 || info.size > 16384) throw new Error('invalid_stage_request_file')
+    return readFileSync(fd)
+  } finally { closeSync(fd) }
+}
+
 try {
   const [operation, ...args] = process.argv.slice(2)
-  const allowed = new Set(['--directory', '--run-id', '--request-file', '--grant-file', '--stage', '--expires-at', '--handoff-nonce'])
+  const allowed = new Set(['--directory', '--run-id', '--request-file', '--grant-file', '--stage', '--expires-at', '--handoff-nonce', '--bridge-receipt-file', '--bridge-exit-code'])
   const options = {}
   for (let i = 0; i < args.length; i++) {
     const key = args[i]
@@ -25,14 +36,23 @@ try {
     else if (operation === 'stop') receipt = { ...stopStageLedger(config),
       scope: 'Stops host issuance; revoke already delivered grants separately' }
     else {
-      const fd = openSync(options['--request-file'], constants.O_RDONLY | constants.O_NOFOLLOW)
-      let request
-      try {
-        const info = fstatSync(fd)
-        if (!info.isFile() || info.uid !== process.getuid() || (info.mode & 0o777) !== 0o600
-            || info.size <= 0 || info.size > 16384) throw new Error('invalid_stage_request_file')
-        request = JSON.parse(readFileSync(fd))
-      } finally { closeSync(fd) }
+      const bytes = readPrivate(options['--request-file'])
+      let request = JSON.parse(bytes)
+      if (request?.schema === 'e2e.runtime-bridge-output/v1' || options['--bridge-receipt-file'] !== undefined
+          || options['--bridge-exit-code'] !== undefined) {
+        const success = JSON.parse(readPrivate(options['--bridge-receipt-file']))
+        const exact = (x, fields) => x && Object.keys(x).sort().join(',') === fields.split(',').sort().join(',')
+        const descriptorKeys = 'schema,role,run_id,pod_uid,instance_id,max_requests,max_usd'
+        const expectedMatches = exact(request.expected, descriptorKeys) && exact(request.result?.state?.descriptor, descriptorKeys)
+          && Object.entries(request.expected).every(([key, value]) => request.result.state.descriptor[key] === value)
+        if (options['--bridge-exit-code'] !== '0' || !exact(success, 'schema,status,operation,result_sha256')
+            || success.schema !== 'e2e.runtime-bridge-receipt/v1' || success.status !== 'PASS' || success.operation !== 'handoff'
+            || success.result_sha256 !== createHash('sha256').update(bytes).digest('hex')
+            || !exact(request, 'schema,operation,expected,result,identity_scope') || request.schema !== 'e2e.runtime-bridge-output/v1'
+            || request.operation !== 'handoff' || request.identity_scope !== 'pod_container_stable_and_operation_instance_only'
+            || !expectedMatches) throw new Error('invalid_stage_bridge_result')
+        request = request.result
+      }
       if (options['--handoff-nonce'] !== undefined || request?.schema === 'e2e.validation-runtime-handoff/v1') {
         request = runtimeGrantRequest(request, options['--handoff-nonce'])
       }

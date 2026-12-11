@@ -1,3 +1,4 @@
+import { createRuntimeControl } from './validation-runtime-control.mjs'
 import { validationStageLimits, validationStageSequence } from './validation-stage-ledger.mjs'
 import { randomUUID } from 'node:crypto'
 import { lstatSync, readFileSync } from 'node:fs'
@@ -192,7 +193,7 @@ export function validationFromEnv(env, role, endpoint, model, traceFields = () =
   let publisher
   try { publisher = createRuntimeStatePublisher(directory) }
   catch { throw new Error('validation_runtime_state_stopped') }
-  let active = 0, controlStopped = false
+  let active = 0, controlStopped = false, controlFrozen = false
   const snapshot = () => {
     const current = budget.snapshot()
     return { ...current, stopped: controlStopped || current.stopped }
@@ -203,15 +204,19 @@ export function validationFromEnv(env, role, endpoint, model, traceFields = () =
   }
   publish()
   const runtimeHandoff = nonce => {
-    if (controlStopped || active || budget.snapshot().stopped || budget.snapshot().reserved_usd !== 0) {
+    if (controlStopped || controlFrozen || active || budget.snapshot().stopped || budget.snapshot().reserved_usd !== 0) {
       throw new Error('validation_runtime_handoff_unavailable')
     }
     // This result is created only after the *whole* publish returned successfully,
     // including directory fsync. Visible state.json alone is not issuance authority.
     return createRuntimeHandoff(publish(), nonce)
   }
-  return { descriptor: budget.descriptor, snapshot, runtimeHandoff, fetch: async (input, init) => {
+  const control = env.E2E_VALIDATION_CONTROL === '1' ? createRuntimeControl({ directory,
+    descriptor: budget.descriptor, handoff: runtimeHandoff,
+    freeze: value => { controlFrozen = value }, stop: () => { controlStopped = true; controlFrozen = true } }) : undefined
+  return { descriptor: budget.descriptor, snapshot, runtimeHandoff, control, fetch: async (input, init) => {
     if (controlStopped) throw new Error('validation_runtime_state_stopped')
+    if (controlFrozen) throw new Error('validation_runtime_quiesced')
     active++
     try { publish(); return await budget.fetch(input, init) }
     finally { active--; publish() }

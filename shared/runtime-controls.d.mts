@@ -58,6 +58,8 @@ export interface Budget {
    * Operator/Pod bridge must obtain this after quiescing inputs, for a fresh host nonce.
    */
   runtimeHandoff?(nonce: string): ValidationRuntimeHandoff;
+  /** Private opt-in staged IPC. No public HTTP route; close permanently stops this instance. */
+  control?: { ready: Promise<void>; close(): Promise<void> };
 }
 export function validationFromEnv(env: NodeJS.ProcessEnv, role: string, endpoint: string, model: string, traceFields?: () => Record<string, string>): Budget;
 export function createValidationTransport(config: ValidationTransportConfig): Budget;
