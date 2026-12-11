@@ -149,7 +149,7 @@ export async function runProtectedStageProbe(config, caller, realFetch = globalT
     receipt.pii_reply_answer_matches = true
     receipt.pii_upstream_nonexposure = 'UNCONFIRMED' // Model output alone is not a boundary observation.
     phase = 'tool_call'
-    const messages = [{ role: 'user', content: 'Call demo_value once with value 17. After the tool reply, respond with 17.' }]
+    const messages = [{ role: 'user', content: 'What value does the demo_value tool return for the number 17?' }]
     const tools = [{ type: 'function', function: { name: 'demo_value', description: 'Return the synthetic number 17.',
       parameters: { type: 'object', properties: { value: { type: 'integer' } }, required: ['value'], additionalProperties: false } } }]
     result = await send(messages, tools)

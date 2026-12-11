@@ -84,6 +84,7 @@ for (const failure of ['http_400', 'http_401', 'usage_missing', 'network_error',
 
 test('natural positive questions retain fixed answer and PII non-echo assertions', async t => {
   const f = fixture(t, (index, body) => {
+    if (index === 2) assert.equal(body.messages[0].content, 'What value does the demo_value tool return for the number 17?')
     if (index === 0) assert.equal(body.messages[0].content, 'What is the capital city of Japan?')
     if (index === 1) assert.ok(body.messages[0].content.includes('What number comes immediately after 16?'))
   })
