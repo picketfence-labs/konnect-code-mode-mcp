@@ -27,7 +27,7 @@ On 2026-12-03, the user approved **DP1 (Kong Gateway 3.15) and DP2 (AI Gateway 2
 | Standard Kong Gateway 3.15 | Kubernetes, existing `default`; Context Mesh MCP entry, Weather MCP Proxy, and UI/API HTTP entry | Existing DP; bounded MCP/Proxy validation passed |
 | Dedicated AI Gateway 2.3.3 | Kubernetes, dedicated `agent-mcp-e2e-demo`; A2A Agent entry, LLM protection/model switching, and cost attribution | Dedicated CP/DP deployed on December4, Pod Ready/Node Fully Compatible; Agent/Model configuration pending |
 | Chat UI conversation logic | Extend the existing Kubernetes `demo` Deployment; delegate from one screen | Existing UI deployed; A2A integration pending |
-| Insurance Guide / Weather Guide | Separate Deployments/Services in the dedicated Kubernetes namespace; custom images in ghcr, pinned by verified digest | Registrations only; image build/push and runtime deployment pending |
+| Insurance Guide / Weather Guide | Separate Deployments/Services in the dedicated Kubernetes namespace; custom images in ghcr, pinned by verified digest | Protocol canaries Ready; both direct A2A versions passed. [P4](testing/p4/README.en.md). Final ghcr/LLM/MCP integration pending |
 | Generated Context Mesh MCP / business APIs / telemetry | Kubernetes; Kong Operator manages generated MCP, repo manifests own business/telemetry resources | Distinguish existing workloads from planned additions |
 | Konnect / KongAI / Lakera | External management SaaS, model supply, and guard evaluation | Existing authentication, transmission, and cost acceptance conditions apply |
 

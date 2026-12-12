@@ -31,7 +31,7 @@ Kong Konnect Context MeshとCode Modeを使い、AI AgentがAPIの大量デー�
 
 Chat UIのサーバー側が対話を担当し、DP2経由でInsurance Guide／Weather GuideへA2A委譲します。両GuideはDP1経由でContext MeshのAPI/MCP Toolを使い、DP2経由でKongAIのLLMを使います。両Guideは別Deployment/Service、自作imageはghcrの検証済みdigestで固定します。KongAI・Lakera・管理SaaSのKonnectはクラスタ外です。
 
-**構成の承認と全体の完成は別です。** 12/4に専用DP2とAlloy/Tempoの基盤を配備しました。実生成MCP/APIの限定traceは保存・参照済みで、Guide・Gateway exporter・全hopの本結合は未完了です。既存Chat UIの直接MCP経路と共有Docker Gatewayは、[移行前の実配置](docs/ARCHITECTURE.md#現在の実配置)と[実装状況](docs/testing/STATUS.md)で確認できます。[2DPの理由・通信経路・管理責任](docs/ARCHITECTURE.md#2つのgatewayとkubernetesの配置)と[決定記録](docs/development/decisions/0010-two-dataplanes-kubernetes.md)も参照してください。
+**構成の承認と全体の完成は別です。** 12/4に専用DP2とAlloy/Tempoの基盤を配備しました。実生成MCP/APIの限定traceは保存・参照済みです。2つのGuideはprotocol canaryを起動し、A2A両版の直接通信に加え、12/5に専用GatewayへのAgent2件の登録とGateway越し10件の通信を確認しました。[P4の現在地](docs/testing/p4/README.md)。UIとGuideのモデル/MCP runtime sourceは固定fixtureで検証済みです。[Guide runtime契約](docs/testing/p4/model-runtime.md)。実Provider・業務API・Gateway exporter・全hopの本結合は未完了です。既存Chat UIの直接MCP経路と共有Docker Gatewayは、[移行前の実配置](docs/ARCHITECTURE.md#現在の実配置)と[実装状況](docs/testing/STATUS.md)で確認できます。[2DPの理由・通信経路・管理責任](docs/ARCHITECTURE.md#2つのgatewayとkubernetesの配置)と[決定記録](docs/development/decisions/0010-two-dataplanes-kubernetes.md)も参照してください。
 
 ## 実登録名と役割
 
@@ -53,11 +53,13 @@ Konnectの `local-ai-gateway` には、A2A型の **Insurance Guide (demo)** と 
 | Context Mesh Weather MCP | `http://localhost/mcp/world-monthly-temperature` | 既存ローカルMCP入口、4 meta-tool |
 | Context Mesh Insurance MCP | `http://localhost/mcp/kong-insurance` | 既存ローカルMCP入口、4 meta-tool |
 | Context Mesh混在MCP | `http://localhost/mcp/agent-mcp-e2e-p1-mixed` | Product API＋remote Weather MCP、実登録・読取往復確認済み |
+| 専用Context Mesh参照MCP | `http://localhost/mcp/agent-mcp-e2e-p1-mixed` | 6 APIの参照/試算17＋remote Weather meta4。catalog21、更新15除外。[profile/検証](docs/testing/p4/README.md#sourceの参照制限と実mcpを確認する) |
 | 標準GatewayのP1 MCP Proxy | `http://localhost/mcp/e2e-weather-proxy-canary` | 専用canary Route |
 | 共有AI Gateway | `https://localhost:17443` | 既存共有DP2.3.2。開発証明書の信頼は環境ownerが管理 |
-| 専用AI Gateway2.3.3 | `http://e2e-ai-gateway.agent-mcp-e2e-demo.svc.cluster.local:8000` | クラスタ内部のみ。CP/DP接続済み、Model/Guide結合は未完了 |
+| 専用AI Gateway2.3.3 | `http://e2e-ai-gateway.agent-mcp-e2e-demo.svc.cluster.local:8000` | クラスタ内部のみ。CP/DPとGuide canary接続済み。実Model結合は後続 |
 | 専用OTLP receiver | `http://e2e-alloy.agent-mcp-e2e-demo.svc.cluster.local:4318` | `/v1/logs`・`/v1/traces`。保護したemitter契約で送る |
 | 専用Tempo | `http://e2e-tempo.agent-mcp-e2e-demo.svc.cluster.local:3200` | Grafana **Agent MCP E2E Traces**から照会。[P3手順](docs/testing/p3/README.md) |
+| Guide protocol canary | `http://insurance-guide.agent-mcp-e2e-demo.svc.cluster.local:8000`、`http://weather-guide.agent-mcp-e2e-demo.svc.cluster.local:8000` | 内部Card/A2Aのみ。`AGENT_MODE=canary`、LLM/MCP/API呼出し0。専用Konnect Agent2件登録済み、Gateway越し10検証成功 |
 | Insurance Guide登録 | `https://localhost:17443/workshop/agents/insurance` | A2A proxy。転送先Guide未起動 |
 | Weather Guide登録 | `https://localhost:17443/workshop/agents/world-weather` | A2A proxy。転送先Guide未起動 |
 | Insurance Conversion MCP | `https://localhost:17443/workshop/mcp/insurance` | key-auth/ACL、2 Tool |

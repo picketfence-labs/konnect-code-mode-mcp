@@ -1,0 +1,246 @@
+{
+  "schema": "agent-mcp-e2e-readonly-profile/v1",
+  "interface_name": "agent-mcp-e2e-p1-mixed",
+  "api_sources": [
+    {
+      "name": "property-insurance-claim-api",
+      "allowed_operations": [
+        {
+          "path": "/health",
+          "method": "GET",
+          "operation_id": "health_health_get"
+        },
+        {
+          "path": "/claims",
+          "method": "GET",
+          "operation_id": "list_claims_claims_get"
+        },
+        {
+          "path": "/claims/{claim_id}",
+          "method": "GET",
+          "operation_id": "get_claim_claims__claim_id__get"
+        }
+      ],
+      "blocked_operations": [
+        {
+          "path": "/claims",
+          "methods": [
+            "POST"
+          ]
+        },
+        {
+          "path": "/claims/{claim_id}",
+          "methods": [
+            "DELETE",
+            "PUT"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "property-insurance-premium-simulation-api",
+      "allowed_operations": [
+        {
+          "path": "/health",
+          "method": "GET",
+          "operation_id": "health_health_get"
+        },
+        {
+          "path": "/simulations",
+          "method": "POST",
+          "operation_id": "simulate_simulations_post"
+        }
+      ],
+      "blocked_operations": []
+    },
+    {
+      "name": "property-insurance-customer-api",
+      "allowed_operations": [
+        {
+          "path": "/health",
+          "method": "GET",
+          "operation_id": "health_health_get"
+        },
+        {
+          "path": "/customers",
+          "method": "GET",
+          "operation_id": "list_customers_customers_get"
+        },
+        {
+          "path": "/customers/{customer_id}",
+          "method": "GET",
+          "operation_id": "get_customer_customers__customer_id__get"
+        }
+      ],
+      "blocked_operations": [
+        {
+          "path": "/customers",
+          "methods": [
+            "POST"
+          ]
+        },
+        {
+          "path": "/customers/{customer_id}",
+          "methods": [
+            "DELETE",
+            "PUT"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "property-insurance-policy-api",
+      "allowed_operations": [
+        {
+          "path": "/health",
+          "method": "GET",
+          "operation_id": "health_health_get"
+        },
+        {
+          "path": "/policies",
+          "method": "GET",
+          "operation_id": "list_policies_policies_get"
+        },
+        {
+          "path": "/policies/{policy_id}",
+          "method": "GET",
+          "operation_id": "get_policy_policies__policy_id__get"
+        }
+      ],
+      "blocked_operations": [
+        {
+          "path": "/policies",
+          "methods": [
+            "POST"
+          ]
+        },
+        {
+          "path": "/policies/{policy_id}",
+          "methods": [
+            "DELETE",
+            "PUT"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "property-insurance-application-api",
+      "allowed_operations": [
+        {
+          "path": "/health",
+          "method": "GET",
+          "operation_id": "health_health_get"
+        },
+        {
+          "path": "/applications",
+          "method": "GET",
+          "operation_id": "list_applications_applications_get"
+        },
+        {
+          "path": "/applications/{application_id}",
+          "method": "GET",
+          "operation_id": "get_application_applications__application_id__get"
+        }
+      ],
+      "blocked_operations": [
+        {
+          "path": "/applications",
+          "methods": [
+            "POST"
+          ]
+        },
+        {
+          "path": "/applications/{application_id}",
+          "methods": [
+            "DELETE",
+            "PUT"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "property-insurance-product-api",
+      "allowed_operations": [
+        {
+          "path": "/health",
+          "method": "GET",
+          "operation_id": "health_health_get"
+        },
+        {
+          "path": "/products",
+          "method": "GET",
+          "operation_id": "list_products_products_get"
+        },
+        {
+          "path": "/products/{product_id}",
+          "method": "GET",
+          "operation_id": "get_product_products__product_id__get"
+        }
+      ],
+      "blocked_operations": [
+        {
+          "path": "/products",
+          "methods": [
+            "POST"
+          ]
+        },
+        {
+          "path": "/products/{product_id}",
+          "methods": [
+            "DELETE",
+            "PUT"
+          ]
+        }
+      ]
+    }
+  ],
+  "remote_mcp_source": "agent-mcp-e2e-weather-proxy-p1",
+  "expected_catalog": [
+    "agent_dash_mcp_dash_e2e_dash_weather_dash_proxy_dash_p1_execute",
+    "agent_dash_mcp_dash_e2e_dash_weather_dash_proxy_dash_p1_get_schema",
+    "agent_dash_mcp_dash_e2e_dash_weather_dash_proxy_dash_p1_list_tools",
+    "agent_dash_mcp_dash_e2e_dash_weather_dash_proxy_dash_p1_search",
+    "property_dash_insurance_dash_application_dash_api_get_application_applications_application_id_get",
+    "property_dash_insurance_dash_application_dash_api_health_health_get",
+    "property_dash_insurance_dash_application_dash_api_list_applications_applications_get",
+    "property_dash_insurance_dash_claim_dash_api_get_claim_claims_claim_id_get",
+    "property_dash_insurance_dash_claim_dash_api_health_health_get",
+    "property_dash_insurance_dash_claim_dash_api_list_claims_claims_get",
+    "property_dash_insurance_dash_customer_dash_api_get_customer_customers_customer_id_get",
+    "property_dash_insurance_dash_customer_dash_api_health_health_get",
+    "property_dash_insurance_dash_customer_dash_api_list_customers_customers_get",
+    "property_dash_insurance_dash_policy_dash_api_get_policy_policies_policy_id_get",
+    "property_dash_insurance_dash_policy_dash_api_health_health_get",
+    "property_dash_insurance_dash_policy_dash_api_list_policies_policies_get",
+    "property_dash_insurance_dash_premium_dash_simulation_dash_api_health_health_get",
+    "property_dash_insurance_dash_premium_dash_simulation_dash_api_simulate_simulations_post",
+    "property_dash_insurance_dash_product_dash_api_get_product_products_product_id_get",
+    "property_dash_insurance_dash_product_dash_api_health_health_get",
+    "property_dash_insurance_dash_product_dash_api_list_products_products_get"
+  ],
+  "blocked_tools": [
+    "property_dash_insurance_dash_application_dash_api_create_application_applications_post",
+    "property_dash_insurance_dash_application_dash_api_delete_application_applications_application_id_delete",
+    "property_dash_insurance_dash_application_dash_api_update_application_applications_application_id_put",
+    "property_dash_insurance_dash_claim_dash_api_create_claim_claims_post",
+    "property_dash_insurance_dash_claim_dash_api_delete_claim_claims_claim_id_delete",
+    "property_dash_insurance_dash_claim_dash_api_update_claim_claims_claim_id_put",
+    "property_dash_insurance_dash_customer_dash_api_create_customer_customers_post",
+    "property_dash_insurance_dash_customer_dash_api_delete_customer_customers_customer_id_delete",
+    "property_dash_insurance_dash_customer_dash_api_update_customer_customers_customer_id_put",
+    "property_dash_insurance_dash_policy_dash_api_create_policy_policies_post",
+    "property_dash_insurance_dash_policy_dash_api_delete_policy_policies_policy_id_delete",
+    "property_dash_insurance_dash_policy_dash_api_update_policy_policies_policy_id_put",
+    "property_dash_insurance_dash_product_dash_api_create_product_products_post",
+    "property_dash_insurance_dash_product_dash_api_delete_product_products_product_id_delete",
+    "property_dash_insurance_dash_product_dash_api_update_product_products_product_id_put"
+  ],
+  "expected": {
+    "api_sources": 6,
+    "remote_mcp_sources": 1,
+    "api_operations": 17,
+    "catalog_count": 21,
+    "blocked_operations": 15
+  },
+  "security": "Caller credentials belong in runtime Secret/header references, never Source custom headers."
+}

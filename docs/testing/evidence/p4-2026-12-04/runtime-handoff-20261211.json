@@ -1,0 +1,46 @@
+{
+  "schema": "e2e.validation-runtime-handoff-evidence/v1",
+  "base_head": "c5a40e3651a57f31b387fc119e0c29bc9814aeaa",
+  "independent_review": "Two runtime checkpoint/accounting review findings repaired; follow-up review pending",
+  "python_p4_tests": 107,
+  "node_tests": 60,
+  "fixed_node_image_tests": 60,
+  "new_runtime_state_tests": 17,
+  "final_affected_host_suite": 17,
+  "type_declarations": "PASS",
+  "fixed_node_image": "sha256:598e48110f2a3eab87071d629eae8b64066e253158140d424743856b722279ff",
+  "docs": {
+    "documents": 102,
+    "links": 876,
+    "language_pairs": 38,
+    "errors": 0
+  },
+  "implementation": [
+    "In-process runtimeHandoff(nonce) is returned only after full publish success, binding instance/sequence/state digest to a fresh host nonce",
+    "Host CLI rejects visible state files and nonce-mode downgrade; manual trusted host input remains separate",
+    "Post-rename directory fsync failure regression proves later sends zero and new host allocation zero, retaining known spend or unknown reservation",
+    "Optional trace acquisition/property exceptions fall back to empty trace data; fixed terminal event still emitted once",
+    "Actual Pod-side in-process request/delivery bridge remains unconnected; source API only"
+  ],
+  "ci_stage_ledger_tests_connected": true,
+  "live_gateway_posts": 0,
+  "provider_lakera_posts": 0,
+  "live_configuration_changes": 0,
+  "prior_live_receipts_modified": false,
+  "full_s0_acceptance": "NOT_EVALUATED",
+  "limits": [
+    "Old live receipts do not include the new arrival counters or revised Tempo scanner",
+    "No independent runtime review or live Pod checkpoint/grant delivery yet",
+    "Local regression and fixed-image results are implementer verification"
+  ],
+  "source_sha256": {
+    "shared/validation-runtime-state.mjs": "eb5b0cd000155a5db1fe9342cd17a4eabfadc2e3a29627c14704964644b3cf2d",
+    "shared/validation-runtime-state.d.mts": "18fcd07d453d9654480abd9a794fb8eac6e24d5f2cb83ce7b0409d7bd7b44590",
+    "shared/runtime-controls.mjs": "4f708f6034d46236c8e6936d61bf7be6b9d12088aa558f98ab2e8b20738c33d7",
+    "shared/runtime-controls.d.mts": "e4c6abb471d37c6c3d2e87dab9b46c6808084b3624fcbd055d8fe30ae080c033",
+    "scripts/e2e_p4_stage_grant.mjs": "cb50c5ddf755bf6d1180db0d7dd60fe6ba6e00c37b55fa555770ed56f5022c3f",
+    "tests/e2e/p4/runtime-state.test.mjs": "eafdbfd6076bd156ec1e4e295d573591d6514fa37a2a256919beeb52fdff8976",
+    "docs/testing/p4/stage-budget.md": "a381cb08628288532a4c3a2ceadb49a51de9962aa40992dc6b9f03325442454c",
+    "docs/testing/p4/stage-budget.en.md": "827e00c83f8830f8a6e73708d0744d18808b56ff25f30d9ba28fdd0aefbcf8a8"
+  }
+}

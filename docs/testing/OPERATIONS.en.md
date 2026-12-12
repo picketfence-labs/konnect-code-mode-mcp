@@ -44,6 +44,14 @@ Keep the verified context explicit in cluster commands. The Mac reaches the Gate
 | Pod | `http://GATEWAY_SERVICE.default.svc.cluster.local/mcp/SERVER_NAME` | Internal MCP endpoint |
 | Mac | `http://localhost:8088/health` | Direct Weather API under port-forward |
 
+## When the normal entry stops opening again
+
+A Ready UI Pod does not prove Mac forwarding on80/443. Without that forwarding, `http://localhost/chat-ui` refuses connections. On December5, Minikube1.38.1 API-list TLS timeouts stopped/recreated SSH forwarding and returned to sudo authentication. The HTTP/1.1 diagnostic setting also reproduced the problem; it is not a permanent fix.
+
+A temporary port-forward to the existing Gateway Service exposes the same UI at `http://127.0.0.1:18080/chat-ui`. An operator-prepared fixed SSH forward checks the current Minikube SSH port, public host key and Gateway ClusterIP, then forwards only127.0.0.1 ports80/443. Preserve TLS/host-key validation and privileged-port protection. Avoid duplicate listeners with the existing Tunnel; the user completes sudo authentication in the terminal.
+
+On December5, the user completed fixed-forward sudo authentication. Normal-URL HTML, API/Grafana health and browser rendering passed. The temporary18080 forward was stopped; the normal entry still returned HTTP200. Automatic recovery after restart and long-running stability remain unverified. Recheck destinations after profile recreation or Service changes.
+
 ## Start the Chat UI locally
 
 Prepare cluster APIs/MCP and the tunnel first. Run the following from `chat-ui/`, then set the owner-supplied values in `.env.local`. Do not overwrite an existing file.
@@ -66,6 +74,8 @@ Open `http://localhost:3000/chat-ui` and try Weather/Insurance in new conversati
 
 | Variable | Consumer and meaning |
 |---|---|
+| `CHAT_EXECUTION_MODE` | Default `direct-mcp`; explicit `a2a` delegation is implemented but not activated in the deployed UI. See [P4](p4/README.en.md) |
+| `A2A_GATEWAY_BASE_URL`, `A2A_HEADERS_JSON` | UI-server A2A Gateway destination and Secret-supplied headers; never browser-public |
 | `MCP_WEATHER_URL`, `MCP_INSURANCE_URL` | Server-side MCP clients; use different URLs on the Mac and in Pods |
 | `MCP_SERVER_URL` | Legacy Weather alias; prefer the separate names |
 | `LLM_PROVIDER` | Server-side `openai-compatible` or existing `google` adapter |

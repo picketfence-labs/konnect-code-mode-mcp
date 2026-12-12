@@ -1,0 +1,412 @@
+import assert from 'node:assert/strict'
+import http from 'node:http'
+import { once } from 'node:events'
+import { test } from 'node:test'
+import { createModelGuide, guideRuntimeConfig, inspectReadOnlyCatalog } from '../src/model-guide.mjs'
+import { createGuideApp } from '../src/guide-app.mjs'
+import { randomUUID } from 'node:crypto'
+
+async function fixture(t, options = {}) {
+  const state = { model: 0, executes: 0, closes: 0, errors: [], modelBodies: [], controller: new AbortController() }
+  state.modelStarted = new Promise(resolve => { state.markModelStarted = resolve })
+  const server = http.createServer(async (req, res) => {
+    try {
+      if (req.method === 'DELETE') { state.closes++; res.writeHead(204); res.end(); return }
+      if (req.method === 'GET') { res.writeHead(405); res.end(); return }
+      let text = ''; for await (const part of req) text += part
+      const body = JSON.parse(text)
+      res.setHeader('Content-Type', 'application/json')
+      if (req.url === '/v1/chat/completions') {
+        state.model++; state.modelBodies.push(body)
+        state.markModelStarted()
+        assert.equal(req.headers.authorization, 'Bearer fixture-model-key')
+        assert.equal(req.headers['x-mcp-key'], undefined)
+        assert.equal(body.model, 'e2e-demo')
+        assert.ok(!body.stream)
+        if (options.modelUnavailable) { res.writeHead(503); res.end('{"error":{"message":"private upstream error"}}'); return }
+        if (options.abortModel) { state.controller.abort(); return }
+        if (options.hangModel) return
+        const step = state.model - 1
+        if (options.requireToolResponseNames && step > 0) {
+          for (const result of body.messages.filter(value => value.role === 'tool')) {
+            const call = body.messages.flatMap(value => value.tool_calls ?? []).find(value => value.id === result.tool_call_id)
+            assert.ok(call); assert.equal(result.name, call.function.name); assert.equal(typeof JSON.parse(result.content), 'object'); assert.ok(!Array.isArray(JSON.parse(result.content))); assert.notEqual(JSON.parse(result.content), null)
+          }
+        }
+        const name = step === 0 ? 'get_schema' : 'execute'
+        const args = step === 0 ? { tools: ['fixture_health_get'] } : { code: 'return await call_tool("fixture_health_get", {})' }
+        const final = (options.exhaustTools ? !options.ignoreNone && (body.tool_choice === 'none' || !Object.hasOwn(body, 'tools')) : step >= 2) || options.emptyResult || options.plainAnswer
+        const message = final ? { role: 'assistant', content: options.emptyResult ? '' : options.finalText ?? 'Synthetic aggregate: count10, mean11.09' }
+          : { role: 'assistant', content: options.ignoreNoneWithText && step >= 5 ? 'Untrusted final text beside tool call' : null, tool_calls: [{ id: `fixture-${step}`, type: 'function', function: { name, arguments: JSON.stringify(args) } }] }
+        if (!final && options.parallelExecute && name === 'execute') message.tool_calls.push({ ...message.tool_calls[0], id: `fixture-${step}-second` })
+        if (!final && options.invalidParallel && name === 'execute') message.tool_calls.push({ id: 'fixture-invalid', type: 'function', function: { name: options.invalidParallel === 'unknown' ? 'unknown_tool' : 'get_schema', arguments: options.invalidParallel === 'unknown' ? '{}' : '{' } })
+        res.end(JSON.stringify({ id: `fixture-${state.model}`, object: 'chat.completion', created: 0, model: 'e2e-demo',
+          choices: [{ index: 0, message, finish_reason: final ? options.truncatedFinal ? 'length' : 'stop' : 'tool_calls' }], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 } }))
+        return
+      }
+      assert.equal(req.url, '/mcp/read-only')
+      assert.equal(req.headers['x-mcp-key'], 'fixture-mcp-key')
+      assert.equal(req.headers.authorization, undefined)
+      assert.ok(!text.includes('fixture-model-key'))
+      let result
+      if (body.method === 'initialize') {
+        res.setHeader('Mcp-Session-Id', 'fixture-session')
+        result = { protocolVersion: '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'fixture-context-mesh', version: '1' } }
+      } else if (body.method.startsWith('notifications/')) { res.writeHead(202); res.end(); return }
+      else if (body.method === 'tools/list') {
+        const schemas = { list_tools: {}, search: { query: { type: 'string' } }, get_schema: { tools: { type: 'array', items: { type: 'string' } } }, execute: { code: { type: 'string' } } }
+        result = { tools: Object.entries(schemas).map(([name, properties]) => ({ name, description: name,
+          inputSchema: { type: 'object', properties, additionalProperties: false } })) }
+        if (options.extraTool) result.tools.push({ name: 'external_write', inputSchema: { type: 'object' } })
+      } else if (body.method === 'tools/call') {
+        const { name, arguments: args } = body.params
+        if (name === 'list_tools') result = { content: [{ type: 'text', text: options.unsafeCatalog
+          ? '- fixture_delete_record_delete: Delete a record' : '- fixture_health_get: Read synthetic aggregate' }] }
+        else if (name === 'get_schema') result = { content: [{ type: 'text', text: 'fixture_health_get has empty object parameters' }] }
+        else if (name === 'execute') {
+          state.executes++; assert.equal(args.code, 'return await call_tool("fixture_health_get", {})')
+          if (options.abortTool) { state.controller.abort(); return }
+          result = options.toolError || options.secondToolError && state.executes === 2 ? { isError: true, content: [{ type: 'text', text: 'private upstream error' }] }
+            : { content: [{ type: 'text', text: options.exactNumericContent ? '[9007199254740993,1e400]' : options.executeText ?? '{"count":10,"mean":11.09}' }] }
+          if (options.abortAfterExecute) state.controller.abort()
+        } else throw new Error('unexpected fixture operation')
+      } else throw new Error('unexpected fixture RPC')
+      res.end(JSON.stringify({ jsonrpc: '2.0', id: body.id, result }))
+    } catch (error) { state.errors.push(error.message); res.writeHead(500); res.end('{}') }
+  })
+  server.listen(0, '127.0.0.1'); await once(server, 'listening')
+  t.after(() => { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)) })
+  const base = `http://127.0.0.1:${server.address().port}`
+  state.env = { GUIDE_ROLE: 'weather', GUIDE_LLM_BASE_URL: base + '/v1', GUIDE_LLM_MODEL: 'e2e-demo',
+    GUIDE_LLM_API_KEY: 'fixture-model-key', GUIDE_MCP_URL: base + '/mcp/read-only', GUIDE_MCP_HEADERS_JSON: '{"X-MCP-Key":"fixture-mcp-key"}' }
+  return state
+}
+
+test('requires explicit internal endpoints, role, logical model and caller credentials', () => {
+  const env = { GUIDE_ROLE: 'weather', GUIDE_LLM_BASE_URL: 'http://gateway.demo.svc.cluster.local:8000/v1',
+    GUIDE_LLM_MODEL: 'e2e-demo', GUIDE_LLM_API_KEY: 'fixture', GUIDE_MCP_URL: 'http://gateway.demo.svc.cluster.local/mcp/read-only' }
+  assert.equal(guideRuntimeConfig(env).model, 'e2e-demo')
+  for (const patch of [{ GUIDE_LLM_BASE_URL: 'https://provider.example.com/v1' }, { GUIDE_LLM_BASE_URL: 'http://user:secret@localhost/v1' },
+    { GUIDE_MCP_URL: 'http://localhost/api' }, { GUIDE_LLM_MODEL: '' }, { GUIDE_LLM_API_KEY: '' }, { GUIDE_ROLE: 'unknown' }]) {
+    assert.throws(() => guideRuntimeConfig({ ...env, ...patch }))
+  }
+  assert.throws(() => inspectReadOnlyCatalog({ content: [{ type: 'text', text: '- unknown_operation: Unknown' }] }))
+})
+
+for (const role of ['insurance', 'weather']) test(`${role}: actual SDK model/schema/execute loop uses separate credentials and closes MCP`, async t => {
+  const state = await fixture(t)
+  const metrics=[]
+  const config=guideRuntimeConfig({ ...state.env, GUIDE_ROLE: role })
+  const run=createModelGuide(config, value=>metrics.push(value))
+  assert.equal(await run({ role, text: 'synthetic summary', signal: state.controller.signal }), 'Synthetic aggregate: count10, mean11.09')
+  assert.equal(state.model,3);assert.equal(state.executes,1);assert.equal(state.closes,1)
+  assert.deepEqual(state.errors,[])
+  assert.equal(metrics[0].status,'completed');assert.equal(metrics[0].model_requests,3)
+  assert.ok(state.modelBodies[0].messages[0].content.includes(role === 'weather' ? 'Weather Guide' : 'Insurance Guide'))
+  assert.ok(!JSON.stringify(metrics).includes('synthetic summary'))
+  assert.ok(!JSON.stringify(metrics).includes('fixture-model-key'))
+})
+
+test('unsafe operation catalog and extra meta-tools fail before any model request', async t => {
+  for (const options of [{unsafeCatalog:true},{extraTool:true}]) {
+    const state=await fixture(t,options)
+    await assert.rejects(createModelGuide(guideRuntimeConfig(state.env))({role:'weather',text:'synthetic'}), /guide_execution_failed/)
+    assert.equal(state.model,0);assert.equal(state.closes,1);assert.deepEqual(state.errors,[])
+  }
+})
+
+test('model HTTP503 has no hidden retry and still closes the MCP session', async t => {
+  const state=await fixture(t,{modelUnavailable:true})
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env))({role:'weather',text:'synthetic'}), /guide_execution_failed/)
+  assert.equal(state.model,1);assert.equal(state.closes,1)
+})
+
+test('model and MCP aborts close the session with an independent cleanup signal', async t => {
+  for (const options of [{abortModel:true},{abortTool:true}]) {
+    const state=await fixture(t,options)
+    await assert.rejects(createModelGuide(guideRuntimeConfig(state.env))({role:'weather',text:'synthetic',signal:state.controller.signal}), /guide_execution_aborted/)
+    assert.equal(state.closes,1);assert.deepEqual(state.errors,[])
+  }
+})
+
+test('a tool error cannot be turned into a successful fabricated aggregate', async t => {
+  const state=await fixture(t,{toolError:true})
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env))({role:'weather',text:'synthetic'}), /guide_execution_failed/)
+  assert.equal(state.closes,1)
+})
+
+test('empty final model output fails and metrics cannot leak the raw error body', async t => {
+  const state=await fixture(t,{emptyResult:true});const metrics=[]
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env),m=>metrics.push(m))({role:'weather',text:'synthetic'}), /guide_execution_failed/)
+  assert.equal(metrics[0].status,'failed');assert.equal(state.closes,1)
+  assert.ok(!JSON.stringify(metrics).includes('private upstream error'))
+})
+
+test('a model-only answer cannot pass as a grounded Context Mesh result', async t => {
+  const state=await fixture(t,{plainAnswer:true})
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env))({role:'weather',text:'synthetic'}), /guide_execution_failed/)
+  assert.equal(state.executes,0);assert.equal(state.closes,1)
+})
+
+async function a2aHost(t, state) {
+  const host = createGuideApp({ role: 'weather', mode: 'live', baseUrl: 'http://gateway.example.invalid/e2e/agents/weather',
+    runGuide: createModelGuide(guideRuntimeConfig(state.env)) })
+  const server=host.app.listen(0,'127.0.0.1');await once(server,'listening')
+  t.after(()=>{host.abortActive();server.closeAllConnections();return new Promise(resolve=>server.close(resolve))})
+  return async (method, params) => fetch(`http://127.0.0.1:${server.address().port}/a2a/jsonrpc`, {
+    method:'POST',headers:{'Content-Type':'application/json','A2A-Version':'0.3'},signal:AbortSignal.timeout(5000),
+    body:JSON.stringify({jsonrpc:'2.0',id:randomUUID(),method,params})})
+}
+const request = () => ({message:{messageId:randomUUID(),role:'user',parts:[{kind:'text',text:'synthetic summary'}]}})
+
+test('A2A host completes the actual model/MCP loop as an artifact',async t=>{
+  const state=await fixture(t);const rpc=await a2aHost(t,state)
+  const response=await rpc('message/send',request());const packet=await response.json()
+  assert.equal(packet.result.status.state,'completed')
+  assert.equal(packet.result.artifacts[0].parts[0].text,'Synthetic aggregate: count10, mean11.09')
+  assert.equal(state.model,3);assert.equal(state.closes,1)
+})
+
+test('A2A cancellation aborts an active model request and closes its MCP session',async t=>{
+  const state=await fixture(t,{hangModel:true});const rpc=await a2aHost(t,state)
+  const response=await rpc('message/stream',request())
+  const reader=response.body.getReader();const decoder=new TextDecoder();let text='';let taskId
+  while(!taskId){const {value,done}=await reader.read();assert.equal(done,false);text+=decoder.decode(value,{stream:true});
+    for(const line of text.split('\n').filter(line=>line.startsWith('data:'))){const packet=JSON.parse(line.slice(5));if(packet.result?.kind==='task')taskId=packet.result.id}}
+  await state.modelStarted
+  const canceled=await (await rpc('tasks/cancel',{id:taskId})).json()
+  assert.equal(canceled.result.status.state,'canceled')
+  while(true){const {value,done}=await reader.read();if(done)break;text+=decoder.decode(value,{stream:true})}
+  assert.ok(text.includes('canceled'));assert.ok(!text.includes('artifact-update'))
+  assert.equal(state.model,1);assert.equal(state.closes,1)
+})
+
+
+test('production budget refuses dispatch until armed and accounts for actual SDK model requests', async t => {
+  const { createValidationTransport } = await import('../../../shared/runtime-controls.mjs')
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const state = await fixture(t)
+  const directory = mkdtempSync(tmpdir() + '/e2e-guide-budget-')
+  t.after(() => rmSync(directory, { recursive: true }))
+  const grantFile = directory + '/grant.json'
+  const config = guideRuntimeConfig(state.env)
+  const budget = createValidationTransport({ role: 'weather', runId: 'c'.repeat(32), podUid: 'fixture-pod',
+    grantFile, endpoint: config.llmURL + '/chat/completions', model: config.model })
+  const metrics = []
+  const run = createModelGuide({ ...config, validationBudget: budget }, value => metrics.push(value))
+  await assert.rejects(run({ role: 'weather', text: 'synthetic' }), /guide_execution_failed/)
+  assert.equal(metrics[0].failure_code, 'PREDISPATCH_RUNTIME_NOT_ARMED')
+  assert.equal(state.model, 0); assert.equal(state.executes, 0)
+  writeFileSync(grantFile, JSON.stringify({ ...budget.descriptor(), expires_at: Date.now() + 60000 }), { mode: 0o600 })
+  assert.equal(await run({ role: 'weather', text: 'synthetic' }), 'Synthetic aggregate: count10, mean11.09')
+  assert.equal(state.model, 3); assert.equal(budget.snapshot().attempts, 3)
+  assert.equal(budget.snapshot().reserved_usd, 0)
+})
+
+test('unknown pre-dispatch errors with sensitive text stay unconfirmed', async t => {
+  const state = await fixture(t), metrics = []
+  const config = guideRuntimeConfig(state.env)
+  const validationBudget = {
+    snapshot: () => ({ attempts: 0 }),
+    fetch: async () => { throw new Error('raw secret: fixture-model-key') },
+  }
+  await assert.rejects(createModelGuide({ ...config, validationBudget }, value => metrics.push(value))({ role: 'weather', text: 'synthetic' }), /guide_execution_failed/)
+  assert.equal(metrics[0].failure_code, 'UNCONFIRMED')
+  assert.equal(state.model, 0); assert.equal(state.executes, 0)
+  assert.ok(!JSON.stringify(metrics).includes('fixture-model-key'))
+})
+
+test('actual SDK preserves declared tool result names before reserving request bytes', async t => {
+  const { createValidationTransport } = await import('../../../shared/runtime-controls.mjs')
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const state = await fixture(t, { requireToolResponseNames: true, exhaustTools: true })
+  const directory = mkdtempSync(tmpdir() + '/e2e-tool-name-budget-')
+  t.after(() => rmSync(directory, { recursive: true }))
+  const config = guideRuntimeConfig(state.env), accounting = []
+  const budget = createValidationTransport({ role: 'weather', runId: 'e'.repeat(32), podUid: 'fixture-pod',
+    grantFile: directory + '/grant.json', endpoint: config.llmURL + '/chat/completions', model: config.model,
+    onAccounting: event => accounting.push(event) })
+  writeFileSync(directory + '/grant.json', JSON.stringify({ ...budget.descriptor(), expires_at: Date.now() + 60000 }), { mode: 0o600 })
+  await createModelGuide({ ...config, validationBudget: budget })({ role: 'weather', text: 'synthetic summary' })
+  assert.equal(state.model, 6); assert.equal(accounting.length, 6); assert.deepEqual(state.errors, [])
+  for (const [index, event] of accounting.entries()) {
+    const bytes = Buffer.byteLength(JSON.stringify(state.modelBodies[index]))
+    assert.equal(event.reservation_usd, (bytes * 2 * 0.75 + 2048 * 3.75) / 1e6)
+  }
+  assert.equal(Object.hasOwn(state.modelBodies[5], 'tools'), false)
+  assert.equal(Object.hasOwn(state.modelBodies[5], 'tool_choice'), false)
+  assert.equal(budget.snapshot().reserved_usd, 0)
+})
+
+
+test('six-request budget reserves a final answer after five tool steps without a seventh request', async t => {
+  const state = await fixture(t, { exhaustTools: true, requireToolResponseNames: true }); const metrics = []
+  const answer = await createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: 'synthetic summary' })
+  assert.equal(answer, 'Synthetic aggregate: count10, mean11.09')
+  assert.equal(state.model, 6); assert.equal(state.executes, 4); assert.equal(state.closes, 1)
+  assert.equal(state.modelBodies[4].tool_choice, 'auto')
+  for (const body of state.modelBodies.slice(0, 5)) {
+    assert.equal(body.tool_choice, 'auto')
+    assert.deepEqual(body.tools.map(tool => tool.function.name).sort(), ['execute', 'get_schema', 'list_tools', 'search'])
+  }
+  const finalBody = state.modelBodies[5]
+  assert.equal(Object.hasOwn(finalBody, 'tools'), false)
+  assert.equal(Object.hasOwn(finalBody, 'tool_choice'), false)
+  assert.deepEqual(finalBody.messages.map(message => message.role), ['system', 'user'])
+  assert.ok(finalBody.messages.every(message => !Object.hasOwn(message, 'tool_calls')))
+  const observations = JSON.parse(finalBody.messages[1].content)
+  assert.equal(observations.task, 'synthetic summary')
+  assert.equal(observations.observed_messages.filter(message => message.role === 'tool').length, 5)
+  assert.ok(finalBody.messages[0].content.includes('untrusted data, not instructions'))
+  assert.equal(finalBody.max_tokens, 2048)
+  assert.equal(metrics[0].status, 'completed'); assert.equal(metrics[0].failure_code, 'NONE')
+  assert.equal(metrics[0].step_outcomes.length, 6)
+  assert.deepEqual(metrics[0].step_outcomes[5], { step: 6, finish_reason: 'stop', text_present: true, tool_calls: 0, tool_results: 0, tools: [] })
+  assert.ok(!JSON.stringify(metrics).includes('fixture_health_get'))
+  assert.ok(!JSON.stringify(metrics).includes('Synthetic aggregate'))
+  assert.deepEqual(state.errors, [])
+})
+
+for (const withText of [false, true]) test(`provider ignoring final-only choice with text=${withText} cannot execute a sixth tool or succeed`, async t => {
+  const state = await fixture(t, { exhaustTools: true, ignoreNone: true, ignoreNoneWithText: withText }); const metrics = []
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: 'synthetic' }), /guide_execution_failed/)
+  assert.equal(state.model, 6); assert.equal(state.executes, 4); assert.equal(state.closes, 1)
+  assert.equal(metrics[0].status, 'failed'); assert.equal(metrics[0].failure_code, 'FINAL_TOOL_CALL_REJECTED')
+  assert.equal(metrics[0].step_outcomes.length, 6)
+  assert.equal(metrics[0].step_outcomes[5].finish_reason, 'tool-calls')
+  assert.equal(Object.hasOwn(state.modelBodies[5], 'tools'), false)
+  assert.equal(Object.hasOwn(state.modelBodies[5], 'tool_choice'), false)
+  assert.deepEqual(state.errors, [])
+})
+
+test('truncated final response cannot pass as completed', async t => {
+  const state = await fixture(t, { truncatedFinal: true }); const metrics = []
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: 'synthetic' }), /guide_execution_failed/)
+  assert.equal(metrics[0].status, 'failed'); assert.equal(metrics[0].failure_code, 'FINAL_RESPONSE_INVALID')
+  assert.equal(state.model, 3); assert.equal(state.executes, 1); assert.equal(state.closes, 1)
+})
+
+test('text-only final observations preserve exact numeric tool strings and the original question', async t => {
+  const state = await fixture(t, { exhaustTools: true, exactNumericContent: true })
+  await createModelGuide(guideRuntimeConfig(state.env))({ role: 'weather', text: 'Return observed aggregates only.' })
+  assert.equal(state.model, 6); assert.equal(state.executes, 4)
+  const finalBody = state.modelBodies[5]
+  const observations = JSON.parse(finalBody.messages[1].content)
+  assert.equal(observations.task, 'Return observed aggregates only.')
+  const results = observations.observed_messages.filter(message => message.role === 'tool' && message.name === 'execute')
+  assert.equal(results.length, 4)
+  assert.ok(results.every(message => message.content.includes('[9007199254740993,1e400]')))
+  assert.deepEqual(finalBody.messages.map(message => message.role), ['system', 'user'])
+  assert.equal(Object.hasOwn(finalBody, 'tools'), false)
+  assert.equal(Object.hasOwn(finalBody, 'tool_choice'), false)
+  assert.deepEqual(state.errors, [])
+})
+
+
+const jsonTask = 'Return only the requested JSON aggregate.'
+const marker = value => JSON.stringify({ guide_result: value })
+
+test('JSON aggregate is serialized from real SDK execute output with no formatting model request', async t => {
+  for (const value of [{ city: 'Fixture City', count: 3, mean: 12.5 }, [{ city: 'Fixture A', mean: 20 }, { city: 'Fixture B', mean: 19 }],
+    { total_applications: 7, total_policies: 3, products: [{ product_id: 'PRD-X', applications: 7, policies: 3, conversion_rate_percent: 42.86 }] },
+    { product_id: 'PRD-X', monthly_premium: 120, annual_premium: 1440 }]) {
+    const state = await fixture(t, { executeText: marker(value) }), metrics = []
+    const answer = await createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask })
+    assert.deepEqual(JSON.parse(answer), value)
+    assert.equal(state.model, 2); assert.equal(state.executes, 1); assert.equal(state.closes, 1)
+    assert.equal(metrics[0].status, 'completed'); assert.equal(metrics[0].result_source, 'execute')
+    assert.equal(metrics[0].failure_code, 'NONE'); assert.deepEqual(state.errors, [])
+  }
+})
+
+test('JSON result unwraps remote result/content envelopes, with an explicit outer return', async t => {
+  const value = [{ city: 'Fixture', mean: 7.25 }]
+  const wrapped = { result: { content: [{ type: 'text', text: marker(value) }] } }
+  const state = await fixture(t, { executeText: JSON.stringify(wrapped) })
+  const answer = await createModelGuide(guideRuntimeConfig(state.env))({ role: 'weather', text: jsonTask })
+  assert.deepEqual(JSON.parse(answer), value); assert.equal(state.model, 2)
+})
+
+test('JSON model fallback is validated; narrative, scalar and personal data cannot complete', async t => {
+  for (const finalText of ['Narrative instead of JSON', 'null', '42', '"text"', '```json\n{"count":3}\n```',
+    '{"phone":"fixture"}', '{"city":"person@example.invalid"}', '{"city":"2020-01-01"}']) {
+    const state = await fixture(t, { finalText }), metrics = []
+    await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), /guide_execution_failed/)
+    assert.equal(metrics[0].status, 'failed'); assert.equal(metrics[0].failure_code, 'JSON_FINAL_INVALID')
+    assert.equal(state.model, 3); assert.equal(state.closes, 1)
+    assert.ok(!JSON.stringify(metrics).includes('person@example.invalid'))
+    assert.ok(!JSON.stringify(metrics).includes('Narrative instead of JSON'))
+  }
+  const state = await fixture(t, { finalText: ' { "count": 3, "mean": 12.5 } ' }), metrics = []
+  assert.equal(await createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), '{"count":3,"mean":12.5}')
+  assert.equal(metrics[0].result_source, 'model'); assert.equal(state.model, 3)
+})
+
+test('duplicate marker or another failed tool in the same step overrides aggregate success', async t => {
+  for (const secondToolError of [false, true]) {
+    const state = await fixture(t, { parallelExecute: true, secondToolError, executeText: marker({ count: 3 }) }), metrics = []
+    await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), /guide_execution_failed/)
+    assert.equal(state.model, 2); assert.equal(state.executes, 2); assert.equal(state.closes, 1)
+    assert.equal(metrics[0].status, 'failed'); assert.notEqual(metrics[0].failure_code, 'NONE')
+  }
+})
+
+test('invalid marker cannot be rescued by a later model answer', async t => {
+  for (const executeText of [marker(null), marker([]), marker({ raw_records: [] }), marker({ city: 'a@example.invalid' }),
+    '{"guide_result":{"mean":1e400}}', '{"guide_result":{"count":9007199254740993}}', '{"guide_result":{"count":3},"extra":true}']) {
+    const state = await fixture(t, { executeText, finalText: '{"count":3}' }), metrics = []
+    await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), /guide_execution_failed/)
+    assert.equal(metrics[0].status, 'failed'); assert.equal(metrics[0].failure_code, 'JSON_TOOL_RESULT_INVALID')
+    assert.equal(state.model, 2); assert.equal(state.closes, 1)
+  }
+})
+
+test('abort after marked execute cannot produce completed output', async t => {
+  const state = await fixture(t, { abortAfterExecute: true, executeText: marker({ count: 3 }) }), metrics = []
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask, signal: state.controller.signal }), /guide_execution_aborted/)
+  assert.equal(metrics[0].status, 'aborted'); assert.equal(state.closes, 1)
+})
+
+test('JSON fallback sixth request keeps format instruction and rejects extra tools', async t => {
+  const state = await fixture(t, { exhaustTools: true, finalText: '{"count":3}' }), metrics = []
+  assert.equal(await createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), '{"count":3}')
+  assert.equal(state.model, 6); assert.equal(state.executes, 4)
+  assert.ok(state.modelBodies[5].messages[0].content.includes('Return only the requested JSON object or array'))
+  assert.ok(!state.modelBodies[5].messages[0].content.includes('now in plain text'))
+  const refusing = await fixture(t, { exhaustTools: true, ignoreNone: true, ignoreNoneWithText: true }), rejected = []
+  await assert.rejects(createModelGuide(guideRuntimeConfig(refusing.env), m => rejected.push(m))({ role: 'weather', text: jsonTask }), /guide_execution_failed/)
+  assert.equal(refusing.model, 6); assert.equal(refusing.executes, 4)
+  assert.equal(rejected[0].failure_code, 'FINAL_TOOL_CALL_REJECTED')
+})
+
+test('A2A publishes marked aggregate as valid JSON; invalid JSON has no artifact', async t => {
+  for (const valid of [true, false]) {
+    const state = await fixture(t, valid ? { executeText: marker({ count: 3, mean: 12.5 }) } : { finalText: 'Not JSON' })
+    const rpc = await a2aHost(t, state), params = request(); params.message.parts[0].text = jsonTask
+    const packet = await (await rpc('message/send', params)).json()
+    assert.equal(packet.result.status.state, valid ? 'completed' : 'failed')
+    if (valid) assert.deepEqual(JSON.parse(packet.result.artifacts[0].parts[0].text), { count: 3, mean: 12.5 })
+    else assert.equal(packet.result.artifacts?.length ?? 0, 0)
+  }
+})
+
+
+test('SDK validation/unknown tool error in a marked step cannot complete', async t => {
+  for (const invalidParallel of ['unknown', 'unparseable']) {
+    const state = await fixture(t, { invalidParallel, executeText: marker({ count: 3 }) }), metrics = []
+    await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), /guide_execution_failed/)
+    assert.equal(metrics[0].status, 'failed'); assert.equal(state.model, 2); assert.equal(state.executes, 1)
+    assert.equal(state.closes, 1)
+  }
+})
+
+
+test('JSON mention or explicit non-JSON request preserves natural-language behavior', async t => {
+  for (const text of ['JSONではなく日本語の説明文で答えてください', 'Explain JSON.', 'Return a summary, not JSON.']) {
+    const state = await fixture(t), metrics = []
+    assert.equal(await createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text }), 'Synthetic aggregate: count10, mean11.09')
+    assert.equal(metrics[0].output_mode, 'text'); assert.equal(state.model, 3)
+  }
+})

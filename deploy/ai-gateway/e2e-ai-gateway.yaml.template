@@ -93,7 +93,7 @@ spec:
               memory: 512Mi
             limits:
               cpu: "1"
-              memory: 1536Mi
+              memory: 3Gi
       volumes:
         - name: konnect-mtls
           secret:

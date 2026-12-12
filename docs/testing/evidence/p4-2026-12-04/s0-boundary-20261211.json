@@ -1,0 +1,379 @@
+{
+  "schema": "e2e.s0-continuation-evidence/v1",
+  "scope": "synthetic-only real-Gateway variants; no real Provider/Lakera",
+  "passed_variants": 23,
+  "variants": [
+    {
+      "case": "S0-02-email",
+      "http_status": 200,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 502.031,
+      "coverage": "PASS",
+      "unconfirmed_planes": [],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-02-marker",
+      "http_status": 200,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 362.072,
+      "coverage": "PASS",
+      "unconfirmed_planes": [],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-02-phone",
+      "http_status": 200,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 367.605,
+      "coverage": "PASS",
+      "unconfirmed_planes": [],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-03-email",
+      "http_status": 200,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 647.455,
+      "coverage": "PASS",
+      "unconfirmed_planes": [],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-03-marker",
+      "http_status": 200,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 389.329,
+      "coverage": "PASS",
+      "unconfirmed_planes": [],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-03-phone",
+      "http_status": 200,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 371.949,
+      "coverage": "PASS",
+      "unconfirmed_planes": [],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-05-request",
+      "http_status": 200,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 276.878,
+      "coverage": "PASS",
+      "unconfirmed_planes": [],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-05-response",
+      "http_status": 200,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 316.462,
+      "coverage": "PASS",
+      "unconfirmed_planes": [],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-06",
+      "http_status": 400,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 331.832,
+      "coverage": "UNCONFIRMED",
+      "unconfirmed_planes": [
+        "provider",
+        "pii_output",
+        "guard_output"
+      ],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-07",
+      "http_status": 400,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 285.68,
+      "coverage": "PASS",
+      "unconfirmed_planes": [],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-08",
+      "http_status": 500,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 6.856,
+      "coverage": "UNCONFIRMED",
+      "unconfirmed_planes": [
+        "pii_input",
+        "guard_input",
+        "provider",
+        "pii_output",
+        "guard_output",
+        "tempo"
+      ],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-09",
+      "http_status": 500,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 293.158,
+      "coverage": "UNCONFIRMED",
+      "unconfirmed_planes": [
+        "pii_output",
+        "guard_output"
+      ],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-10",
+      "http_status": 500,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 265.13,
+      "coverage": "UNCONFIRMED",
+      "unconfirmed_planes": [
+        "provider",
+        "pii_output",
+        "guard_output"
+      ],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-11",
+      "http_status": 500,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 263.0,
+      "coverage": "PASS",
+      "unconfirmed_planes": [],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-12-guard",
+      "http_status": 500,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 10339.391,
+      "coverage": "UNCONFIRMED",
+      "unconfirmed_planes": [
+        "provider",
+        "pii_output",
+        "guard_output"
+      ],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-12-provider",
+      "http_status": 504,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 30263.902,
+      "coverage": "UNCONFIRMED",
+      "unconfirmed_planes": [
+        "pii_output",
+        "guard_output"
+      ],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-12-sanitizer",
+      "http_status": 500,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 10008.039,
+      "coverage": "UNCONFIRMED",
+      "unconfirmed_planes": [
+        "pii_input",
+        "guard_input",
+        "provider",
+        "pii_output",
+        "guard_output",
+        "tempo"
+      ],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-13-65536",
+      "http_status": 200,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 442.015,
+      "coverage": "PASS",
+      "unconfirmed_planes": [],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-13-65537",
+      "http_status": 400,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 9.054,
+      "coverage": "UNCONFIRMED",
+      "unconfirmed_planes": [
+        "pii_input",
+        "guard_input",
+        "provider",
+        "pii_output",
+        "guard_output",
+        "tempo"
+      ],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-14-missing",
+      "http_status": 401,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 5.296,
+      "coverage": "UNCONFIRMED",
+      "unconfirmed_planes": [
+        "pii_input",
+        "guard_input",
+        "provider",
+        "pii_output",
+        "guard_output",
+        "dp_error",
+        "tempo",
+        "konnect_analytics"
+      ],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-14-wrong",
+      "http_status": 401,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 5.191,
+      "coverage": "UNCONFIRMED",
+      "unconfirmed_planes": [
+        "pii_input",
+        "guard_input",
+        "provider",
+        "pii_output",
+        "guard_output",
+        "dp_error",
+        "tempo",
+        "konnect_analytics"
+      ],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-15-guard",
+      "http_status": 403,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 6.774,
+      "coverage": "UNCONFIRMED",
+      "unconfirmed_planes": [
+        "pii_input",
+        "guard_input",
+        "provider",
+        "pii_output",
+        "guard_output",
+        "dp_access",
+        "dp_error",
+        "tempo",
+        "konnect_analytics"
+      ],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    },
+    {
+      "case": "S0-15-provider",
+      "http_status": 403,
+      "behavior": "PASS",
+      "gateway_posts": 1,
+      "response_elapsed_ms": 5.537,
+      "coverage": "UNCONFIRMED",
+      "unconfirmed_planes": [
+        "pii_input",
+        "guard_input",
+        "provider",
+        "pii_output",
+        "guard_output",
+        "dp_access",
+        "dp_error",
+        "tempo",
+        "konnect_analytics"
+      ],
+      "cleanup": "PASS",
+      "rollback": "PASS"
+    }
+  ],
+  "local_p4_tests": {
+    "passed": 96
+  },
+  "docs": {
+    "documents": 100,
+    "links": 870,
+    "language_pairs": 37,
+    "errors": 0
+  },
+  "boundary_repair": {
+    "body_bytes": [
+      65536,
+      65537
+    ],
+    "messages": 2,
+    "pii_single_text_max_bytes": 49149,
+    "strict_http_status": [
+      200,
+      400
+    ],
+    "earlier_failures_retained": true,
+    "pii_single_text_65415_bytes_status": 400,
+    "pii_two_texts_status": 200,
+    "diagnostic_network": "none",
+    "diagnostic_containers_removed": true
+  },
+  "reviewed_source_sha256": {
+    "tests/e2e/p4/gateway_s0.py": "a95be67310417e745e4ba08728ba1b03fc0c4bef03766410195e921022521f73",
+    "tests/e2e/p4/s0_observer.py": "3c93ad57af84251e52fe1241747615f1b63314bdd6b8b32bc9409acd654aca58",
+    "tests/e2e/p4/test_s0_connections.py": "2fdf4587629701847d9d52c6ee2e8dc8d66992f6ceed66f9dc4bc0631fc530b9"
+  },
+  "full_s0_acceptance": "NOT_EVALUATED",
+  "remaining": [
+    "S0-16 durable stage ledger and grant delivery",
+    "complete sink routing/sampling/retention",
+    "independent review",
+    "real Provider/Guard and ordinary UI/Guide acceptance"
+  ],
+  "real_provider_lakera_posts": 0,
+  "live": "disarmed",
+  "unrelated_changes_preserved": true,
+  "raw_payloads_and_credentials_copied": false
+}

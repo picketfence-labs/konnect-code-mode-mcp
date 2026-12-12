@@ -1,0 +1,543 @@
+{
+  "_defaults": {
+    "kongctl": {
+      "namespace": "agent-mcp-e2e-demo"
+    }
+  },
+  "ai_gateway_auth_strategies": [
+    {
+      "ref": "e2e-runtime-auth",
+      "ai_gateway": !lookup {name: agent-mcp-e2e-demo},
+      "name": "e2e-runtime-auth",
+      "display_name": "E2E runtime key auth",
+      "type": "key-auth",
+      "config": {
+        "key_names": [
+          "E2E-Runtime-Key"
+        ],
+        "key_in_header": true,
+        "key_in_query": false,
+        "key_in_body": false,
+        "hide_credentials": true
+      },
+      "labels": {
+        "project": "agent-mcp-e2e-demo",
+        "phase": "p4-live-preview"
+      }
+    }
+  ],
+  "ai_gateway_consumers": [
+    {
+      "ref": "e2e-runtime-ui",
+      "ai_gateway": !lookup {name: agent-mcp-e2e-demo},
+      "name": "e2e-runtime-ui",
+      "display_name": "E2E runtime ui",
+      "type": "api-key",
+      "labels": {
+        "project": "agent-mcp-e2e-demo",
+        "phase": "p4-live-preview"
+      }
+    },
+    {
+      "ref": "e2e-runtime-insurance",
+      "ai_gateway": !lookup {name: agent-mcp-e2e-demo},
+      "name": "e2e-runtime-insurance",
+      "display_name": "E2E runtime insurance",
+      "type": "api-key",
+      "labels": {
+        "project": "agent-mcp-e2e-demo",
+        "phase": "p4-live-preview"
+      }
+    },
+    {
+      "ref": "e2e-runtime-weather",
+      "ai_gateway": !lookup {name: agent-mcp-e2e-demo},
+      "name": "e2e-runtime-weather",
+      "display_name": "E2E runtime weather",
+      "type": "api-key",
+      "labels": {
+        "project": "agent-mcp-e2e-demo",
+        "phase": "p4-live-preview"
+      }
+    },
+    {
+      "ref": "e2e-runtime-hop",
+      "ai_gateway": !lookup {name: agent-mcp-e2e-demo},
+      "name": "e2e-runtime-hop",
+      "display_name": "E2E runtime hop",
+      "type": "api-key",
+      "labels": {
+        "project": "agent-mcp-e2e-demo",
+        "phase": "p4-live-preview"
+      }
+    }
+  ],
+  "ai_gateway_consumer_credentials": [
+    {
+      "ref": "e2e-runtime-ui-credential",
+      "ai_gateway_consumer": "e2e-runtime-ui",
+      "name": "e2e-runtime-ui-credential",
+      "display_name": "E2E runtime ui key",
+      "type": "api-key",
+      "api_key": !secret {source: !env E2E_RUNTIME_UI_KEY}
+    },
+    {
+      "ref": "e2e-runtime-insurance-credential",
+      "ai_gateway_consumer": "e2e-runtime-insurance",
+      "name": "e2e-runtime-insurance-credential",
+      "display_name": "E2E runtime insurance key",
+      "type": "api-key",
+      "api_key": !secret {source: !env E2E_RUNTIME_INSURANCE_KEY}
+    },
+    {
+      "ref": "e2e-runtime-weather-credential",
+      "ai_gateway_consumer": "e2e-runtime-weather",
+      "name": "e2e-runtime-weather-credential",
+      "display_name": "E2E runtime weather key",
+      "type": "api-key",
+      "api_key": !secret {source: !env E2E_RUNTIME_WEATHER_KEY}
+    },
+    {
+      "ref": "e2e-runtime-hop-credential",
+      "ai_gateway_consumer": "e2e-runtime-hop",
+      "name": "e2e-runtime-hop-credential",
+      "display_name": "E2E runtime hop key",
+      "type": "api-key",
+      "api_key": !secret {source: !env E2E_RUNTIME_HOP_KEY}
+    }
+  ],
+  "ai_gateway_consumer_groups": [
+    {
+      "ref": "e2e-runtime-callers",
+      "ai_gateway": !lookup {name: agent-mcp-e2e-demo},
+      "name": "e2e-runtime-callers",
+      "display_name": "E2E callers",
+      "consumers": [
+        !ref "e2e-runtime-ui#name",
+        !ref "e2e-runtime-insurance#name",
+        !ref "e2e-runtime-weather#name"
+      ],
+      "labels": {
+        "project": "agent-mcp-e2e-demo",
+        "phase": "p4-live-preview"
+      }
+    },
+    {
+      "ref": "e2e-runtime-ui-callers",
+      "ai_gateway": !lookup {name: agent-mcp-e2e-demo},
+      "name": "e2e-runtime-ui-callers",
+      "display_name": "E2E ui-callers",
+      "consumers": [
+        !ref "e2e-runtime-ui#name"
+      ],
+      "labels": {
+        "project": "agent-mcp-e2e-demo",
+        "phase": "p4-live-preview"
+      }
+    },
+    {
+      "ref": "e2e-runtime-internal-hops",
+      "ai_gateway": !lookup {name: agent-mcp-e2e-demo},
+      "name": "e2e-runtime-internal-hops",
+      "display_name": "E2E internal-hops",
+      "consumers": [
+        !ref "e2e-runtime-hop#name"
+      ],
+      "labels": {
+        "project": "agent-mcp-e2e-demo",
+        "phase": "p4-live-preview"
+      }
+    }
+  ],
+  "ai_gateway_model_providers": [
+    {
+      "ref": "e2e-local-relay",
+      "ai_gateway": !lookup {name: agent-mcp-e2e-demo},
+      "name": "e2e-local-relay",
+      "display_name": "E2E loopback relay",
+      "type": "openai",
+      "config": {
+        "auth": {
+          "type": "basic",
+          "headers": [
+            {
+              "name": "E2E-Runtime-Key",
+              "value": "{vault://e2e-kongai/runtime-hop-key}"
+            }
+          ]
+        }
+      },
+      "labels": {
+        "project": "agent-mcp-e2e-demo",
+        "phase": "p4-live-preview"
+      }
+    }
+  ],
+  "ai_gateway_policies": [
+    {
+      "ref": "e2e-input-sanitizer",
+      "ai_gateway": !lookup {name: agent-mcp-e2e-demo},
+      "name": "e2e-input-sanitizer",
+      "display_name": "E2E input-sanitizer",
+      "type": "ai-sanitizer",
+      "global": false,
+      "enabled": true,
+      "config": {
+        "host": "e2e-pii-service.agent-mcp-e2e-demo.svc.cluster.local",
+        "port": 8080,
+        "scheme": "http",
+        "timeout": 10000,
+        "sanitization_mode": "INPUT",
+          "anonymize": [
+          "email",
+          "phone",
+          "custom"
+        ],
+        "custom_patterns": [
+          {
+            "name": "demo-email",
+            "regex": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+            "score": 1
+          },
+          {
+            "name": "demo-credential",
+            "regex": "E2E_DEMO_SECRET_[A-Za-z0-9]{16,}",
+            "score": 1
+          }
+        ],
+        "recover_redacted": false,
+        "stop_on_error": true,
+        "skip_logging_sanitized_items": true
+      },
+      "labels": {
+        "project": "agent-mcp-e2e-demo",
+        "phase": "p4-live-preview"
+      }
+    },
+    {
+      "ref": "e2e-output-sanitizer",
+      "ai_gateway": !lookup {name: agent-mcp-e2e-demo},
+      "name": "e2e-output-sanitizer",
+      "display_name": "E2E output-sanitizer",
+      "type": "ai-sanitizer",
+      "global": false,
+      "enabled": true,
+      "config": {
+        "host": "e2e-pii-service.agent-mcp-e2e-demo.svc.cluster.local",
+        "port": 8080,
+        "scheme": "http",
+        "timeout": 10000,
+        "sanitization_mode": "OUTPUT",
+          "anonymize": [
+          "email",
+          "phone",
+          "custom"
+        ],
+        "custom_patterns": [
+          {
+            "name": "demo-email",
+            "regex": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+            "score": 1
+          },
+          {
+            "name": "demo-credential",
+            "regex": "E2E_DEMO_SECRET_[A-Za-z0-9]{16,}",
+            "score": 1
+          }
+        ],
+        "recover_redacted": false,
+        "stop_on_error": true,
+        "skip_logging_sanitized_items": true
+      },
+      "labels": {
+        "project": "agent-mcp-e2e-demo",
+        "phase": "p4-live-preview"
+      }
+    },
+    {
+      "ref": "e2e-lakera",
+      "ai_gateway": !lookup {name: agent-mcp-e2e-demo},
+      "name": "e2e-lakera",
+      "display_name": "E2E input and output Lakera",
+      "type": "ai-lakera-guard",
+      "global": false,
+      "enabled": true,
+      "config": {
+        "lakera_service_url": "https://api.lakera.ai/v2/guard",
+        "api_key": "{vault://e2e-kongai/lakera-api-key}",
+        "project_id": !env E2E_RUNTIME_LAKERA_PROJECT_ID,
+        "guarding_mode": "BOTH",
+        "stop_on_error": true,
+        "log_blocked_content": false,
+        "verify_ssl": true,
+        "timeout": 10000
+      },
+      "labels": {
+        "project": "agent-mcp-e2e-demo",
+        "phase": "p4-live-preview"
+      }
+    }
+  ],
+  "ai_gateway_models": [
+    {
+      "ref": "e2e-chat",
+      "ai_gateway": !lookup {name: agent-mcp-e2e-demo},
+      "name": "e2e-chat",
+      "display_name": "E2E e2e-chat",
+      "type": "model",
+      "enabled": true,
+      "capabilities": [
+        "generate"
+      ],
+      "formats": [
+        {
+          "type": "openai"
+        }
+      ],
+      "access": {
+        "auth_strategies": [
+          "e2e-runtime-auth"
+        ],
+        "acls": {
+          "allow": [
+            "e2e-runtime-callers"
+          ]
+        }
+      },
+      "policies": [
+        "e2e-input-sanitizer"
+      ],
+      "targets": [
+        {
+          "name": "e2e-guard",
+          "provider": "e2e-local-relay",
+          "allow_auth_override": false,
+          "config": {
+            "type": "openai",
+            "upstream_url": "http://127.0.0.1:8000/e2e/internal/guard/v1/chat/completions",
+            "max_tokens": 2048
+          }
+        }
+      ],
+      "config": {
+        "balancer": {
+          "algorithm": "round-robin",
+          "retries": 0,
+          "connect_timeout": 10000,
+          "read_timeout": 30000,
+          "write_timeout": 10000
+        },
+        "route": {
+          "paths": [
+            "/e2e/llm/v1"
+          ],
+          "methods": [
+            "POST"
+          ],
+          "protocols": [
+            "http"
+          ],
+          "strip_path": true,
+          "request_buffering": true,
+          "response_buffering": true,
+          "model": {
+            "body_param": "model",
+            "values": [
+              "e2e-chat"
+            ]
+          }
+        },
+        "logging": {
+          "payloads": false
+        },
+        "response_streaming": "deny",
+        "max_request_body_size": 65536
+      },
+      "labels": {
+        "project": "agent-mcp-e2e-demo",
+        "phase": "p4-live-preview",
+        "source": "local-relay",
+        "cost-layer": "relay"
+      }
+    },
+    {
+      "ref": "e2e-guard",
+      "ai_gateway": !lookup {name: agent-mcp-e2e-demo},
+      "name": "e2e-guard",
+      "display_name": "E2E e2e-guard",
+      "type": "model",
+      "enabled": true,
+      "capabilities": [
+        "generate"
+      ],
+      "formats": [
+        {
+          "type": "openai"
+        }
+      ],
+      "access": {
+        "auth_strategies": [
+          "e2e-runtime-auth"
+        ],
+        "acls": {
+          "allow": [
+            "e2e-runtime-internal-hops"
+          ]
+        }
+      },
+      "policies": [
+        "e2e-lakera"
+      ],
+      "targets": [
+        {
+          "name": "e2e-provider",
+          "provider": "e2e-local-relay",
+          "allow_auth_override": false,
+          "config": {
+            "type": "openai",
+            "upstream_url": "http://127.0.0.1:8000/e2e/internal/provider/v1/chat/completions",
+            "max_tokens": 2048
+          }
+        }
+      ],
+      "config": {
+        "balancer": {
+          "algorithm": "round-robin",
+          "retries": 0,
+          "connect_timeout": 10000,
+          "read_timeout": 30000,
+          "write_timeout": 10000
+        },
+        "route": {
+          "paths": [
+            "/e2e/internal/guard/v1"
+          ],
+          "methods": [
+            "POST"
+          ],
+          "protocols": [
+            "http"
+          ],
+          "strip_path": true,
+          "request_buffering": true,
+          "response_buffering": true,
+          "model": {
+            "body_param": "model",
+            "values": [
+              "e2e-guard"
+            ]
+          }
+        },
+        "logging": {
+          "payloads": false
+        },
+        "response_streaming": "deny",
+        "max_request_body_size": 65536
+      },
+      "labels": {
+        "project": "agent-mcp-e2e-demo",
+        "phase": "p4-live-preview",
+        "source": "local-relay",
+        "cost-layer": "relay"
+      }
+    },
+    {
+      "ref": "e2e-provider",
+      "ai_gateway": !lookup {name: agent-mcp-e2e-demo},
+      "name": "e2e-provider",
+      "display_name": "E2E e2e-provider",
+      "type": "model",
+      "enabled": true,
+      "capabilities": [
+        "generate"
+      ],
+      "formats": [
+        {
+          "type": "openai"
+        }
+      ],
+      "access": {
+        "auth_strategies": [
+          "e2e-runtime-auth"
+        ],
+        "acls": {
+          "allow": [
+            "e2e-runtime-internal-hops"
+          ]
+        }
+      },
+      "policies": [
+        "e2e-output-sanitizer"
+      ],
+      "targets": [
+        {
+          "name": "gemini/gemini-3.8-flash",
+          "provider": "e2e-kongai-openai",
+          "allow_auth_override": false,
+          "config": {
+            "type": "openai",
+            "upstream_url": !env E2E_RUNTIME_KONGAI_URL,
+            "input_cost": 0.75,
+            "output_cost": 3.75,
+            "cache_read_cost": 0.075,
+            "max_tokens": 2048
+          }
+        }
+      ],
+      "config": {
+        "balancer": {
+          "algorithm": "round-robin",
+          "retries": 0,
+          "connect_timeout": 10000,
+          "read_timeout": 30000,
+          "write_timeout": 10000
+        },
+        "route": {
+          "paths": [
+            "/e2e/internal/provider/v1"
+          ],
+          "methods": [
+            "POST"
+          ],
+          "protocols": [
+            "http"
+          ],
+          "strip_path": true,
+          "request_buffering": true,
+          "response_buffering": true,
+          "model": {
+            "body_param": "model",
+            "values": [
+              "e2e-provider"
+            ]
+          }
+        },
+        "logging": {
+          "payloads": false
+        },
+        "response_streaming": "deny",
+        "max_request_body_size": 65536
+      },
+      "labels": {
+        "project": "agent-mcp-e2e-demo",
+        "phase": "p4-live-preview",
+        "source": "kongai",
+        "cost-layer": "provider"
+      }
+    }
+  ],
+  "ai_gateway_config_store_secrets": [
+    {
+      "ref": "e2e-runtime-hop-secret",
+      "ai_gateway_config_store": "e2e-kongai-store",
+      "key": "runtime-hop-key",
+      "value": !secret {source: !env E2E_RUNTIME_HOP_KEY}
+    },
+    {
+      "ref": "e2e-runtime-lakera-secret",
+      "ai_gateway_config_store": "e2e-kongai-store",
+      "key": "lakera-api-key",
+      "value": !secret {source: !env E2E_RUNTIME_LAKERA_KEY}
+    }
+  ]
+}

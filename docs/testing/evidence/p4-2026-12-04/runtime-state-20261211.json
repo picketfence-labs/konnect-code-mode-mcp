@@ -1,0 +1,45 @@
+{
+  "schema": "e2e.validation-runtime-state-evidence/v1",
+  "base_head": "c10543c0f5ade654a375f83f49aca9fc9111d4a2",
+  "independent_review": "Runtime checkpoint/accounting source integration; independent review pending",
+  "python_p4_tests": 107,
+  "node_tests": 54,
+  "fixed_node_image_tests": 54,
+  "new_runtime_state_tests": 11,
+  "type_declarations": "PASS",
+  "fixed_node_image": "sha256:598e48110f2a3eab87071d629eae8b64066e253158140d424743856b722279ff",
+  "docs": {
+    "documents": 102,
+    "links": 876,
+    "language_pairs": 38,
+    "errors": 0
+  },
+  "implementation": [
+    "Opt-in staged env publishes private fixed-field idle checkpoints before/after sends with atomic rename/fsync",
+    "Write uncertainty latches stop without undoing known spend or unknown reservations",
+    "Existing host CLI accepts typed idle runtime envelopes while preserving manual request format",
+    "Staged accounting emits validated fixed terminal fields/trace IDs; legacy v1 behavior unchanged",
+    "UI already initializes the budget in existing instrumentation.ts; no new UI startup path added"
+  ],
+  "ci_stage_ledger_tests_connected": true,
+  "live_gateway_posts": 0,
+  "provider_lakera_posts": 0,
+  "live_configuration_changes": 0,
+  "prior_live_receipts_modified": false,
+  "full_s0_acceptance": "NOT_EVALUATED",
+  "limits": [
+    "Old live receipts do not include the new arrival counters or revised Tempo scanner",
+    "No independent runtime review or live Pod checkpoint/grant delivery yet",
+    "Local regression and fixed-image results are implementer verification"
+  ],
+  "source_sha256": {
+    "shared/runtime-controls.mjs": "9ce3cbbc40680172436d972509e0bc17a94e03bc563e532dce022a549ccf7614",
+    "scripts/e2e_p4_stage_grant.mjs": "610fd47765e39116592138a322870d11ec045d5658fb1bbd209943e327f8360d",
+    ".github/workflows/guide-contract.yml": "33ea5e222f91a4712c10b21a744623046857f1a512a5487e385705dc4796d4bd",
+    "docs/testing/p4/stage-budget.md": "2296d447f7e6b4e276dbb1151b4ef1da7b1f583f283790b1092234ecbe2a6ffe",
+    "docs/testing/p4/stage-budget.en.md": "6c9769b186a79aa47b3e0d8e77ae6214b7faf4af4de8f90dc7a39e86a2c41013",
+    "shared/validation-runtime-state.mjs": "809e359480a68f730a214f51e8efdd88f33131263c72964c135e62270c5ed6a6",
+    "shared/validation-runtime-state.d.mts": "9b1211c46cc2e15498026029807678ce7695dac027923c7a202ee45b1ba68898",
+    "tests/e2e/p4/runtime-state.test.mjs": "8cda15197d2ed07d62d1fc56db37e235a05e38078cecd8c8de78733ec2d73455"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schema": "agent-mcp-e2e-source-activation/v1",
+  "applied": true,
+  "creates": 11,
+  "failed": 0,
+  "updates": 0,
+  "deletes": 0,
+  "mapping_count": 7,
+  "api_source_count": 6,
+  "remote_mcp_source_count": 1,
+  "control_count": 6,
+  "new_sources": 0,
+  "existing_source_definitions_unchanged": true,
+  "legacy_insurance_mappings_unchanged": true,
+  "catalog_count": 21,
+  "api_get_operations": 16,
+  "nonpersistent_simulation_operations": 1,
+  "denied_schemas": 15,
+  "generated_api_functions": 17,
+  "generated_mutating_functions": 0,
+  "generated_simulation_present": true,
+  "runtime_version": "3.4.11",
+  "product_health": {
+    "status": "ok",
+    "service": "product"
+  },
+  "weather": {
+    "city_id": 1,
+    "month": 3,
+    "count": 10,
+    "mean": 11.09
+  },
+  "weather_matches_independent_fixture": true,
+  "old_insurance_catalog": 32,
+  "old_weather_meta_tools": 4,
+  "old_insurance_meta_tools": 4,
+  "old_api_health": {
+    "status": "ok",
+    "cities": 100,
+    "temperatures": 12000
+  },
+  "normal_ui_http_status": 200,
+  "temporary_18080_stopped": true,
+  "guide_image_or_mode_changes": 0,
+  "model_or_credential_changes": 0,
+  "real_provider_calls": 0,
+  "lakera_calls": 0,
+  "mutating_business_calls": 0,
+  "limits": [
+    "Only Product health and one-city Weather API roundtrip",
+    "No six-API business-query acceptance",
+    "No real Provider/guard/cost/trace acceptance",
+    "Deployed Guides remain protocol canaries"
+  ]
+}

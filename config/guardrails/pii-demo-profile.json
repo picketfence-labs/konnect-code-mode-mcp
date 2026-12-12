@@ -1,0 +1,19 @@
+{
+  "anonymize": [
+    "email",
+    "phone",
+    "custom"
+  ],
+  "custom_patterns": [
+    {
+      "name": "demo-email",
+      "regex": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+      "score": 1
+    },
+    {
+      "name": "demo-credential",
+      "regex": "E2E_DEMO_SECRET_[A-Za-z0-9]{16,}",
+      "score": 1
+    }
+  ]
+}

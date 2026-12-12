@@ -1,0 +1,37 @@
+{
+  "schema": "e2e.protected-s1-source/v1",
+  "phase": "source/local only",
+  "runtime_source_unchanged": true,
+  "source_files": {
+    "tests/e2e/p4/protected-stage-probe.mjs": "d9389fd47b7e4e5b833a28865eff6cef1507d6be486a1d8e41382e6c54447ded",
+    "tests/e2e/p4/protected-stage-probe.test.mjs": "c5b4b4e74c8edee095b50ce6a8dc1985795c582dd3710d316d924cc8c5992f7e",
+    ".github/workflows/guide-contract.yml": "bba5c7d33988056ff72f7f1dc86f79d46b042e380a40582c4971a2e6e8850e00",
+    "docs/testing/p4/protected-stage-probe.md": "064026d4364518cb42015ed987abe3c9588c1dc56c2d3859b8b2ef2a20b3b2bc",
+    "docs/testing/p4/protected-stage-probe.en.md": "f8374b8beb786b007fc0131c4a361bc3d9929fab91516bb3090e9b296c9e5e03"
+  },
+  "tests": [
+    {
+      "environment": "host",
+      "tests": 30,
+      "exit_code": 0,
+      "skip": 0,
+      "output_sha256": "fb7e621d7c79ffa18acd4e6613b9d42c009c70bf435be610b23d8ea57db1aac2"
+    },
+    {
+      "environment": "fixed-image",
+      "tests": 30,
+      "exit_code": 0,
+      "skip": 0,
+      "output_sha256": "fed64339f81032f2b7fd1ea1f75657d5bd1fd72a2bfd26c34cc949a33f704d40"
+    }
+  ],
+  "independent_review": "accepted for one trusted operator on a fixed host and run; static read only",
+  "final_fixture_change": "unknown-function negative changes only function name from normal response",
+  "provider_lakera_posts": 0,
+  "pod_grant_delivery": 0,
+  "acceptance_limits": [
+    "No live S1 acceptance",
+    "No downstream arrival or PII nonexposure assertion",
+    "No all-sink or billing acceptance"
+  ]
+}

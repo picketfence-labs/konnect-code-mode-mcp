@@ -1,0 +1,48 @@
+{
+  "schema": "e2e.s0-review-repair/v1",
+  "base_head": "cdc32883a46e191f0cdf1978f7b6f8e5ca96784c",
+  "independent_review": "Conditional; five findings addressed in source/report/docs; follow-up review pending",
+  "python_p4_tests": 106,
+  "node_tests": 42,
+  "fixed_node_image_tests": 42,
+  "fixed_node_image": "sha256:598e48110f2a3eab87071d629eae8b64066e253158140d424743856b722279ff",
+  "docs": {
+    "documents": 102,
+    "links": 876,
+    "language_pairs": 38,
+    "errors": 0
+  },
+  "repairs": [
+    "Count rejected/malformed/expired arrivals separately from processed hops; require exact five-hop arrival counts",
+    "Scan OTLP KeyValue attribute names, including nested resource/scope/span/event/link attributes without sentinels",
+    "Explicitly limit downstream credential claims to fixed synthetic literals and header-name checks; runtime key values unconfirmed",
+    "Child timeout or invalid report leaves Gateway sends unconfirmed; stop and grant-removal attempted independently",
+    "Label S0-05-request/response as a shared roundtrip stimulus with separate assertions"
+  ],
+  "ci_stage_ledger_tests_connected": true,
+  "live_gateway_posts": 0,
+  "provider_lakera_posts": 0,
+  "live_configuration_changes": 0,
+  "prior_live_receipts_modified": false,
+  "full_s0_acceptance": "NOT_EVALUATED",
+  "limits": [
+    "Old live receipts do not include the new arrival counters or revised Tempo scanner",
+    "No independent all-sink privacy acceptance or runtime UI/Guide grant delivery",
+    "Local regression and fixed-image results are implementer verification"
+  ],
+  "source_sha256": {
+    "tests/e2e/p4/s0_fixtures.py": "b637d2d5a01ef9029725fb86ec782a1f5440972f714918756d9f62574f4db9cb",
+    "tests/e2e/p4/s0_pii_relay.py": "88692d8e2216c9f6ac878a44697c9307bfa6e62860f7b93eedab351238f28e62",
+    "tests/e2e/p4/s0_observer.py": "ea0309fd24890a06a9e2eb79670df794003900fe58a4834a31c9543ca2a9ea9d",
+    "tests/e2e/p4/gateway_s0.py": "d7f9beb4588dec7970516140a1e6627b4cdeef68d8cb136de7d0465602cb89f8",
+    "tests/e2e/p4/stage-budget-client.mjs": "36e87808cf788d639e86b9fbdad24308542a95bb315d951b4b1c643d5e7c968e",
+    "tests/e2e/p4/test_s0_connections.py": "049ba1f110482086359ba94046f4adf71002ec654c3afb212705ffa8dabda3f2",
+    "tests/e2e/p4/test_s0_fixtures.py": "4c81cb1b1c3024b3416f9b9e9da847a5a8db224a55f2aadab17bcec3d0331f69",
+    "tests/e2e/p4/stage-ledger.test.mjs": "8b81e9adc32dc1ff15da69a188f92f5af6fd9cd9efcb4d9d2a0cde3f6eb89440",
+    "docs/testing/p4/s0-harness.md": "67fd047ecf1c40b783cdd5061878d836aee90d45fbccdba3e900686326f20857",
+    "docs/testing/p4/s0-harness.en.md": "b42254a777e67de6c8a823616f1031177c754755307810672738d4402af30054",
+    "docs/testing/p4/stage-budget.md": "8975d3b03a86d54ea768c31167a9cc5174ccc2bb271d4c5a9dbcd019b25afe10",
+    "docs/testing/p4/stage-budget.en.md": "c9c36f7803c23fba292a0af7b6fa5e0f4dd80420955d2a97245a4c849d2cfc50",
+    ".github/workflows/guide-contract.yml": "103206daff0160ad6d13f379ae68ab997d5fb34fa09fda20b7afc09389637af4"
+  }
+}

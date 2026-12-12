@@ -130,7 +130,7 @@ MCP_INSURANCE_URL=http://<service名>.default.svc.cluster.local/mcp/kong-insuran
 
 ```bash
 eval $(minikube docker-env)
-docker build -t chat-ui:0.4.0 chat-ui/
+docker build -f chat-ui/Dockerfile -t chat-ui:0.4.0 .
 eval $(minikube docker-env -u)
 ```
 
