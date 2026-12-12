@@ -5,7 +5,7 @@ import { chmodSync, closeSync, constants, fstatSync, fsyncSync, lstatSync, openS
   readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { runtimeGrantRequest } from './validation-runtime-state.mjs'
-import { validationStageLimits, validationStageSequence } from './validation-stage-ledger.mjs'
+import { isValidationCostProfile, validationStageLimits, validationStageSequence } from './validation-stage-ledger.mjs'
 
 const MAX = 16384, NONCE = /^[a-f0-9]{32}$/
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -60,7 +60,10 @@ export function createRuntimeControl({ directory, descriptor, handoff, freeze, s
       const { descriptor: d, checkpoint: c } = runtimeGrantRequest(pending.handoff, r.nonce)
       const g = r.grant, limits = validationStageLimits(g?.stage, d.role)
       const sequence = validationStageSequence(d.role), next = c.stage === null ? sequence[0] : sequence[sequence.indexOf(c.stage) + 1]
-      if (!keys(g, Object.keys(d).join(',') + ',stage,stage_start_attempts,stage_start_spent_usd,stage_max_requests,stage_max_usd,expires_at')
+      const grantKeys = Object.keys(d).join(',') + ',stage,stage_start_attempts,stage_start_spent_usd,stage_max_requests,stage_max_usd,expires_at'
+      const hasCostProfile = g && Object.hasOwn(g, 'cost_profile')
+      if ((!keys(g, grantKeys) && !(hasCostProfile && keys(g, grantKeys + ',cost_profile')))
+          || (hasCostProfile && !isValidationCostProfile(g.cost_profile))
           || !Object.entries(d).every(([k, v]) => g[k] === v) || g.stage !== next
           || g.stage_start_attempts !== c.attempts || g.stage_start_spent_usd !== c.spent_usd
           || g.stage_max_requests !== limits.max_requests || g.stage_max_usd !== limits.max_usd

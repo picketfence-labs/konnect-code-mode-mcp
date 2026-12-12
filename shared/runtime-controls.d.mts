@@ -31,6 +31,10 @@ export interface ValidationAccountingEvent extends Omit<ValidationSnapshot, 'sch
   input_tokens: number | null;
   output_tokens: number | null;
   cost_usd: number | null;
+  /** Present only when the accepted grant explicitly selected a fixed accounting profile. */
+  cost_profile?: 'gemini-flash' | 'opus-5-5-ceiling';
+  input_usd_per_million?: number;
+  output_usd_per_million?: number;
 }
 export interface ValidationTransportConfig {
   /** Opt in to v2 grants and fixed stage limits; counters and instance stay unchanged between stages. */

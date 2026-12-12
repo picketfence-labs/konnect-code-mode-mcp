@@ -9,6 +9,7 @@ const ROLES = Object.freeze({ ui: 16, insurance: 36, weather: 36, probe: 8 })
 const STAGES = Object.freeze({ S0: {}, S1: { probe: 4 },
   S2: { insurance: 12, weather: 12 }, S3: { ui: 16, insurance: 24, weather: 24 },
   reserve: { probe: 4 } })
+const COST_PROFILES = Object.freeze(['gemini-flash', 'opus-5-5-ceiling'])
 const RUN = /^[a-f0-9]{32}$/
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/
 const fail = reason => { throw new Error(reason) }
@@ -18,6 +19,10 @@ export function validationStageLimits(stage, role) {
   const count = Object.hasOwn(STAGES, stage) && Object.hasOwn(STAGES[stage], role) ? STAGES[stage][role] : 0
   if (!count) fail('validation_stage_not_allocated')
   return { max_requests: count, max_usd: Math.floor(10 * count / 96 * 1e9) / 1e9 }
+}
+
+export function isValidationCostProfile(value) {
+  return typeof value === 'string' && COST_PROFILES.includes(value)
 }
 
 function rootPath(directory) {
@@ -169,7 +174,11 @@ export function stageLedgerSnapshot({ directory, runId }) {
 }
 
 /** Trusted host operator only. Never auto-call from an application startup path. */
-export function issueStageGrant({ directory, runId, descriptor, checkpoint, stage, grantFile, expiresAt, now = Date.now() }) {
+export function issueStageGrant(options) {
+  const { directory, runId, descriptor, checkpoint, stage, grantFile, expiresAt, now = Date.now() } = options
+  const hasCostProfile = Object.hasOwn(options, 'costProfile')
+  const { costProfile } = options
+  if (hasCostProfile && !isValidationCostProfile(costProfile)) fail('invalid_stage_cost_profile')
   const root = rootPath(directory)
   descriptorValid(descriptor, runId)
   const limits = validationStageLimits(stage, descriptor.role)
@@ -179,7 +188,8 @@ export function issueStageGrant({ directory, runId, descriptor, checkpoint, stag
   if (dirname(file) !== root || !/^grant-[A-Za-z0-9_-]+\.json$/.test(basename(file))) fail('invalid_stage_grant_path')
   const bytes = JSON.stringify({ ...descriptor, stage, stage_start_attempts: checkpoint?.attempts,
     stage_start_spent_usd: checkpoint?.spent_usd, stage_max_requests: limits.max_requests,
-    stage_max_usd: limits.max_usd, expires_at: expiresAt }) + '\n'
+    stage_max_usd: limits.max_usd, expires_at: expiresAt,
+    ...(hasCostProfile ? { cost_profile: costProfile } : {}) }) + '\n'
   return locked(root, allowUnlock => {
     const { state } = checkedState(root, runId)
     if (state.stopped || state.grants.some(g => g.state !== 'issued')) { allowUnlock(); fail('stage_ledger_stopped') }

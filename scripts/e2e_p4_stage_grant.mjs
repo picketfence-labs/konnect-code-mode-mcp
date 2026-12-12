@@ -16,7 +16,7 @@ function readPrivate(path) {
 
 try {
   const [operation, ...args] = process.argv.slice(2)
-  const allowed = new Set(['--directory', '--run-id', '--request-file', '--grant-file', '--stage', '--expires-at', '--handoff-nonce', '--bridge-receipt-file', '--bridge-exit-code'])
+  const allowed = new Set(['--directory', '--run-id', '--request-file', '--grant-file', '--stage', '--expires-at', '--cost-profile', '--handoff-nonce', '--bridge-receipt-file', '--bridge-exit-code'])
   const options = {}
   for (let i = 0; i < args.length; i++) {
     const key = args[i]
@@ -58,7 +58,8 @@ try {
       }
       if (!request || Object.keys(request).sort().join(',') !== 'checkpoint,descriptor') throw new Error('invalid_stage_request_file')
       receipt = issueStageGrant({ ...config, descriptor: request.descriptor, checkpoint: request.checkpoint,
-        stage: options['--stage'], grantFile: options['--grant-file'], expiresAt: Number(options['--expires-at']) })
+        stage: options['--stage'], grantFile: options['--grant-file'], expiresAt: Number(options['--expires-at']),
+        ...(Object.hasOwn(options, '--cost-profile') ? { costProfile: options['--cost-profile'] } : {}) })
     }
     console.log(JSON.stringify({ operation, receipt, network_calls: 0, pod_writes: 0 }))
   }

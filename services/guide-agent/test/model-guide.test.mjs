@@ -36,8 +36,10 @@ async function fixture(t, options = {}) {
         const name = step === 0 ? 'get_schema' : 'execute'
         const args = step === 0 ? { tools: ['fixture_health_get'] } : { code: 'return await call_tool("fixture_health_get", {})' }
         const final = (options.exhaustTools ? !options.ignoreNone && (body.tool_choice === 'none' || !Object.hasOwn(body, 'tools')) : step >= 2) || options.emptyResult || options.plainAnswer
-        const message = final ? { role: 'assistant', content: options.emptyResult ? '' : 'Synthetic aggregate: count10, mean11.09' }
+        const message = final ? { role: 'assistant', content: options.emptyResult ? '' : options.finalText ?? 'Synthetic aggregate: count10, mean11.09' }
           : { role: 'assistant', content: options.ignoreNoneWithText && step >= 5 ? 'Untrusted final text beside tool call' : null, tool_calls: [{ id: `fixture-${step}`, type: 'function', function: { name, arguments: JSON.stringify(args) } }] }
+        if (!final && options.parallelExecute && name === 'execute') message.tool_calls.push({ ...message.tool_calls[0], id: `fixture-${step}-second` })
+        if (!final && options.invalidParallel && name === 'execute') message.tool_calls.push({ id: 'fixture-invalid', type: 'function', function: { name: options.invalidParallel === 'unknown' ? 'unknown_tool' : 'get_schema', arguments: options.invalidParallel === 'unknown' ? '{}' : '{' } })
         res.end(JSON.stringify({ id: `fixture-${state.model}`, object: 'chat.completion', created: 0, model: 'e2e-demo',
           choices: [{ index: 0, message, finish_reason: final ? options.truncatedFinal ? 'length' : 'stop' : 'tool_calls' }], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 } }))
         return
@@ -64,8 +66,9 @@ async function fixture(t, options = {}) {
         else if (name === 'execute') {
           state.executes++; assert.equal(args.code, 'return await call_tool("fixture_health_get", {})')
           if (options.abortTool) { state.controller.abort(); return }
-          result = options.toolError ? { isError: true, content: [{ type: 'text', text: 'private upstream error' }] }
-            : { content: [{ type: 'text', text: options.exactNumericContent ? '[9007199254740993,1e400]' : '{"count":10,"mean":11.09}' }] }
+          result = options.toolError || options.secondToolError && state.executes === 2 ? { isError: true, content: [{ type: 'text', text: 'private upstream error' }] }
+            : { content: [{ type: 'text', text: options.exactNumericContent ? '[9007199254740993,1e400]' : options.executeText ?? '{"count":10,"mean":11.09}' }] }
+          if (options.abortAfterExecute) state.controller.abort()
         } else throw new Error('unexpected fixture operation')
       } else throw new Error('unexpected fixture RPC')
       res.end(JSON.stringify({ jsonrpc: '2.0', id: body.id, result }))
@@ -284,4 +287,111 @@ test('text-only final observations preserve exact numeric tool strings and the o
   assert.equal(Object.hasOwn(finalBody, 'tools'), false)
   assert.equal(Object.hasOwn(finalBody, 'tool_choice'), false)
   assert.deepEqual(state.errors, [])
+})
+
+
+const jsonTask = 'Return only the requested JSON aggregate.'
+const marker = value => JSON.stringify({ guide_result: value })
+
+test('JSON aggregate is serialized from real SDK execute output with no formatting model request', async t => {
+  for (const value of [{ city: 'Fixture City', count: 3, mean: 12.5 }, [{ city: 'Fixture A', mean: 20 }, { city: 'Fixture B', mean: 19 }],
+    { total_applications: 7, total_policies: 3, products: [{ product_id: 'PRD-X', applications: 7, policies: 3, conversion_rate_percent: 42.86 }] },
+    { product_id: 'PRD-X', monthly_premium: 120, annual_premium: 1440 }]) {
+    const state = await fixture(t, { executeText: marker(value) }), metrics = []
+    const answer = await createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask })
+    assert.deepEqual(JSON.parse(answer), value)
+    assert.equal(state.model, 2); assert.equal(state.executes, 1); assert.equal(state.closes, 1)
+    assert.equal(metrics[0].status, 'completed'); assert.equal(metrics[0].result_source, 'execute')
+    assert.equal(metrics[0].failure_code, 'NONE'); assert.deepEqual(state.errors, [])
+  }
+})
+
+test('JSON result unwraps remote result/content envelopes, with an explicit outer return', async t => {
+  const value = [{ city: 'Fixture', mean: 7.25 }]
+  const wrapped = { result: { content: [{ type: 'text', text: marker(value) }] } }
+  const state = await fixture(t, { executeText: JSON.stringify(wrapped) })
+  const answer = await createModelGuide(guideRuntimeConfig(state.env))({ role: 'weather', text: jsonTask })
+  assert.deepEqual(JSON.parse(answer), value); assert.equal(state.model, 2)
+})
+
+test('JSON model fallback is validated; narrative, scalar and personal data cannot complete', async t => {
+  for (const finalText of ['Narrative instead of JSON', 'null', '42', '"text"', '```json\n{"count":3}\n```',
+    '{"phone":"fixture"}', '{"city":"person@example.invalid"}', '{"city":"2020-01-01"}']) {
+    const state = await fixture(t, { finalText }), metrics = []
+    await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), /guide_execution_failed/)
+    assert.equal(metrics[0].status, 'failed'); assert.equal(metrics[0].failure_code, 'JSON_FINAL_INVALID')
+    assert.equal(state.model, 3); assert.equal(state.closes, 1)
+    assert.ok(!JSON.stringify(metrics).includes('person@example.invalid'))
+    assert.ok(!JSON.stringify(metrics).includes('Narrative instead of JSON'))
+  }
+  const state = await fixture(t, { finalText: ' { "count": 3, "mean": 12.5 } ' }), metrics = []
+  assert.equal(await createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), '{"count":3,"mean":12.5}')
+  assert.equal(metrics[0].result_source, 'model'); assert.equal(state.model, 3)
+})
+
+test('duplicate marker or another failed tool in the same step overrides aggregate success', async t => {
+  for (const secondToolError of [false, true]) {
+    const state = await fixture(t, { parallelExecute: true, secondToolError, executeText: marker({ count: 3 }) }), metrics = []
+    await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), /guide_execution_failed/)
+    assert.equal(state.model, 2); assert.equal(state.executes, 2); assert.equal(state.closes, 1)
+    assert.equal(metrics[0].status, 'failed'); assert.notEqual(metrics[0].failure_code, 'NONE')
+  }
+})
+
+test('invalid marker cannot be rescued by a later model answer', async t => {
+  for (const executeText of [marker(null), marker([]), marker({ raw_records: [] }), marker({ city: 'a@example.invalid' }),
+    '{"guide_result":{"mean":1e400}}', '{"guide_result":{"count":9007199254740993}}', '{"guide_result":{"count":3},"extra":true}']) {
+    const state = await fixture(t, { executeText, finalText: '{"count":3}' }), metrics = []
+    await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), /guide_execution_failed/)
+    assert.equal(metrics[0].status, 'failed'); assert.equal(metrics[0].failure_code, 'JSON_TOOL_RESULT_INVALID')
+    assert.equal(state.model, 2); assert.equal(state.closes, 1)
+  }
+})
+
+test('abort after marked execute cannot produce completed output', async t => {
+  const state = await fixture(t, { abortAfterExecute: true, executeText: marker({ count: 3 }) }), metrics = []
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask, signal: state.controller.signal }), /guide_execution_aborted/)
+  assert.equal(metrics[0].status, 'aborted'); assert.equal(state.closes, 1)
+})
+
+test('JSON fallback sixth request keeps format instruction and rejects extra tools', async t => {
+  const state = await fixture(t, { exhaustTools: true, finalText: '{"count":3}' }), metrics = []
+  assert.equal(await createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), '{"count":3}')
+  assert.equal(state.model, 6); assert.equal(state.executes, 4)
+  assert.ok(state.modelBodies[5].messages[0].content.includes('Return only the requested JSON object or array'))
+  assert.ok(!state.modelBodies[5].messages[0].content.includes('now in plain text'))
+  const refusing = await fixture(t, { exhaustTools: true, ignoreNone: true, ignoreNoneWithText: true }), rejected = []
+  await assert.rejects(createModelGuide(guideRuntimeConfig(refusing.env), m => rejected.push(m))({ role: 'weather', text: jsonTask }), /guide_execution_failed/)
+  assert.equal(refusing.model, 6); assert.equal(refusing.executes, 4)
+  assert.equal(rejected[0].failure_code, 'FINAL_TOOL_CALL_REJECTED')
+})
+
+test('A2A publishes marked aggregate as valid JSON; invalid JSON has no artifact', async t => {
+  for (const valid of [true, false]) {
+    const state = await fixture(t, valid ? { executeText: marker({ count: 3, mean: 12.5 }) } : { finalText: 'Not JSON' })
+    const rpc = await a2aHost(t, state), params = request(); params.message.parts[0].text = jsonTask
+    const packet = await (await rpc('message/send', params)).json()
+    assert.equal(packet.result.status.state, valid ? 'completed' : 'failed')
+    if (valid) assert.deepEqual(JSON.parse(packet.result.artifacts[0].parts[0].text), { count: 3, mean: 12.5 })
+    else assert.equal(packet.result.artifacts?.length ?? 0, 0)
+  }
+})
+
+
+test('SDK validation/unknown tool error in a marked step cannot complete', async t => {
+  for (const invalidParallel of ['unknown', 'unparseable']) {
+    const state = await fixture(t, { invalidParallel, executeText: marker({ count: 3 }) }), metrics = []
+    await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), /guide_execution_failed/)
+    assert.equal(metrics[0].status, 'failed'); assert.equal(state.model, 2); assert.equal(state.executes, 1)
+    assert.equal(state.closes, 1)
+  }
+})
+
+
+test('JSON mention or explicit non-JSON request preserves natural-language behavior', async t => {
+  for (const text of ['JSONではなく日本語の説明文で答えてください', 'Explain JSON.', 'Return a summary, not JSON.']) {
+    const state = await fixture(t), metrics = []
+    assert.equal(await createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text }), 'Synthetic aggregate: count10, mean11.09')
+    assert.equal(metrics[0].output_mode, 'text'); assert.equal(state.model, 3)
+  }
 })

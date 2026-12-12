@@ -8,6 +8,18 @@ import { createRuntimeStatePublisher, createRuntimeHandoff } from './validation-
 const ROLE_LIMITS = Object.freeze({ ui: 16, insurance: 36, weather: 36, probe: 8 })
 const RUN = /^[a-f0-9]{32}$/
 const TYPES = new Set(['application/json'])
+const COST_PROFILES = Object.freeze({
+  'gemini-flash': Object.freeze({ name: 'gemini-flash', inputUsdPerMillion: 0.75, outputUsdPerMillion: 3.75 }),
+  // Conservative accounting ceiling, not an exact provider invoice: $5 input also covers
+  // cached input and cache writes without requiring the runtime to infer a cache breakdown.
+  'opus-5-5-ceiling': Object.freeze({ name: 'opus-5-5-ceiling', inputUsdPerMillion: 5, outputUsdPerMillion: 20 }),
+})
+const costProfileForGrant = grant => {
+  const explicit = Object.hasOwn(grant, 'cost_profile')
+  const name = explicit ? grant.cost_profile : 'gemini-flash'
+  const profile = typeof name === 'string' && Object.hasOwn(COST_PROFILES, name) ? COST_PROFILES[name] : null
+  return profile ? Object.freeze({ profile, explicit }) : null
+}
 
 /** A process starts disarmed. A grant binds one Pod/process instance to one finite run. */
 export function createValidationTransport({ role, runId, podUid, grantFile, endpoint, model,
@@ -38,7 +50,9 @@ export function createValidationTransport({ role, runId, podUid, grantFile, endp
       if (!Object.entries(descriptor()).every(([key, value]) => grant[key] === value)
           || !Number.isSafeInteger(grant.expires_at) || grant.expires_at <= now()
           || grant.expires_at > now() + 2 * 60 * 60 * 1000) return false
-      if (!staged) return true
+      const cost = costProfileForGrant(grant)
+      if (!cost) return false
+      if (!staged) return cost
       const stageLimits = validationStageLimits(grant.stage, role)
       if (grant.stage_max_requests !== stageLimits.max_requests || grant.stage_max_usd !== stageLimits.max_usd) return false
       if (activeStage?.name !== grant.stage) {
@@ -48,11 +62,14 @@ export function createValidationTransport({ role, runId, podUid, grantFile, endp
         seenStages.add(grant.stage)
       }
       return grant.stage_start_attempts === activeStage.startAttempts && grant.stage_start_spent_usd === activeStage.startSpent
+        ? cost : false
     } catch { return false }
   }
 
   const transport = async (input, init = {}) => {
-    if (stopped || !armed()) throw new Error('validation_not_armed')
+    if (stopped) throw new Error('validation_not_armed')
+    const selectedCost = armed()
+    if (!selectedCost) throw new Error('validation_not_armed')
     if (attempts >= limit || inFlight) throw new Error('validation_request_limit')
     if (staged && attempts - activeStage.startAttempts >= activeStage.max_requests) throw new Error('validation_stage_request_limit')
     const target = new URL(input instanceof Request ? input.url : String(input))
@@ -64,9 +81,12 @@ export function createValidationTransport({ role, runId, podUid, grantFile, endp
     const max = body.max_tokens ?? body.max_completion_tokens
     if (body.model !== model || body.stream || (body.n !== undefined && body.n !== 1)
         || !Number.isSafeInteger(max) || max < 1 || max > 2048) throw new Error('invalid_validation_request')
+    // Capture the immutable grant profile before dispatch; never consult the response for rates.
+    const { profile, explicit } = selectedCost
     // Reserve without cache savings. Two tokens/UTF-8 byte covers the visible request and framing.
     // This is a configured-price safety allowance, not a provider-side billing cap.
-    const reservation = (Buffer.byteLength(init.body) * 2 * 0.75 + max * 3.75) / 1e6
+    const reservation = (Buffer.byteLength(init.body) * 2 * profile.inputUsdPerMillion
+      + max * profile.outputUsdPerMillion) / 1e6
     if (spent + reserved + reservation > usdLimit) throw new Error('validation_cost_limit')
     if (staged && spent + reserved - activeStage.startSpent + reservation > activeStage.max_usd) throw new Error('validation_stage_cost_limit')
     init.signal?.throwIfAborted()
@@ -74,6 +94,8 @@ export function createValidationTransport({ role, runId, podUid, grantFile, endp
     // One terminal event per dispatched request. Pre-dispatch refusals have no charge to report.
     const accounting = { outcome: 'transport_error', http_status: null, usage_known: false,
       input_tokens: null, output_tokens: null, cost_usd: null }
+    const costBasis = explicit ? { cost_profile: profile.name,
+      input_usd_per_million: profile.inputUsdPerMillion, output_usd_per_million: profile.outputUsdPerMillion } : {}
     let forwarded
     try {
       try {
@@ -105,7 +127,7 @@ export function createValidationTransport({ role, runId, podUid, grantFile, endp
         const inputTokens = result?.usage?.prompt_tokens, outputTokens = result?.usage?.completion_tokens
         if (![inputTokens, outputTokens].every(v => Number.isSafeInteger(v) && v >= 0)
             || outputTokens > max) throw new Error('validation_usage_unknown')
-        const cost = (inputTokens * 0.75 + outputTokens * 3.75) / 1e6
+        const cost = (inputTokens * profile.inputUsdPerMillion + outputTokens * profile.outputUsdPerMillion) / 1e6
         Object.assign(accounting, { outcome: 'cost_unexpected', usage_known: true,
           input_tokens: inputTokens, output_tokens: outputTokens, cost_usd: cost })
         if (cost > reservation || spent + cost > usdLimit) throw new Error('validation_cost_unexpected')
@@ -123,7 +145,7 @@ export function createValidationTransport({ role, runId, podUid, grantFile, endp
           // Only fixed fields and validated numeric usage; never payloads, headers, URLs or errors.
           // Keep the request in flight until an asynchronous accounting sink has settled.
           await onAccounting(Object.freeze({ ...snapshot(), schema: 'e2e.validation-accounting/v1',
-            attempt: attempts, reservation_usd: reservation, ...accounting }))
+            attempt: attempts, reservation_usd: reservation, ...costBasis, ...accounting }))
         } catch {
           // A sink failure cannot undo a send or known spend; stop without a second notification.
           stopped = true
