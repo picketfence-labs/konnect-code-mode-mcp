@@ -473,3 +473,10 @@ The model transport now validates and names historical tool results first, then 
 The existing model-guide fixture passed all 17 tests. The final wire body preserved all five historical tool results and max_tokens 2048, while omitting both tool capability fields. Normal completion used six model requests and four execute calls; invalid final tool responses with and without text were rejected without another MCP execute. Reservations matched the actual serialized bytes of all six requests. Independent source review found no blocking issue. Live business/golden correctness and Provider compatibility remain unverified.
 
 Process correction: local transport checks precede deployment; unchanged evidence is reused. The overall demo still needs Guide/UI business success, correlated logs/cost/protection, Gateway-only model roundtrip, and final regression/runbook/handoff.
+
+
+## 2026-12-12 - Preserve user output requirements during Guide delegation
+
+The UI could rewrite a user request into a Guide question without its explicit JSON-only and required-field conditions. Preserve the latest user text alongside the scoped question, reject combined questions above the existing 4000-character bound without truncation, and let an explicit output format override the default Japanese explanation. Delegation and model-request caps remain unchanged.
+
+Seven helper/serializer tests and two actual UI POST fixtures passed; the same fixtures fail against the fixed baseline at the missing-original-request assertion. Fetch is mocked and fixture telemetry is disabled because the existing local installation lacks its telemetry package. Production image build and the bounded fresh business trial are recorded separately. The exact live failure cause is unconfirmed because delegated request text was not retained. Reuse unchanged verification evidence and keep unrelated search-first edits outside this patch.
