@@ -35,7 +35,7 @@ async function fixture(t, options = {}) {
         }
         const name = step === 0 ? 'get_schema' : 'execute'
         const args = step === 0 ? { tools: ['fixture_health_get'] } : { code: 'return await call_tool("fixture_health_get", {})' }
-        const final = (options.exhaustTools ? !options.ignoreNone && body.tool_choice === 'none' : step >= 2) || options.emptyResult || options.plainAnswer
+        const final = (options.exhaustTools ? !options.ignoreNone && (body.tool_choice === 'none' || !Object.hasOwn(body, 'tools')) : step >= 2) || options.emptyResult || options.plainAnswer
         const message = final ? { role: 'assistant', content: options.emptyResult ? '' : 'Synthetic aggregate: count10, mean11.09' }
           : { role: 'assistant', content: options.ignoreNoneWithText && step >= 5 ? 'Untrusted final text beside tool call' : null, tool_calls: [{ id: `fixture-${step}`, type: 'function', function: { name, arguments: JSON.stringify(args) } }] }
         res.end(JSON.stringify({ id: `fixture-${state.model}`, object: 'chat.completion', created: 0, model: 'e2e-demo',
@@ -203,7 +203,7 @@ test('actual SDK preserves declared tool result names before reserving request b
   const { createValidationTransport } = await import('../../../shared/runtime-controls.mjs')
   const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs')
   const { tmpdir } = await import('node:os')
-  const state = await fixture(t, { requireToolResponseNames: true })
+  const state = await fixture(t, { requireToolResponseNames: true, exhaustTools: true })
   const directory = mkdtempSync(tmpdir() + '/e2e-tool-name-budget-')
   t.after(() => rmSync(directory, { recursive: true }))
   const config = guideRuntimeConfig(state.env), accounting = []
@@ -212,22 +212,32 @@ test('actual SDK preserves declared tool result names before reserving request b
     onAccounting: event => accounting.push(event) })
   writeFileSync(directory + '/grant.json', JSON.stringify({ ...budget.descriptor(), expires_at: Date.now() + 60000 }), { mode: 0o600 })
   await createModelGuide({ ...config, validationBudget: budget })({ role: 'weather', text: 'synthetic summary' })
-  assert.equal(state.model, 3); assert.equal(accounting.length, 3); assert.deepEqual(state.errors, [])
+  assert.equal(state.model, 6); assert.equal(accounting.length, 6); assert.deepEqual(state.errors, [])
   for (const [index, event] of accounting.entries()) {
     const bytes = Buffer.byteLength(JSON.stringify(state.modelBodies[index]))
     assert.equal(event.reservation_usd, (bytes * 2 * 0.75 + 2048 * 3.75) / 1e6)
   }
+  assert.equal(Object.hasOwn(state.modelBodies[5], 'tools'), false)
+  assert.equal(Object.hasOwn(state.modelBodies[5], 'tool_choice'), false)
   assert.equal(budget.snapshot().reserved_usd, 0)
 })
 
 
 test('six-request budget reserves a final answer after five tool steps without a seventh request', async t => {
-  const state = await fixture(t, { exhaustTools: true }); const metrics = []
+  const state = await fixture(t, { exhaustTools: true, requireToolResponseNames: true }); const metrics = []
   const answer = await createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: 'synthetic summary' })
   assert.equal(answer, 'Synthetic aggregate: count10, mean11.09')
   assert.equal(state.model, 6); assert.equal(state.executes, 4); assert.equal(state.closes, 1)
   assert.equal(state.modelBodies[4].tool_choice, 'auto')
-  assert.equal(state.modelBodies[5].tool_choice, 'none')
+  for (const body of state.modelBodies.slice(0, 5)) {
+    assert.equal(body.tool_choice, 'auto')
+    assert.deepEqual(body.tools.map(tool => tool.function.name).sort(), ['execute', 'get_schema', 'list_tools', 'search'])
+  }
+  const finalBody = state.modelBodies[5]
+  assert.equal(Object.hasOwn(finalBody, 'tools'), false)
+  assert.equal(Object.hasOwn(finalBody, 'tool_choice'), false)
+  assert.equal(finalBody.messages.filter(message => message.role === 'tool').length, 5)
+  assert.equal(finalBody.max_tokens, 2048)
   assert.equal(metrics[0].status, 'completed'); assert.equal(metrics[0].failure_code, 'NONE')
   assert.equal(metrics[0].step_outcomes.length, 6)
   assert.deepEqual(metrics[0].step_outcomes[5], { step: 6, finish_reason: 'stop', text_present: true, tool_calls: 0, tool_results: 0, tools: [] })
@@ -243,6 +253,9 @@ for (const withText of [false, true]) test(`provider ignoring final-only choice 
   assert.equal(metrics[0].status, 'failed'); assert.equal(metrics[0].failure_code, 'FINAL_TOOL_CALL_REJECTED')
   assert.equal(metrics[0].step_outcomes.length, 6)
   assert.equal(metrics[0].step_outcomes[5].finish_reason, 'tool-calls')
+  assert.equal(Object.hasOwn(state.modelBodies[5], 'tools'), false)
+  assert.equal(Object.hasOwn(state.modelBodies[5], 'tool_choice'), false)
+  assert.deepEqual(state.errors, [])
 })
 
 test('truncated final response cannot pass as completed', async t => {

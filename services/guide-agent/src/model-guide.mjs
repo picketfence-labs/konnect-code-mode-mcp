@@ -80,9 +80,20 @@ export function createModelGuide(config, onMetrics = () => {}) {
     let failureCode = 'UNCONFIRMED'
     let finalRequestOnly = false
     const stepOutcomes = []
-    const transportFetch = (input, init, mcp = false) => (mcp ? fetch : config.validationBudget?.fetch ?? fetch)(input, { ...tracedRequest(input, mcp ? init : withToolResponseNames(init), mcp), redirect: 'error',
-      signal: init?.method === 'DELETE' ? AbortSignal.timeout(3000)
-        : AbortSignal.any([bounded, ...(init?.signal ? [init.signal] : [])]) })
+    const transportFetch = (input, init, mcp = false) => {
+      let prepared = mcp ? init : withToolResponseNames(init)
+      if (!mcp && finalRequestOnly) {
+        // Bind and validate historical tool results before removing final-call capabilities.
+        // The validation transport must reserve the bytes that are actually sent.
+        const body = JSON.parse(prepared.body)
+        delete body.tools
+        delete body.tool_choice
+        prepared = { ...prepared, body: JSON.stringify(body) }
+      }
+      return (mcp ? fetch : config.validationBudget?.fetch ?? fetch)(input, { ...tracedRequest(input, prepared, mcp), redirect: 'error',
+        signal: init?.method === 'DELETE' ? AbortSignal.timeout(3000)
+          : AbortSignal.any([bounded, ...(init?.signal ? [init.signal] : [])]) })
+    }
     try {
       bounded.throwIfAborted()
       client = await createMCPClient({ transport: { type: 'http', url: config.mcpURL, headers: config.mcpHeaders, fetch: (input, init) => transportFetch(input, init, true) },
