@@ -1,4 +1,5 @@
 import { guideSpan, tracedRequest, traceMetadata } from './tracing.mjs'
+import { withToolResponseNames } from '../../../shared/openai-tool-history.mjs'
 import { createHash } from 'node:crypto'
 import { generateText, stepCountIs } from 'ai'
 import { createMCPClient } from '@ai-sdk/mcp'
@@ -75,7 +76,7 @@ export function createModelGuide(config, onMetrics = () => {}) {
     let modelRequests = 0
     let toolFailed = false
     let executeCalls = 0
-    const transportFetch = (input, init, mcp = false) => (mcp ? fetch : config.validationBudget?.fetch ?? fetch)(input, { ...tracedRequest(input, init, mcp), redirect: 'error',
+    const transportFetch = (input, init, mcp = false) => (mcp ? fetch : config.validationBudget?.fetch ?? fetch)(input, { ...tracedRequest(input, mcp ? init : withToolResponseNames(init), mcp), redirect: 'error',
       signal: init?.method === 'DELETE' ? AbortSignal.timeout(3000)
         : AbortSignal.any([bounded, ...(init?.signal ? [init.signal] : [])]) })
     try {

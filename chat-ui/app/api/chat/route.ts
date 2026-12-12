@@ -1,3 +1,4 @@
+import { withToolResponseNames } from '../../../../shared/openai-tool-history.mjs'
 import { createDelegationGate } from '../../../../shared/runtime-controls.mjs'
 import { getUiValidationBudget } from './validation-runtime.mjs'
 import { telemetry } from './telemetry.mjs'
@@ -116,7 +117,8 @@ function getChatModel(executionMode: string) {
     headers,
     includeUsage: process.env.OPENAI_COMPATIBLE_INCLUDE_USAGE === 'true',
     fetch: executionMode === 'a2a' ? (input, init) => {
-      const send = () => getUiValidationBudget().fetch(input, { ...init, headers: traceHeaders(input, init) })
+      const named = withToolResponseNames(init)
+      const send = () => getUiValidationBudget().fetch(input, { ...named, headers: traceHeaders(input, named) })
       return telemetry ? telemetry.run('llm.request', send) : send()
     } : fetchChatCompletions,
   })

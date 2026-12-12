@@ -27,6 +27,12 @@ async function fixture(t, options = {}) {
         if (options.abortModel) { state.controller.abort(); return }
         if (options.hangModel) return
         const step = body.messages.filter(value => value.role === 'tool').length
+        if (options.requireToolResponseNames && step > 0) {
+          for (const result of body.messages.filter(value => value.role === 'tool')) {
+            const call = body.messages.flatMap(value => value.tool_calls ?? []).find(value => value.id === result.tool_call_id)
+            assert.ok(call); assert.equal(result.name, call.function.name); assert.equal(typeof JSON.parse(result.content), 'object'); assert.ok(!Array.isArray(JSON.parse(result.content))); assert.notEqual(JSON.parse(result.content), null)
+          }
+        }
         const name = step === 0 ? 'get_schema' : 'execute'
         const args = step === 0 ? { tools: ['fixture_health_get'] } : { code: 'return await call_tool("fixture_health_get", {})' }
         const final = step >= 2 || options.emptyResult || options.plainAnswer
@@ -190,5 +196,26 @@ test('production budget refuses dispatch until armed and accounts for actual SDK
   writeFileSync(grantFile, JSON.stringify({ ...budget.descriptor(), expires_at: Date.now() + 60000 }), { mode: 0o600 })
   assert.equal(await run({ role: 'weather', text: 'synthetic' }), 'Synthetic aggregate: count10, mean11.09')
   assert.equal(state.model, 3); assert.equal(budget.snapshot().attempts, 3)
+  assert.equal(budget.snapshot().reserved_usd, 0)
+})
+
+test('actual SDK preserves declared tool result names before reserving request bytes', async t => {
+  const { createValidationTransport } = await import('../../../shared/runtime-controls.mjs')
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const state = await fixture(t, { requireToolResponseNames: true })
+  const directory = mkdtempSync(tmpdir() + '/e2e-tool-name-budget-')
+  t.after(() => rmSync(directory, { recursive: true }))
+  const config = guideRuntimeConfig(state.env), accounting = []
+  const budget = createValidationTransport({ role: 'weather', runId: 'e'.repeat(32), podUid: 'fixture-pod',
+    grantFile: directory + '/grant.json', endpoint: config.llmURL + '/chat/completions', model: config.model,
+    onAccounting: event => accounting.push(event) })
+  writeFileSync(directory + '/grant.json', JSON.stringify({ ...budget.descriptor(), expires_at: Date.now() + 60000 }), { mode: 0o600 })
+  await createModelGuide({ ...config, validationBudget: budget })({ role: 'weather', text: 'synthetic summary' })
+  assert.equal(state.model, 3); assert.equal(accounting.length, 3); assert.deepEqual(state.errors, [])
+  for (const [index, event] of accounting.entries()) {
+    const bytes = Buffer.byteLength(JSON.stringify(state.modelBodies[index]))
+    assert.equal(event.reservation_usd, (bytes * 2 * 0.75 + 2048 * 3.75) / 1e6)
+  }
   assert.equal(budget.snapshot().reserved_usd, 0)
 })
