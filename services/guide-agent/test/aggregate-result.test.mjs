@@ -63,6 +63,14 @@ test('final JSON rejection classes are fixed and preserve accepted aggregates', 
   assert.doesNotMatch(JSON.stringify(unknownMetric), /private text/)
 })
 
+test('reserved guide_error envelopes cannot be selected or hidden inside an aggregate', () => {
+  assert.throws(() => executeAggregate(envelope({ guide_error: 'INSUFFICIENT_OBSERVATIONS' })), error => error.code === 'INSUFFICIENT_OBSERVATIONS')
+  assert.throws(() => executeAggregate(envelope({ guide_result: { guide_error: 'INSUFFICIENT_OBSERVATIONS' } })))
+  assert.throws(() => executeAggregate(envelope({ guide_error: 'INSUFFICIENT_OBSERVATIONS', extra: true })))
+  assert.throws(() => executeAggregate(envelope({ guide_error: 'UNKNOWN' })))
+  assert.throws(() => aggregateJSON({ count: 1, nested: { guide_error: 'INSUFFICIENT_OBSERVATIONS' } }))
+})
+
 test('envelope recursion and response size are bounded', () => {
   let value = { guide_result: { count: 1 } }
   for (let i = 0; i < 10; i++) value = { result: value }

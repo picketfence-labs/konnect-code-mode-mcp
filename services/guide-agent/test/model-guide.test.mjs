@@ -318,6 +318,8 @@ test('JSON aggregate is serialized from real SDK execute output with no formatti
     assert.equal(state.model, 2); assert.equal(state.executes, 1); assert.equal(state.closes, 1)
     assert.equal(metrics[0].status, 'completed'); assert.equal(metrics[0].result_source, 'execute')
     assert.equal(metrics[0].failure_code, 'NONE'); assert.deepEqual(state.errors, [])
+    assert.ok(state.modelBodies[0].messages[0].content.includes('{"guide_error":"INSUFFICIENT_OBSERVATIONS"}'))
+    assert.ok(!state.modelBodies[0].messages[0].content.includes('If data is insufficient, return null'))
   }
 })
 
@@ -342,6 +344,41 @@ test('JSON model fallback is validated; narrative, scalar and personal data cann
   const state = await fixture(t, { finalText: ' { "count": 3, "mean": 12.5 } ' }), metrics = []
   assert.equal(await createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), '{"count":3,"mean":12.5}')
   assert.equal(metrics[0].result_source, 'model'); assert.equal(state.model, 3)
+})
+
+test('JSON root shape rejection is identified with fixed body-free metric enums', async t => {
+  for (const [finalText, shape, rejection] of [
+    ['null', 'NULL', 'ROOT_SHAPE'], ['{}', 'EMPTY_OBJECT', 'ROOT_SHAPE'], ['[]', 'EMPTY_ARRAY', 'ROOT_SHAPE'],
+    ['"text"', 'STRING', 'ROOT_SHAPE'], ['42', 'NUMBER', 'ROOT_SHAPE'], ['false', 'BOOLEAN', 'ROOT_SHAPE'],
+    ['not parseable JSON', 'UNPARSED', 'SYNTAX'], ['{"phone":"fixture"}', 'OBJECT', 'FORBIDDEN_FIELD_VALUE'],
+  ]) {
+    const state = await fixture(t, { finalText }), metrics = []
+    await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), /guide_execution_failed/)
+    assert.equal(metrics[0].failure_code, 'JSON_FINAL_INVALID')
+    assert.equal(metrics[0].json_final_shape, shape)
+    assert.equal(metrics[0].json_final_rejection, rejection)
+    assert.equal(Object.hasOwn(metrics[0], 'json_final_text'), false)
+  }
+})
+
+test('strict insufficient-observations JSON fails as a business result on model and execute paths', async t => {
+  for (const finalText of ['{"guide_error":"INSUFFICIENT_OBSERVATIONS"}', '{"guide_error":"INSUFFICIENT_OBSERVATIONS","extra":true}', '{"guide_error":"UNKNOWN"}']) {
+    const state = await fixture(t, { exhaustTools: true, finalText }), metrics = []
+    await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), /guide_execution_failed/)
+    assert.equal(metrics[0].status, 'failed')
+    assert.equal(metrics[0].failure_code, finalText === '{"guide_error":"INSUFFICIENT_OBSERVATIONS"}' ? 'INSUFFICIENT_OBSERVATIONS' : 'JSON_FINAL_INVALID')
+    assert.equal(metrics[0].result_source, 'none')
+    assert.equal(state.model, 6); assert.equal(state.executes, 4)
+  }
+  for (const executeText of ['{"guide_error":"INSUFFICIENT_OBSERVATIONS"}',
+    '{"guide_result":{"guide_error":"INSUFFICIENT_OBSERVATIONS"}}',
+    '{"guide_error":"INSUFFICIENT_OBSERVATIONS","extra":true}', '{"guide_error":"UNKNOWN"}']) {
+    const state = await fixture(t, { executeText, finalText: '{"count":3}' }), metrics = []
+    await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), /guide_execution_failed/)
+    assert.equal(metrics[0].status, 'failed')
+    assert.equal(metrics[0].failure_code, executeText === '{"guide_error":"INSUFFICIENT_OBSERVATIONS"}' ? 'INSUFFICIENT_OBSERVATIONS' : 'JSON_TOOL_RESULT_INVALID')
+    assert.equal(metrics[0].result_source, 'none')
+  }
 })
 
 test('duplicate marker or another failed tool in the same step overrides aggregate success', async t => {
@@ -373,12 +410,24 @@ test('JSON fallback sixth request keeps format instruction and rejects extra too
   const state = await fixture(t, { exhaustTools: true, finalText: '{"count":3}' }), metrics = []
   assert.equal(await createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), '{"count":3}')
   assert.equal(state.model, 6); assert.equal(state.executes, 4)
-  assert.ok(state.modelBodies[5].messages[0].content.includes('Return only the requested JSON object or array'))
+  assert.ok(state.modelBodies[5].messages[0].content.includes('Return only the requested non-empty JSON object or array'))
+  assert.ok(state.modelBodies[5].messages[0].content.includes('{"guide_error":"INSUFFICIENT_OBSERVATIONS"}'))
+  assert.ok(!state.modelBodies[5].messages[0].content.includes('If observations are insufficient, return null'))
   assert.ok(!state.modelBodies[5].messages[0].content.includes('now in plain text'))
   const refusing = await fixture(t, { exhaustTools: true, ignoreNone: true, ignoreNoneWithText: true }), rejected = []
   await assert.rejects(createModelGuide(guideRuntimeConfig(refusing.env), m => rejected.push(m))({ role: 'weather', text: jsonTask }), /guide_execution_failed/)
   assert.equal(refusing.model, 6); assert.equal(refusing.executes, 4)
   assert.equal(rejected[0].failure_code, 'FINAL_TOOL_CALL_REJECTED')
+})
+
+test('sixth request returns a valid top-five JSON array without an extra formatting request', async t => {
+  const rows = Array.from({ length: 5 }, (_, index) => ({ city: `Fixture ${index + 1}`, mean: 20 - index }))
+  const state = await fixture(t, { exhaustTools: true, finalText: JSON.stringify(rows) }), metrics = []
+  assert.deepEqual(JSON.parse(await createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask })), rows)
+  assert.equal(state.model, 6); assert.equal(state.executes, 4)
+  assert.equal(metrics[0].failure_code, 'NONE')
+  assert.equal(metrics[0].json_final_rejection, 'NONE')
+  assert.equal(metrics[0].json_final_shape, 'ARRAY')
 })
 
 test('A2A publishes marked aggregate as valid JSON; invalid JSON has no artifact', async t => {
