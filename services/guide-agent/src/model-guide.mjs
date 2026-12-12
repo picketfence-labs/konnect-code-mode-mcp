@@ -1,7 +1,7 @@
 import { guideSpan, tracedRequest, traceMetadata } from './tracing.mjs'
 import { withToolResponseNames } from '../../../shared/openai-tool-history.mjs'
 import { createHash } from 'node:crypto'
-import { executeAggregate, finalJSON } from './aggregate-result.mjs'
+import { executeAggregate, finalJSON, finalJSONRejectionCode } from './aggregate-result.mjs'
 import { generateText, stepCountIs } from 'ai'
 import { createMCPClient } from '@ai-sdk/mcp'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
@@ -82,6 +82,7 @@ export function createModelGuide(config, onMetrics = () => {}) {
     let toolFailed = false
     let executeCalls = 0
     let failureCode = 'UNCONFIRMED'
+    let jsonFinalRejection = 'NONE'
     let finalRequestOnly = false
     let aggregate
     let resultSource = 'none'
@@ -184,7 +185,10 @@ export function createModelGuide(config, onMetrics = () => {}) {
       if (!result.text.trim() || Buffer.byteLength(result.text) > 65536) { failureCode = result.text.trim() ? 'RESULT_TOO_LARGE' : 'EMPTY_FINAL'; throw new Error('invalid_guide_result') }
       let answer = result.text
       if (jsonRequested) {
-        try { answer = finalJSON(answer) } catch { failureCode = 'JSON_FINAL_INVALID'; throw new Error('invalid_json_final') }
+        try { answer = finalJSON(answer) } catch (error) {
+          jsonFinalRejection = finalJSONRejectionCode(error)
+          failureCode = 'JSON_FINAL_INVALID'; throw new Error('invalid_json_final')
+        }
       }
       resultSource = 'model'
       status = 'completed'
@@ -197,7 +201,8 @@ export function createModelGuide(config, onMetrics = () => {}) {
       try { await client?.close() } catch { /* Never emit raw MCP errors. */ }
       try { onMetrics({ event: 'guide_execution', role, status, ...traceMetadata(), logical_model: config.model,
         model_requests: modelRequests, mcp_execute_calls: executeCalls,
-        failure_code: bounded.aborted ? 'ABORTED' : failureCode, output_mode: jsonRequested ? 'json' : 'text', result_source: resultSource, step_outcomes: stepOutcomes,
+        failure_code: bounded.aborted ? 'ABORTED' : failureCode, json_final_rejection: jsonFinalRejection,
+        output_mode: jsonRequested ? 'json' : 'text', result_source: resultSource, step_outcomes: stepOutcomes,
         steps: result?.steps.length ?? 0, usage: result?.totalUsage, catalog }) } catch { /* Observability cannot change the task outcome. */ }
     }
   }

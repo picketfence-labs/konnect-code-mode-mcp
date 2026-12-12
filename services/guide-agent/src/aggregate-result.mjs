@@ -1,36 +1,55 @@
 // Demo aggregate boundary. Business fields and values remain the caller's check.
 const forbidden = /^(?:customer_id|application_id|policy_id|beneficiary|insured_pet|birth_date|national_id|my_number|phone|address|full_name|raw_records)$/i
+const finalJSONRejections = new Set(['NONE', 'SYNTAX', 'ROOT_SHAPE', 'LIMIT', 'FORBIDDEN_FIELD_VALUE', 'UNSAFE_NUMBER', 'OTHER_VALUE_TYPE', 'UNCONFIRMED'])
+const finalJSONRejection = Symbol('finalJSONRejection')
+
+function reject(rejection) {
+  const error = new Error('invalid_aggregate')
+  error[finalJSONRejection] = rejection
+  throw error
+}
+
+export function finalJSONRejectionCode(error) {
+  const code = error && typeof error === 'object' ? error[finalJSONRejection] : undefined
+  return finalJSONRejections.has(code) && code !== 'NONE' ? code : 'UNCONFIRMED'
+}
 
 export function aggregateJSON(value) {
   let nodes = 0
   function scan(current, depth = 0) {
-    if (++nodes > 1024 || depth > 12) throw new Error('invalid_aggregate')
+    if (++nodes > 1024 || depth > 12) reject('LIMIT')
     if (Array.isArray(current)) {
-      if (current.length > 20) throw new Error('invalid_aggregate')
+      if (current.length > 20) reject('LIMIT')
       for (const row of current) scan(row, depth + 1)
     } else if (current && typeof current === 'object') {
       for (const [key, item] of Object.entries(current)) {
-        if (forbidden.test(key)) throw new Error('invalid_aggregate')
+        if (forbidden.test(key)) reject('FORBIDDEN_FIELD_VALUE')
         scan(key, depth + 1)
         scan(item, depth + 1)
       }
     } else if (typeof current === 'number') {
-      if (!Number.isFinite(current) || (Number.isInteger(current) && !Number.isSafeInteger(current))) throw new Error('invalid_aggregate')
+      if (!Number.isFinite(current) || (Number.isInteger(current) && !Number.isSafeInteger(current))) reject('UNSAFE_NUMBER')
     } else if (typeof current === 'string') {
-      if (current.length > 200 || /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(current)
-          || /\b\d{4}-\d{2}-\d{2}\b/.test(current)) throw new Error('invalid_aggregate')
-    } else if (current !== null && typeof current !== 'boolean') throw new Error('invalid_aggregate')
+      if (current.length > 200) reject('LIMIT')
+      if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(current)
+          || /\b\d{4}-\d{2}-\d{2}\b/.test(current)) reject('FORBIDDEN_FIELD_VALUE')
+    } else if (current !== null && typeof current !== 'boolean') reject('OTHER_VALUE_TYPE')
   }
-  if (!value || typeof value !== 'object' || Object.keys(value).length === 0) throw new Error('invalid_aggregate')
+  if (!value || typeof value !== 'object' || Object.keys(value).length === 0) reject('ROOT_SHAPE')
   scan(value)
-  const text = JSON.stringify(value)
-  if (Buffer.byteLength(text) > 65536) throw new Error('invalid_aggregate')
+  let text
+  try { text = JSON.stringify(value) } catch { reject('OTHER_VALUE_TYPE') }
+  if (typeof text !== 'string') reject('OTHER_VALUE_TYPE')
+  if (Buffer.byteLength(text) > 65536) reject('LIMIT')
   return text
 }
 
 export function finalJSON(text) {
-  if (typeof text !== 'string' || Buffer.byteLength(text) > 65536) throw new Error('invalid_aggregate')
-  return aggregateJSON(JSON.parse(text))
+  if (typeof text !== 'string') reject('OTHER_VALUE_TYPE')
+  if (Buffer.byteLength(text) > 65536) reject('LIMIT')
+  let value
+  try { value = JSON.parse(text) } catch { reject('SYNTAX') }
+  return aggregateJSON(value)
 }
 
 // Follow only Context Mesh's result/content envelopes; never search arbitrary rows.
