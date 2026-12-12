@@ -8,8 +8,11 @@ import { resolve, dirname, basename, join } from 'node:path'
 const ROLES = Object.freeze({ ui: 16, insurance: 36, weather: 36, probe: 8 })
 const STAGES = Object.freeze({ S0: {}, S1: { probe: 4 },
   S2: { insurance: 12, weather: 12 }, S3: { ui: 16, insurance: 24, weather: 24 },
+  P5_OPUS: { ui: 8, insurance: 12, weather: 12 },
+  P5_GEMINI: { ui: 8, insurance: 12, weather: 12 },
   reserve: { probe: 4 } })
 const COST_PROFILES = Object.freeze(['gemini-flash', 'opus-5-5-ceiling'])
+const P5_COST_PROFILES = Object.freeze({ P5_OPUS: 'opus-5-5-ceiling', P5_GEMINI: 'gemini-flash' })
 const RUN = /^[a-f0-9]{32}$/
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/
 const fail = reason => { throw new Error(reason) }
@@ -61,11 +64,21 @@ function replaceState(root, state) {
   syncDirectory(root)
 }
 
-export function validationStageSequence(role) {
+export function validationStageSequence(role, firstStage = null) {
+  // P5 is a deliberately finite two-profile run. The first proposed stage selects
+  // the sequence, but P5_OPUS remains its only valid entry point.
+  if (firstStage === 'P5_OPUS' || firstStage === 'P5_GEMINI') {
+    if (role === 'ui' || role === 'insurance' || role === 'weather') return ['P5_OPUS', 'P5_GEMINI']
+    fail('invalid_stage_role')
+  }
   if (role === 'probe') return ['S1', 'reserve']
   if (role === 'ui') return ['S3']
   if (role === 'insurance' || role === 'weather') return ['S2', 'S3']
   fail('invalid_stage_role')
+}
+
+export function validationStageCostProfile(stage) {
+  return Object.hasOwn(P5_COST_PROFILES, stage) ? P5_COST_PROFILES[stage] : null
 }
 
 function descriptorValid(d, runId) {
@@ -129,7 +142,8 @@ function checkpointValid(c, descriptor, stage, earlier) {
       || !Number.isSafeInteger(c.attempts) || c.attempts < 0 || c.attempts > descriptor.max_requests
       || !Number.isFinite(c.spent_usd) || c.spent_usd < 0 || c.spent_usd > descriptor.max_usd
       || c.reserved_usd !== 0 || c.stopped !== false) fail('invalid_stage_checkpoint')
-  if (validationStageSequence(descriptor.role)[earlier.length] !== stage) fail('invalid_stage_sequence')
+  const firstStage = earlier.length ? earlier[0].stage : stage
+  if (validationStageSequence(descriptor.role, firstStage)[earlier.length] !== stage) fail('invalid_stage_sequence')
   if (!earlier.length) {
     if (c.attempts !== 0 || c.spent_usd !== 0 || c.stage !== null) fail('invalid_stage_checkpoint')
   } else {
@@ -179,6 +193,8 @@ export function issueStageGrant(options) {
   const hasCostProfile = Object.hasOwn(options, 'costProfile')
   const { costProfile } = options
   if (hasCostProfile && !isValidationCostProfile(costProfile)) fail('invalid_stage_cost_profile')
+  const requiredCostProfile = validationStageCostProfile(stage)
+  if (requiredCostProfile && (!hasCostProfile || costProfile !== requiredCostProfile)) fail('invalid_stage_cost_profile')
   const root = rootPath(directory)
   descriptorValid(descriptor, runId)
   const limits = validationStageLimits(stage, descriptor.role)

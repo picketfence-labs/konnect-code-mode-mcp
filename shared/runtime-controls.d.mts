@@ -8,9 +8,10 @@ export interface ValidationDescriptor {
   max_requests: number;
   max_usd: number;
 }
+export type ValidationStage = 'S0' | 'S1' | 'S2' | 'S3' | 'reserve' | 'P5_OPUS' | 'P5_GEMINI';
 export interface ValidationSnapshot extends ValidationDescriptor {
   /** Present only in the opt-in staged v2 profile. */
-  stage?: string | null;
+  stage?: ValidationStage | null;
   attempts: number;
   spent_usd: number;
   reserved_usd: number;

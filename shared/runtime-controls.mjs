@@ -1,5 +1,5 @@
 import { createRuntimeControl } from './validation-runtime-control.mjs'
-import { validationStageLimits, validationStageSequence } from './validation-stage-ledger.mjs'
+import { validationStageCostProfile, validationStageLimits, validationStageSequence } from './validation-stage-ledger.mjs'
 import { randomUUID } from 'node:crypto'
 import { lstatSync, readFileSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
@@ -18,6 +18,8 @@ const costProfileForGrant = grant => {
   const explicit = Object.hasOwn(grant, 'cost_profile')
   const name = explicit ? grant.cost_profile : 'gemini-flash'
   const profile = typeof name === 'string' && Object.hasOwn(COST_PROFILES, name) ? COST_PROFILES[name] : null
+  const required = validationStageCostProfile(grant.stage)
+  if (required && (!explicit || name !== required)) return null
   return profile ? Object.freeze({ profile, explicit }) : null
 }
 
@@ -35,6 +37,7 @@ export function createValidationTransport({ role, runId, podUid, grantFile, endp
   const usdLimit = 10 * limit / 96
   let attempts = 0, spent = 0, reserved = 0, inFlight = 0, stopped = false
   let activeStage = null
+  let sequenceStart = null
   const seenStages = new Set()
   const descriptor = () => ({ schema: staged ? 'e2e.validation-grant/v2' : 'e2e.validation-grant/v1', role, run_id: runId, pod_uid: podUid,
     instance_id: instanceId, max_requests: limit, max_usd: usdLimit })
@@ -56,8 +59,10 @@ export function createValidationTransport({ role, runId, podUid, grantFile, endp
       const stageLimits = validationStageLimits(grant.stage, role)
       if (grant.stage_max_requests !== stageLimits.max_requests || grant.stage_max_usd !== stageLimits.max_usd) return false
       if (activeStage?.name !== grant.stage) {
-        if (inFlight || reserved !== 0 || validationStageSequence(role)[seenStages.size] !== grant.stage
+        const firstStage = sequenceStart ?? grant.stage
+        if (inFlight || reserved !== 0 || validationStageSequence(role, firstStage)[seenStages.size] !== grant.stage
             || grant.stage_start_attempts !== attempts || grant.stage_start_spent_usd !== spent) return false
+        if (sequenceStart === null) sequenceStart = grant.stage
         activeStage = { name: grant.stage, startAttempts: attempts, startSpent: spent, ...stageLimits }
         seenStages.add(grant.stage)
       }
