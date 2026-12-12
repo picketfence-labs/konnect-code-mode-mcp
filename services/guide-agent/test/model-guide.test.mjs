@@ -35,11 +35,11 @@ async function fixture(t, options = {}) {
         }
         const name = step === 0 ? 'get_schema' : 'execute'
         const args = step === 0 ? { tools: ['fixture_health_get'] } : { code: 'return await call_tool("fixture_health_get", {})' }
-        const final = step >= 2 || options.emptyResult || options.plainAnswer
+        const final = (options.exhaustTools ? !options.ignoreNone && body.tool_choice === 'none' : step >= 2) || options.emptyResult || options.plainAnswer
         const message = final ? { role: 'assistant', content: options.emptyResult ? '' : 'Synthetic aggregate: count10, mean11.09' }
-          : { role: 'assistant', content: null, tool_calls: [{ id: `fixture-${step}`, type: 'function', function: { name, arguments: JSON.stringify(args) } }] }
+          : { role: 'assistant', content: options.ignoreNoneWithText && step >= 5 ? 'Untrusted final text beside tool call' : null, tool_calls: [{ id: `fixture-${step}`, type: 'function', function: { name, arguments: JSON.stringify(args) } }] }
         res.end(JSON.stringify({ id: `fixture-${state.model}`, object: 'chat.completion', created: 0, model: 'e2e-demo',
-          choices: [{ index: 0, message, finish_reason: final ? 'stop' : 'tool_calls' }], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 } }))
+          choices: [{ index: 0, message, finish_reason: final ? options.truncatedFinal ? 'length' : 'stop' : 'tool_calls' }], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 } }))
         return
       }
       assert.equal(req.url, '/mcp/read-only')
@@ -218,4 +218,36 @@ test('actual SDK preserves declared tool result names before reserving request b
     assert.equal(event.reservation_usd, (bytes * 2 * 0.75 + 2048 * 3.75) / 1e6)
   }
   assert.equal(budget.snapshot().reserved_usd, 0)
+})
+
+
+test('six-request budget reserves a final answer after five tool steps without a seventh request', async t => {
+  const state = await fixture(t, { exhaustTools: true }); const metrics = []
+  const answer = await createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: 'synthetic summary' })
+  assert.equal(answer, 'Synthetic aggregate: count10, mean11.09')
+  assert.equal(state.model, 6); assert.equal(state.executes, 4); assert.equal(state.closes, 1)
+  assert.equal(state.modelBodies[4].tool_choice, 'auto')
+  assert.equal(state.modelBodies[5].tool_choice, 'none')
+  assert.equal(metrics[0].status, 'completed'); assert.equal(metrics[0].failure_code, 'NONE')
+  assert.equal(metrics[0].step_outcomes.length, 6)
+  assert.deepEqual(metrics[0].step_outcomes[5], { step: 6, finish_reason: 'stop', text_present: true, tool_calls: 0, tool_results: 0, tools: [] })
+  assert.ok(!JSON.stringify(metrics).includes('fixture_health_get'))
+  assert.ok(!JSON.stringify(metrics).includes('Synthetic aggregate'))
+  assert.deepEqual(state.errors, [])
+})
+
+for (const withText of [false, true]) test(`provider ignoring final-only choice with text=${withText} cannot execute a sixth tool or succeed`, async t => {
+  const state = await fixture(t, { exhaustTools: true, ignoreNone: true, ignoreNoneWithText: withText }); const metrics = []
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: 'synthetic' }), /guide_execution_failed/)
+  assert.equal(state.model, 6); assert.equal(state.executes, 4); assert.equal(state.closes, 1)
+  assert.equal(metrics[0].status, 'failed'); assert.equal(metrics[0].failure_code, 'FINAL_TOOL_CALL_REJECTED')
+  assert.equal(metrics[0].step_outcomes.length, 6)
+  assert.equal(metrics[0].step_outcomes[5].finish_reason, 'tool-calls')
+})
+
+test('truncated final response cannot pass as completed', async t => {
+  const state = await fixture(t, { truncatedFinal: true }); const metrics = []
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: 'synthetic' }), /guide_execution_failed/)
+  assert.equal(metrics[0].status, 'failed'); assert.equal(metrics[0].failure_code, 'FINAL_RESPONSE_INVALID')
+  assert.equal(state.model, 3); assert.equal(state.executes, 1); assert.equal(state.closes, 1)
 })
