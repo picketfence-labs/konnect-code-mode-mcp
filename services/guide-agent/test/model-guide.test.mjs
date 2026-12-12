@@ -193,13 +193,28 @@ test('production budget refuses dispatch until armed and accounts for actual SDK
   const config = guideRuntimeConfig(state.env)
   const budget = createValidationTransport({ role: 'weather', runId: 'c'.repeat(32), podUid: 'fixture-pod',
     grantFile, endpoint: config.llmURL + '/chat/completions', model: config.model })
-  const run = createModelGuide({ ...config, validationBudget: budget })
+  const metrics = []
+  const run = createModelGuide({ ...config, validationBudget: budget }, value => metrics.push(value))
   await assert.rejects(run({ role: 'weather', text: 'synthetic' }), /guide_execution_failed/)
-  assert.equal(state.model, 0)
+  assert.equal(metrics[0].failure_code, 'PREDISPATCH_RUNTIME_NOT_ARMED')
+  assert.equal(state.model, 0); assert.equal(state.executes, 0)
   writeFileSync(grantFile, JSON.stringify({ ...budget.descriptor(), expires_at: Date.now() + 60000 }), { mode: 0o600 })
   assert.equal(await run({ role: 'weather', text: 'synthetic' }), 'Synthetic aggregate: count10, mean11.09')
   assert.equal(state.model, 3); assert.equal(budget.snapshot().attempts, 3)
   assert.equal(budget.snapshot().reserved_usd, 0)
+})
+
+test('unknown pre-dispatch errors with sensitive text stay unconfirmed', async t => {
+  const state = await fixture(t), metrics = []
+  const config = guideRuntimeConfig(state.env)
+  const validationBudget = {
+    snapshot: () => ({ attempts: 0 }),
+    fetch: async () => { throw new Error('raw secret: fixture-model-key') },
+  }
+  await assert.rejects(createModelGuide({ ...config, validationBudget }, value => metrics.push(value))({ role: 'weather', text: 'synthetic' }), /guide_execution_failed/)
+  assert.equal(metrics[0].failure_code, 'UNCONFIRMED')
+  assert.equal(state.model, 0); assert.equal(state.executes, 0)
+  assert.ok(!JSON.stringify(metrics).includes('fixture-model-key'))
 })
 
 test('actual SDK preserves declared tool result names before reserving request bytes', async t => {
