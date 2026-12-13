@@ -571,3 +571,63 @@ test('JSON mention or explicit non-JSON request preserves natural-language behav
     assert.equal(metrics[0].output_mode, 'text'); assert.equal(state.model, 3)
   }
 })
+
+
+const monthlyTask = '保存されている2019〜2021年のFixture Cityの4月の平均気温と件数は何ですか。回答はcity、count、meanのJSON形式で返してください。'
+const monthlyValue = count => ({ city: 'Fixture City', count, mean: 7.25 })
+
+test('r25 monthly population: incomplete positive count requires a later complete execute marker', async t => {
+  const state = await fixture(t, { exhaustTools: true, executeResponses: [marker(monthlyValue(2)), marker(monthlyValue(3))] }), metrics = []
+  assert.deepEqual(JSON.parse(await createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: monthlyTask })), monthlyValue(3))
+  assert.equal(state.model, 3); assert.equal(state.executes, 2); assert.equal(state.closes, 1)
+  assert.equal(metrics[0].result_source, 'execute'); assert.equal(metrics[0].failure_code, 'NONE')
+  assert.ok(JSON.stringify(state.modelBodies[2]).includes('Aggregate result rejected by local validation.'))
+})
+
+test('r25 monthly population: complete derived count is returned without changing its mean', async t => {
+  const value = { ...monthlyValue(3), mean: -6.875 }, state = await fixture(t, { executeText: marker(value) })
+  assert.deepEqual(JSON.parse(await createModelGuide(guideRuntimeConfig(state.env))({ role: 'weather', text: monthlyTask })), value)
+  assert.equal(state.model, 2); assert.equal(state.executes, 1)
+})
+
+test('r25 monthly population: persistent incomplete markers exhaust only the existing bounded repairs', async t => {
+  const state = await fixture(t, { exhaustTools: true, executeResponses: [marker(monthlyValue(2))] }), metrics = []
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: monthlyTask }), /guide_execution_failed/)
+  assert.equal(state.model, 4); assert.equal(state.executes, 3); assert.equal(state.closes, 1)
+  assert.equal(metrics[0].failure_code, 'INSUFFICIENT_OBSERVATIONS'); assert.equal(metrics[0].result_source, 'none')
+})
+
+test('r25 monthly population: model final JSON cannot hide unresolved incomplete observations', async t => {
+  const state = await fixture(t, { executeResponses: [marker(monthlyValue(2))], finalText: JSON.stringify(monthlyValue(3)) }), metrics = []
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: monthlyTask }), /guide_execution_failed/)
+  assert.equal(metrics[0].failure_code, 'INSUFFICIENT_OBSERVATIONS'); assert.equal(metrics[0].result_source, 'none')
+})
+
+test('r25 monthly population: final JSON without a marker still requires the inclusive count', async t => {
+  for (const count of [2, 3]) {
+    const state = await fixture(t, { finalText: JSON.stringify(monthlyValue(count)) }), metrics = []
+    const run = createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: monthlyTask })
+    if (count === 2) { await assert.rejects(run, /guide_execution_failed/); assert.equal(metrics[0].failure_code, 'INSUFFICIENT_OBSERVATIONS') }
+    else assert.deepEqual(JSON.parse(await run), monthlyValue(count))
+  }
+})
+
+test('r25 monthly population: other JSON tasks, Top5 and Insurance retain their existing boundary', async t => {
+  for (const [role, text, value] of [
+    ['weather', jsonTask, monthlyValue(2)],
+    ['weather', '保存データの2019〜2021年の4月平均気温Top5をcityとmeanのJSON配列で返してください。', [{ city: 'Fixture City', mean: 7.25 }]],
+    ['insurance', monthlyTask, monthlyValue(2)],
+  ]) {
+    const state = await fixture(t, { executeText: marker(value) }); state.env.GUIDE_ROLE = role
+    assert.deepEqual(JSON.parse(await createModelGuide(guideRuntimeConfig(state.env))({ role, text })), value)
+    assert.equal(state.model, 2); assert.equal(state.executes, 1)
+  }
+})
+
+
+test('r25 monthly population: repeating the identical request cannot bypass incomplete-count rejection', async t => {
+  const state = await fixture(t, { exhaustTools: true, executeResponses: [marker(monthlyValue(2))] }), metrics = []
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: monthlyTask + '\n' + monthlyTask }), /guide_execution_failed/)
+  assert.equal(state.model, 4); assert.equal(state.executes, 3)
+  assert.equal(metrics[0].failure_code, 'INSUFFICIENT_OBSERVATIONS'); assert.equal(metrics[0].result_source, 'none')
+})

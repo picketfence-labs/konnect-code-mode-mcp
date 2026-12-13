@@ -40,7 +40,7 @@ An execute program returns data only through an explicit Python return. For remo
 Use only GET operations and the nonpersistent premium simulation. Never create, update or delete records. Keep raw records inside the Code Mode sandbox and return small aggregates. Do not return names, addresses, phone numbers, national identifiers or individual customer records. Do not import Python libraries; use built-ins. Never invent numeric results. Explain unavailable data or tool failures honestly.`
 const PROMPTS = {
   insurance: `You are Insurance Guide. Aggregate synthetic insurance applications, policies and paid claims by product. Results use items plus total; page with skip/limit up to100 until complete. Use product_id to join products, applications and policies; use policy_id to join claims. Sum claim_amount_paid for paid claims, treating null as0. Return only aggregate counts/rates/totals.`,
-  weather: `You are Weather Guide. Weather data uses results arrays. Temperatures need integer city_id, optionally month/year. For ten-year monthly averages, use the stored fixture years, not the current year. Aggregate temp in the sandbox and return only requested summaries or top five. A remote MCP Source exposes its own list_tools/get_schema/execute through the outer call_tool; discover both layers and execute aggregation in the inner sandbox.`,
+  weather: `You are Weather Guide. Weather data uses results arrays. Temperatures need integer city_id, optionally month/year. For an explicitly requested inclusive year range, fetch the requested city_id and month WITHOUT the scalar year parameter, then filter all returned rows locally with first_year <= row["year"] <= last_year. Use the stored fixture years, not the current year. Inside the sandbox, require exactly one matching monthly record for every requested year, with no missing or duplicate years, before emitting guide_result. Compute count from those complete records and mean from their temp values; never substitute a partial population. If coverage is incomplete, return {"guide_error":"INSUFFICIENT_OBSERVATIONS"}. Aggregate temp in the sandbox and return only requested summaries or top five. A remote MCP Source exposes its own list_tools/get_schema/execute through the outer call_tool; discover both layers and execute aggregation in the inner sandbox.`,
 }
 
 function internalURL(raw, mcp = false) {
@@ -104,6 +104,28 @@ export function inspectReadOnlyCatalog(result) {
   return { count: names.length, sha256: createHash('sha256').update(names.sort().join('\n')).digest('hex') }
 }
 
+// Only the explicit single-city monthly request shape has a known one-row-per-year contract.
+// The count is derived from the caller's inclusive bounds, never fixture/golden values.
+function requiredWeatherMonthlyCount(role, text, jsonRequested) {
+  if (role !== 'weather' || !jsonRequested || !['city', 'count', 'mean'].every(field => new RegExp('\\b' + field + '\\b').test(text))) return undefined
+  const matches = [...text.matchAll(/保存されている(\d{4})\s*[〜～~–—-]\s*(\d{4})年の([^。！？\n、,]+)の(1[0-2]|[1-9])月の平均気温と件数/g)]
+  const requests = [...new Map(matches.map(match => [JSON.stringify(match.slice(1).map(value => value.trim())), match])).values()]
+  if (requests.length !== 1 || /(?:と|及び|\band\b|&)/i.test(requests[0][3])) return undefined
+  const first = Number(requests[0][1]), last = Number(requests[0][2])
+  return first <= last ? last - first + 1 : undefined
+}
+
+function requireMonthlyPopulation(serialized, requiredCount) {
+  if (serialized === undefined || requiredCount === undefined) return serialized
+  const value = JSON.parse(serialized)
+  if (!value || Array.isArray(value) || !Number.isSafeInteger(value.count) || value.count !== requiredCount) {
+    const error = new Error('incomplete_monthly_population')
+    error.code = 'INSUFFICIENT_OBSERVATIONS'
+    throw error
+  }
+  return serialized
+}
+
 /** Buffered model loop; A2A progress is streamed separately by the protocol host. */
 export function createModelGuide(config, onMetrics = () => {}) {
   return async ({ role, text, signal }) => {
@@ -111,6 +133,7 @@ export function createModelGuide(config, onMetrics = () => {}) {
     const jsonRequested = /(?:JSON(?:形式|配列|だけ|のみ|で|として)|(?:return|respond|output|answer|format)[\s\S]{0,80}\bJSON\b|\bJSON\b[\s\S]{0,80}(?:only|output|aggregate))/i.test(text)
       && !/(?:\b(?:not|no)\s+JSON\b|JSON(?:形式)?(?:ではなく|は不要|を使わず|にしない))/i.test(text)
     const jsonInstruction = jsonRequested ? '\nFor this JSON task, once the requested aggregate is complete, have the execute program return {"guide_result": <the requested non-empty JSON object or array>}. Return the inner aggregate through any outer execute call. This marker is only for the final requested aggregate, never discovery or partial data. The host will serialize that result without another model request. Otherwise the final answer must be only the requested non-empty JSON object or array, with no explanation or Markdown. If observations are insufficient, return exactly {"guide_error":"INSUFFICIENT_OBSERVATIONS"} as JSON; never return null or invent values.' : ''
+    const requiredMonthlyCount = requiredWeatherMonthlyCount(role, text, jsonRequested)
     const bounded = AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(90000)])
     let client
     let result
@@ -187,7 +210,7 @@ export function createModelGuide(config, onMetrics = () => {}) {
               executeCalls++
               if (jsonRequested) {
                 let observed
-                try { observed = executeAggregate(output) } catch (error) {
+                try { observed = requireMonthlyPopulation(executeAggregate(output), requiredMonthlyCount) } catch (error) {
                   const recoverable = RECOVERABLE_EXECUTE_AGGREGATE_CODES.has(error?.code) || error?.message === 'ambiguous_aggregate'
                   if (recoverable && aggregateRepairAttempts < 2) {
                     aggregateRepairAttempts++
@@ -284,7 +307,7 @@ export function createModelGuide(config, onMetrics = () => {}) {
       let answer = result.text
       if (jsonRequested) {
         try {
-          answer = finalJSON(answer)
+          answer = requireMonthlyPopulation(finalJSON(answer), requiredMonthlyCount)
           jsonFinalShape = finalJSONShape(JSON.parse(answer))
         } catch (error) {
           if (error?.code === 'INSUFFICIENT_OBSERVATIONS') {
