@@ -251,6 +251,10 @@ test('six-request budget reserves a final answer after five tool steps without a
     assert.equal(body.tool_choice, 'auto')
     assert.deepEqual(body.tools.map(tool => tool.function.name).sort(), ['execute', 'get_schema', 'list_tools', 'search'])
   }
+  const system = state.modelBodies[0].messages.find(message => message.role === 'system')?.content
+  assert.ok(system.includes('The only top-level SDK tools callable directly are execute, get_schema, list_tools, and search.'))
+  assert.ok(system.includes('Names discovered under a Source, API, or inner MCP catalog are not top-level tool names'))
+  assert.ok(system.includes('use them only inside Python await call_tool(name, params) sent through top-level execute'))
   const finalBody = state.modelBodies[5]
   assert.equal(Object.hasOwn(finalBody, 'tools'), false)
   assert.equal(Object.hasOwn(finalBody, 'tool_choice'), false)
