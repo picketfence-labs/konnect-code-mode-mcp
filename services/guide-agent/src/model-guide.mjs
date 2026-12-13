@@ -123,6 +123,7 @@ export function createModelGuide(config, onMetrics = () => {}) {
     let finalRequestOnly = false
     let aggregate
     let resultSource = 'none'
+    let preModelPhase = 'MCP_INITIALIZE'
     const stepOutcomes = []
     const transportFetch = (input, init, mcp = false) => {
       let prepared = mcp ? init : withToolResponseNames(init)
@@ -147,9 +148,12 @@ export function createModelGuide(config, onMetrics = () => {}) {
       bounded.throwIfAborted()
       client = await createMCPClient({ transport: { type: 'http', url: config.mcpURL, headers: config.mcpHeaders, fetch: (input, init) => transportFetch(input, init, true) },
         protocolVersionDiscovery: false, maxRetries: 0, initializationOptions: { signal: bounded, timeout: 15000 } })
+      preModelPhase = 'MCP_TOOLS'
       const tools = await client.tools()
-      if (JSON.stringify(Object.keys(tools).sort()) !== JSON.stringify(META_TOOLS)) throw new Error('unexpected_meta_tools')
+      if (JSON.stringify(Object.keys(tools).sort()) !== JSON.stringify(META_TOOLS)) { failureCode = 'MCP_META_TOOLS_INVALID'; throw new Error('unexpected_meta_tools') }
+      preModelPhase = 'MCP_CATALOG'
       catalog = inspectReadOnlyCatalog(await guideSpan('mcp.call', () => client.callTool({ name: 'list_tools', arguments: {}, options: { signal: bounded } })))
+      preModelPhase = 'MODEL_PREPARE'
       for (const [name, tool] of Object.entries(tools)) {
         const execute = tool.execute
         tool.execute = async (args, options) => {
@@ -246,6 +250,9 @@ export function createModelGuide(config, onMetrics = () => {}) {
       status = bounded.aborted ? 'aborted' : 'failed'
       if (failureCode === 'UNCONFIRMED' && modelRequests === 0) {
         failureCode = knownPredispatchRuntimeFailure(error) ?? failureCode
+        if (failureCode === 'UNCONFIRMED' && preModelPhase !== 'MODEL_PREPARE') {
+          failureCode = { MCP_INITIALIZE: 'MCP_INITIALIZE_FAILED', MCP_TOOLS: 'MCP_TOOLS_FAILED', MCP_CATALOG: 'MCP_CATALOG_FAILED' }[preModelPhase]
+        }
       }
       throw new Error(bounded.aborted ? 'guide_execution_aborted' : 'guide_execution_failed')
     } finally {

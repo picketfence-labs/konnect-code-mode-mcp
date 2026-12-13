@@ -49,6 +49,7 @@ async function fixture(t, options = {}) {
       assert.equal(req.headers.authorization, undefined)
       assert.ok(!text.includes('fixture-model-key'))
       let result
+      if (body.method === options.failMcpMethod) { res.writeHead(503); res.end('{"private":"fixture-mcp-error"}'); return }
       if (body.method === 'initialize') {
         res.setHeader('Mcp-Session-Id', 'fixture-session')
         result = { protocolVersion: '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'fixture-context-mesh', version: '1' } }
@@ -119,6 +120,24 @@ test('model HTTP503 has no hidden retry and still closes the MCP session', async
   const state=await fixture(t,{modelUnavailable:true})
   await assert.rejects(createModelGuide(guideRuntimeConfig(state.env))({role:'weather',text:'synthetic'}), /guide_execution_failed/)
   assert.equal(state.model,1);assert.equal(state.closes,1)
+})
+
+test('pre-model MCP phases fail with fixed codes and no model or execute dispatch', async t => {
+  for (const [options, code] of [
+    [{ failMcpMethod: 'initialize' }, 'MCP_INITIALIZE_FAILED'],
+    [{ failMcpMethod: 'tools/list' }, 'MCP_TOOLS_FAILED'],
+    [{ failMcpMethod: 'tools/call' }, 'MCP_CATALOG_FAILED'],
+    [{ unsafeCatalog: true }, 'MCP_CATALOG_FAILED'],
+    [{ extraTool: true }, 'MCP_META_TOOLS_INVALID'],
+  ]) {
+    const state = await fixture(t, options), metrics = []
+    await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: 'synthetic' }), /guide_execution_failed/)
+    assert.equal(metrics[0].failure_code, code)
+    assert.equal(state.model, 0); assert.equal(state.executes, 0)
+    assert.ok(!JSON.stringify(metrics).includes('fixture-mcp-error'))
+    assert.ok(!JSON.stringify(metrics).includes('fixture-mcp-key'))
+    assert.deepEqual(state.errors, [])
+  }
 })
 
 test('model and MCP aborts close the session with an independent cleanup signal', async t => {
