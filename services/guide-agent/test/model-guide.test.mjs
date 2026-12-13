@@ -358,6 +358,11 @@ test('text-only final observations preserve exact numeric tool strings and the o
 
 const jsonTask = 'Return only the requested JSON aggregate.'
 const marker = value => JSON.stringify({ guide_result: value })
+const insuranceConversionTask = 'Return only JSON with total_applications, total_policies, products, product_id, applications, policies, conversion_rate_percent.'
+const insuranceConversionSource = { total_applications: 7, total_policies: 3, overall_conversion_rate_percent: 42.86,
+  products: [{ product_id: 'PRD-X', applications: 7, policies: 3, conversion_rate_percent: 42.86, rank: 1 }] }
+const insuranceConversionExpected = { total_applications: 7, total_policies: 3,
+  products: [{ product_id: 'PRD-X', applications: 7, policies: 3, conversion_rate_percent: 42.86 }] }
 
 test('JSON aggregate is serialized from real SDK execute output with no formatting model request', async t => {
   for (const value of [{ city: 'Fixture City', count: 3, mean: 12.5 }, [{ city: 'Fixture A', mean: 20 }, { city: 'Fixture B', mean: 19 }],
@@ -371,6 +376,54 @@ test('JSON aggregate is serialized from real SDK execute output with no formatti
     assert.equal(metrics[0].failure_code, 'NONE'); assert.deepEqual(state.errors, [])
     assert.ok(state.modelBodies[0].messages[0].content.includes('{"guide_error":"INSUFFICIENT_OBSERVATIONS"}'))
     assert.ok(!state.modelBodies[0].messages[0].content.includes('If data is insufficient, return null'))
+  }
+})
+
+test('Insurance conversion projects extra safe fields on execute and final JSON paths', async t => {
+  const executeState = await fixture(t, { executeText: marker(insuranceConversionSource) }), executeMetrics = []
+  executeState.env.GUIDE_ROLE = 'insurance'
+  const executeAnswer = await createModelGuide(guideRuntimeConfig(executeState.env), m => executeMetrics.push(m))({
+    role: 'insurance', text: insuranceConversionTask,
+  })
+  assert.equal(executeAnswer, JSON.stringify(insuranceConversionExpected))
+  assert.equal(executeMetrics[0].result_source, 'execute'); assert.equal(executeState.model, 2)
+
+  const finalState = await fixture(t, { exhaustTools: true, finalText: JSON.stringify(insuranceConversionSource) }), finalMetrics = []
+  finalState.env.GUIDE_ROLE = 'insurance'
+  const finalAnswer = await createModelGuide(guideRuntimeConfig(finalState.env), m => finalMetrics.push(m))({
+    role: 'insurance', text: insuranceConversionTask,
+  })
+  assert.equal(finalAnswer, JSON.stringify(insuranceConversionExpected))
+  assert.equal(finalMetrics[0].result_source, 'model'); assert.equal(finalState.model, 6)
+  assert.deepEqual(executeState.errors, []); assert.deepEqual(finalState.errors, [])
+})
+
+test('Insurance conversion execute shape rejection uses the existing bounded repair path', async t => {
+  const invalid = { ...insuranceConversionSource, products: [{ ...insuranceConversionSource.products[0], policies: -1 }] }
+  const state = await fixture(t, { exhaustTools: true, executeResponses: [marker(invalid), marker(insuranceConversionSource)] }), metrics = []
+  state.env.GUIDE_ROLE = 'insurance'
+  const answer = await createModelGuide(guideRuntimeConfig(state.env), value => metrics.push(value))({
+    role: 'insurance', text: insuranceConversionTask,
+  })
+  assert.equal(answer, JSON.stringify(insuranceConversionExpected))
+  assert.equal(state.model, 3); assert.equal(state.executes, 2)
+  assert.equal(metrics[0].result_source, 'execute'); assert.equal(metrics[0].failure_code, 'NONE')
+  assert.ok(JSON.stringify(state.modelBodies[2]).includes('Aggregate result rejected by local validation.'))
+  assert.ok(!JSON.stringify(state.modelBodies).includes('overall_conversion_rate_percent'))
+  assert.deepEqual(state.errors, [])
+})
+
+test('Insurance conversion projection requires all word fields, JSON, and the insurance role', async t => {
+  const tasks = [
+    ['insurance', 'Return JSON with total_applications, total_policies, products, product_id, applications, policies.'],
+    ['insurance', `Return JSON with ${['total_applications', 'total_policies', 'products', 'product_id', 'applications', 'policies', 'conversion_rate_percent'].map(field => `x${field}y`).join(', ')}.`],
+    ['weather', insuranceConversionTask],
+  ]
+  for (const [role, text] of tasks) {
+    const state = await fixture(t, { executeText: marker(insuranceConversionSource) })
+    state.env.GUIDE_ROLE = role
+    const answer = await createModelGuide(guideRuntimeConfig(state.env))({ role, text })
+    assert.equal(answer, JSON.stringify(insuranceConversionSource))
   }
 })
 

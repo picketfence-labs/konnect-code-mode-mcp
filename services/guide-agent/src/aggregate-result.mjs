@@ -55,7 +55,29 @@ export function aggregateJSON(value) {
   return text
 }
 
-export function finalJSON(text) {
+function projectInsuranceConversionAggregate(serialized) {
+  const value = JSON.parse(serialized)
+  const validCount = count => Number.isSafeInteger(count) && count >= 0
+  if (!value || typeof value !== 'object' || Array.isArray(value)
+      || !validCount(value.total_applications) || !validCount(value.total_policies)
+      || !Array.isArray(value.products) || value.products.length === 0) throw aggregateError('ROOT_SHAPE')
+
+  const productIds = new Set()
+  const products = value.products.map(product => {
+    if (!product || typeof product !== 'object' || Array.isArray(product)
+        || typeof product.product_id !== 'string' || product.product_id.length === 0
+        || !validCount(product.applications) || !validCount(product.policies)
+        || typeof product.conversion_rate_percent !== 'number' || !Number.isFinite(product.conversion_rate_percent)
+        || productIds.has(product.product_id)) throw aggregateError('ROOT_SHAPE')
+    productIds.add(product.product_id)
+    return { product_id: product.product_id, applications: product.applications,
+      policies: product.policies, conversion_rate_percent: product.conversion_rate_percent }
+  })
+
+  return aggregateJSON({ total_applications: value.total_applications, total_policies: value.total_policies, products })
+}
+
+export function finalJSON(text, { projectInsuranceConversion = false } = {}) {
   if (typeof text !== 'string' || Buffer.byteLength(text) > 65536) {
     const error = aggregateError(typeof text !== 'string' ? 'OTHER_VALUE_TYPE' : 'LIMIT')
     error.jsonFinalShape = 'UNPARSED'
@@ -80,7 +102,10 @@ export function finalJSON(text) {
       throw error
     }
   }
-  try { return aggregateJSON(value) } catch (error) {
+  try {
+    const serialized = aggregateJSON(value)
+    return projectInsuranceConversion ? projectInsuranceConversionAggregate(serialized) : serialized
+  } catch (error) {
     error.jsonFinalShape = shape
     throw error
   }
@@ -131,7 +156,9 @@ function assertNoGuideError(value) {
   }
 }
 
-export function executeAggregate(output) {
+export function executeAggregate(output, { projectInsuranceConversion = false } = {}) {
   const envelope = extractEnvelope(output, 0)
-  return envelope === undefined ? undefined : aggregateJSON(envelope.guide_result)
+  if (envelope === undefined) return undefined
+  const serialized = aggregateJSON(envelope.guide_result)
+  return projectInsuranceConversion ? projectInsuranceConversionAggregate(serialized) : serialized
 }

@@ -77,3 +77,32 @@ test('envelope recursion and response size are bounded', () => {
   assert.throws(() => executeAggregate(envelope(value)))
   assert.throws(() => finalJSON(' '.repeat(65537)))
 })
+
+test('insurance conversion projection validates the source first and emits only the requested fields', () => {
+  const source = { total_applications: 7, total_policies: 3, overall_conversion_rate_percent: 42.86,
+    products: [{ product_id: 'PRD-X', applications: 7, policies: 3, conversion_rate_percent: 42.86, rank: 1 }] }
+  const expected = { total_applications: 7, total_policies: 3,
+    products: [{ product_id: 'PRD-X', applications: 7, policies: 3, conversion_rate_percent: 42.86 }] }
+  const projected = executeAggregate(envelope({ guide_result: source }), { projectInsuranceConversion: true })
+  assert.equal(projected, JSON.stringify(expected))
+  assert.equal(finalJSON(projected), projected)
+  assert.equal(finalJSON(JSON.stringify(source), { projectInsuranceConversion: true }), projected)
+
+  const invalid = [
+    { ...source, total_policies: undefined },
+    { ...source, total_applications: -1 },
+    { ...source, total_applications: 1.5 },
+    { ...source, products: [] },
+    { ...source, products: [{ ...source.products[0], product_id: '' }] },
+    { ...source, products: [{ ...source.products[0], applications: -1 }] },
+    { ...source, products: [{ ...source.products[0], policies: 1.5 }] },
+    { ...source, products: [{ ...source.products[0], conversion_rate_percent: '42.86' }] },
+    { ...source, products: [source.products[0], { ...source.products[0] }] },
+  ]
+  for (const value of invalid) {
+    assert.throws(() => finalJSON(JSON.stringify(value), { projectInsuranceConversion: true }),
+      error => finalJSONRejectionCode(error) === 'ROOT_SHAPE')
+  }
+  assert.throws(() => executeAggregate(envelope({ guide_result: { ...source, unsafe_extra: { phone: 'fixture' } } }),
+    { projectInsuranceConversion: true }), error => finalJSONRejectionCode(error) === 'FORBIDDEN_FIELD_VALUE')
+})
