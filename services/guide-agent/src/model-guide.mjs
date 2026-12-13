@@ -163,11 +163,29 @@ export function createModelGuide(config, onMetrics = () => {}) {
           if (finalRequestOnly) { toolFailed = true; failureCode = 'FINAL_TOOL_CALL_REJECTED'; throw new Error('final_tool_call_rejected') }
           try {
             const output = await guideSpan('mcp.call', () => execute(args, options))
-            if (output?.isError || Buffer.byteLength(JSON.stringify(output)) > 65536) throw new Error('invalid_tool_output')
+            if (output?.isError) {
+              if (jsonRequested && name === 'execute') failureCode = 'JSON_TOOL_REMOTE_ERROR'
+              throw new Error('invalid_tool_output')
+            }
+            let serializedOutput
+            try { serializedOutput = JSON.stringify(output) } catch { serializedOutput = undefined }
+            if (typeof serializedOutput !== 'string') {
+              if (jsonRequested && name === 'execute') failureCode = 'JSON_TOOL_RESULT_INVALID'
+              throw new Error('invalid_tool_output')
+            }
+            if (Buffer.byteLength(serializedOutput) > 65536) {
+              if (jsonRequested && name === 'execute') failureCode = 'JSON_TOOL_OUTPUT_LIMIT'
+              throw new Error('invalid_tool_output')
+            }
             if (name === 'execute') {
               executeCalls++
               if (jsonRequested) {
-                const observed = executeAggregate(output)
+                let observed
+                try { observed = executeAggregate(output) } catch (error) {
+                  failureCode = error?.code === 'INSUFFICIENT_OBSERVATIONS'
+                    ? 'INSUFFICIENT_OBSERVATIONS' : 'JSON_TOOL_RESULT_INVALID'
+                  throw new Error('invalid_aggregate_result')
+                }
                 if (observed !== undefined) {
                   if (aggregate !== undefined) { failureCode = 'JSON_RESULT_AMBIGUOUS'; throw new Error('ambiguous_aggregate') }
                   aggregate = observed
@@ -177,7 +195,9 @@ export function createModelGuide(config, onMetrics = () => {}) {
             return output
           } catch (error) {
             if (jsonRequested && error?.code === 'INSUFFICIENT_OBSERVATIONS') failureCode = 'INSUFFICIENT_OBSERVATIONS'
-            else if (jsonRequested && failureCode === 'UNCONFIRMED') failureCode = 'JSON_TOOL_RESULT_INVALID'
+            else if (jsonRequested && failureCode === 'UNCONFIRMED') {
+              failureCode = name === 'execute' ? 'JSON_TOOL_TRANSPORT_ERROR' : 'JSON_TOOL_RESULT_INVALID'
+            }
             toolFailed = true
             throw new Error('context_mesh_tool_failed')
           }

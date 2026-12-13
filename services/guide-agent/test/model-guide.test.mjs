@@ -67,6 +67,7 @@ async function fixture(t, options = {}) {
         else if (name === 'execute') {
           state.executes++; assert.equal(args.code, 'return await call_tool("fixture_health_get", {})')
           if (options.abortTool) { state.controller.abort(); return }
+          if (options.failExecute) { res.writeHead(503); res.end('{"private":"fixture execute transport error"}'); return }
           result = options.toolError || options.secondToolError && state.executes === 2 ? { isError: true, content: [{ type: 'text', text: 'private upstream error' }] }
             : { content: [{ type: 'text', text: options.exactNumericContent ? '[9007199254740993,1e400]' : options.executeText ?? '{"count":10,"mean":11.09}' }] }
           if (options.abortAfterExecute) state.controller.abort()
@@ -415,6 +416,25 @@ test('strict insufficient-observations JSON fails as a business result on model 
     assert.equal(metrics[0].status, 'failed')
     assert.equal(metrics[0].failure_code, executeText === '{"guide_error":"INSUFFICIENT_OBSERVATIONS"}' ? 'INSUFFICIENT_OBSERVATIONS' : 'JSON_TOOL_RESULT_INVALID')
     assert.equal(metrics[0].result_source, 'none')
+  }
+})
+
+test('JSON execute failures have distinct fixed codes without raw result data', async t => {
+  for (const [options, expected] of [
+    [{ toolError: true }, 'JSON_TOOL_REMOTE_ERROR'],
+    [{ executeText: 'x'.repeat(65537) }, 'JSON_TOOL_OUTPUT_LIMIT'],
+    [{ executeText: marker({ raw_records: [] }) }, 'JSON_TOOL_RESULT_INVALID'],
+    [{ failExecute: true }, 'JSON_TOOL_TRANSPORT_ERROR'],
+  ]) {
+    const state = await fixture(t, options), metrics = []
+    await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), /guide_execution_failed/)
+    assert.equal(metrics[0].status, 'failed')
+    assert.equal(metrics[0].failure_code, expected)
+    assert.equal(state.closes, 1)
+    const safeMetrics = JSON.stringify(metrics)
+    assert.ok(!safeMetrics.includes('fixture execute transport error'))
+    assert.ok(!safeMetrics.includes('private upstream error'))
+    assert.ok(!safeMetrics.includes('x'.repeat(100)))
   }
 })
 
