@@ -7,7 +7,7 @@ import { createGuideApp } from '../src/guide-app.mjs'
 import { randomUUID } from 'node:crypto'
 
 async function fixture(t, options = {}) {
-  const state = { model: 0, executes: 0, catalogs: 0, closes: 0, errors: [], modelBodies: [], controller: new AbortController() }
+  const state = { model: 0, executes: 0, catalogs: 0, closes: 0, errors: [], modelBodies: [], modelByTask: Object.create(null), executeByTask: Object.create(null), controller: new AbortController() }
   state.modelStarted = new Promise(resolve => { state.markModelStarted = resolve })
   const server = http.createServer(async (req, res) => {
     try {
@@ -26,7 +26,11 @@ async function fixture(t, options = {}) {
         if (options.modelUnavailable) { res.writeHead(503); res.end('{"error":{"message":"private upstream error"}}'); return }
         if (options.abortModel) { state.controller.abort(); return }
         if (options.hangModel) return
-        const step = state.model - 1
+        let taskText
+        try { taskText = JSON.parse(body.messages.find(message => message.role === 'user')?.content).task } catch {}
+        const taskKey = taskText?.endsWith(' A') ? 'A' : taskText?.endsWith(' B') ? 'B' : undefined
+        const step = options.perTaskExecuteResponses && taskKey
+          ? (state.modelByTask[taskKey] = (state.modelByTask[taskKey] ?? 0) + 1) - 1 : state.model - 1
         if (options.requireToolResponseNames && step > 0) {
           for (const result of body.messages.filter(value => value.role === 'tool')) {
             const call = body.messages.flatMap(value => value.tool_calls ?? []).find(value => value.id === result.tool_call_id)
@@ -34,7 +38,7 @@ async function fixture(t, options = {}) {
           }
         }
         const name = step === 0 ? 'get_schema' : 'execute'
-        const args = step === 0 ? { tools: ['fixture_health_get'] } : { code: 'return await call_tool("fixture_health_get", {})' }
+        const args = step === 0 ? { tools: ['fixture_health_get'] } : { code: 'return await call_tool("fixture_health_get", {})' + (options.perTaskExecuteResponses && taskKey ? ` # TASK_${taskKey}` : '') }
         const final = (options.exhaustTools ? !options.ignoreNone && (body.tool_choice === 'none' || !Object.hasOwn(body, 'tools')) : step >= 2) || options.emptyResult || options.plainAnswer
         const message = final ? { role: 'assistant', content: options.emptyResult ? '' : options.finalText ?? 'Synthetic aggregate: count10, mean11.09' }
           : { role: 'assistant', content: options.ignoreNoneWithText && step >= 5 ? 'Untrusted final text beside tool call' : null, tool_calls: [{ id: `fixture-${step}`, type: 'function', function: { name, arguments: JSON.stringify(args) } }] }
@@ -65,11 +69,20 @@ async function fixture(t, options = {}) {
           ? '- fixture_delete_record_delete: Delete a record' : '- fixture_health_get: Read synthetic aggregate' }] } }
         else if (name === 'get_schema') result = { content: [{ type: 'text', text: 'fixture_health_get has empty object parameters' }] }
         else if (name === 'execute') {
-          state.executes++; assert.equal(args.code, 'return await call_tool("fixture_health_get", {})')
+          state.executes++
+          const taskKey = args.code.endsWith(' # TASK_A') ? 'A' : args.code.endsWith(' # TASK_B') ? 'B' : undefined
+          assert.equal(args.code, 'return await call_tool("fixture_health_get", {})' + (taskKey ? ` # TASK_${taskKey}` : ''))
           if (options.abortTool) { state.controller.abort(); return }
           if (options.failExecute) { res.writeHead(503); res.end('{"private":"fixture execute transport error"}'); return }
+          let executeText = options.executeText ?? '{"count":10,"mean":11.09}'
+          if (options.executeResponses) executeText = options.executeResponses[Math.min(state.executes - 1, options.executeResponses.length - 1)]
+          if (options.perTaskExecuteResponses && taskKey) {
+            const executeIndex = state.executeByTask[taskKey] = (state.executeByTask[taskKey] ?? 0) + 1
+            const responses = options.perTaskExecuteResponses[taskKey]
+            executeText = responses[Math.min(executeIndex - 1, responses.length - 1)]
+          }
           result = options.toolError || options.secondToolError && state.executes === 2 ? { isError: true, content: [{ type: 'text', text: 'private upstream error' }] }
-            : { content: [{ type: 'text', text: options.exactNumericContent ? '[9007199254740993,1e400]' : options.executeText ?? '{"count":10,"mean":11.09}' }] }
+            : { content: [{ type: 'text', text: options.exactNumericContent ? '[9007199254740993,1e400]' : executeText }] }
           if (options.abortAfterExecute) state.controller.abort()
         } else throw new Error('unexpected fixture operation')
       } else throw new Error('unexpected fixture RPC')
@@ -438,6 +451,48 @@ test('JSON execute failures have distinct fixed codes without raw result data', 
   }
 })
 
+test('JSON aggregate rejection can recover only through a later validated marker, without exposing rejected data', async t => {
+  const rejected = marker({ phone: 'RAW_REJECTION_SENTINEL', detail: 'EXCEPTION_SENTINEL' })
+  const state = await fixture(t, { exhaustTools: true, executeResponses: [rejected, marker({ count: 7 })] }), metrics = []
+  assert.equal(await createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), '{"count":7}')
+  assert.equal(state.model, 3); assert.equal(state.executes, 2); assert.equal(metrics[0].status, 'completed')
+  assert.equal(metrics[0].failure_code, 'NONE'); assert.equal(state.closes, 1)
+  assert.ok(!JSON.stringify(state.modelBodies).includes('RAW_REJECTION_SENTINEL'))
+  assert.ok(!JSON.stringify(state.modelBodies).includes('EXCEPTION_SENTINEL'))
+  assert.ok(!JSON.stringify(state.modelBodies).includes('invalid_aggregate'))
+  const recoveryRequest = JSON.stringify(state.modelBodies[2])
+  assert.ok(recoveryRequest.includes('Aggregate result rejected by local validation.'))
+})
+
+test('JSON aggregate rejection is bounded at two repairs and unresolved rejection blocks model final JSON', async t => {
+  const rejected = marker({ phone: 'RAW_REJECTION_SENTINEL' })
+  const persistent = await fixture(t, { exhaustTools: true, executeResponses: [rejected, rejected, rejected], finalText: '{"count":3}' }), persistentMetrics = []
+  await assert.rejects(createModelGuide(guideRuntimeConfig(persistent.env), m => persistentMetrics.push(m))({ role: 'weather', text: jsonTask }), /guide_execution_failed/)
+  assert.equal(persistent.model, 4); assert.equal(persistent.executes, 3); assert.equal(persistentMetrics[0].status, 'failed')
+  assert.equal(persistentMetrics[0].failure_code, 'JSON_TOOL_RESULT_INVALID'); assert.ok(!JSON.stringify(persistent.modelBodies).includes('RAW_REJECTION_SENTINEL'))
+  const final = await fixture(t, { executeResponses: [rejected], finalText: '{"count":3}' }), finalMetrics = []
+  await assert.rejects(createModelGuide(guideRuntimeConfig(final.env), m => finalMetrics.push(m))({ role: 'weather', text: jsonTask }), /guide_execution_failed/)
+  assert.equal(final.model, 3); assert.equal(final.executes, 1); assert.equal(finalMetrics[0].failure_code, 'JSON_TOOL_RESULT_INVALID')
+  assert.equal(finalMetrics[0].result_source, 'none')
+})
+
+test('JSON aggregate repair state is isolated across concurrent guide executions', async t => {
+  const state = await fixture(t, { exhaustTools: true, perTaskExecuteResponses: {
+    A: [marker({ phone: 'CONCURRENT_RAW_SENTINEL' }), marker({ count: 7 })],
+    B: [marker({ count: 8 })],
+  } }), metrics = []
+  const guide = createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))
+  const [a, b] = await Promise.all([
+    guide({ role: 'weather', text: `${jsonTask} A` }),
+    guide({ role: 'weather', text: `${jsonTask} B` }),
+  ])
+  assert.equal(a, '{"count":7}'); assert.equal(b, '{"count":8}')
+  assert.equal(state.executeByTask.A, 2); assert.equal(state.executeByTask.B, 1)
+  assert.equal(metrics.length, 2); assert.ok(metrics.every(metric => metric.status === 'completed'))
+  assert.ok(!JSON.stringify(state.modelBodies).includes('CONCURRENT_RAW_SENTINEL'))
+  assert.deepEqual(state.errors, [])
+})
+
 test('duplicate marker or another failed tool in the same step overrides aggregate success', async t => {
   for (const secondToolError of [false, true]) {
     const state = await fixture(t, { parallelExecute: true, secondToolError, executeText: marker({ count: 3 }) }), metrics = []
@@ -453,7 +508,7 @@ test('invalid marker cannot be rescued by a later model answer', async t => {
     const state = await fixture(t, { executeText, finalText: '{"count":3}' }), metrics = []
     await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), /guide_execution_failed/)
     assert.equal(metrics[0].status, 'failed'); assert.equal(metrics[0].failure_code, 'JSON_TOOL_RESULT_INVALID')
-    assert.equal(state.model, 2); assert.equal(state.closes, 1)
+    assert.equal(state.model, 3); assert.equal(state.closes, 1)
   }
 })
 
