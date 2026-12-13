@@ -7,7 +7,7 @@ import { createGuideApp } from '../src/guide-app.mjs'
 import { randomUUID } from 'node:crypto'
 
 async function fixture(t, options = {}) {
-  const state = { model: 0, executes: 0, closes: 0, errors: [], modelBodies: [], controller: new AbortController() }
+  const state = { model: 0, executes: 0, catalogs: 0, closes: 0, errors: [], modelBodies: [], controller: new AbortController() }
   state.modelStarted = new Promise(resolve => { state.markModelStarted = resolve })
   const server = http.createServer(async (req, res) => {
     try {
@@ -61,8 +61,8 @@ async function fixture(t, options = {}) {
         if (options.extraTool) result.tools.push({ name: 'external_write', inputSchema: { type: 'object' } })
       } else if (body.method === 'tools/call') {
         const { name, arguments: args } = body.params
-        if (name === 'list_tools') result = { content: [{ type: 'text', text: options.unsafeCatalog
-          ? '- fixture_delete_record_delete: Delete a record' : '- fixture_health_get: Read synthetic aggregate' }] }
+        if (name === 'list_tools') { state.catalogs++; result = { content: [{ type: 'text', text: options.unsafeCatalog
+          ? '- fixture_delete_record_delete: Delete a record' : '- fixture_health_get: Read synthetic aggregate' }] } }
         else if (name === 'get_schema') result = { content: [{ type: 'text', text: 'fixture_health_get has empty object parameters' }] }
         else if (name === 'execute') {
           state.executes++; assert.equal(args.code, 'return await call_tool("fixture_health_get", {})')
@@ -120,6 +120,20 @@ test('model HTTP503 has no hidden retry and still closes the MCP session', async
   const state=await fixture(t,{modelUnavailable:true})
   await assert.rejects(createModelGuide(guideRuntimeConfig(state.env))({role:'weather',text:'synthetic'}), /guide_execution_failed/)
   assert.equal(state.model,1);assert.equal(state.closes,1)
+})
+
+test('the checked host catalog reaches the first model request as data with the original task intact', async t => {
+  const state = await fixture(t, { finalText: '{"count":10,"mean":11.09}' }), metrics = []
+  const task = 'Return only JSON for the synthetic summary with fields count and mean'
+  const answer = await createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: task })
+  assert.equal(answer, '{"count":10,"mean":11.09}')
+  const first = state.modelBodies[0]
+  const user = first.messages.find(message => message.role === 'user')
+  assert.deepEqual(JSON.parse(user.content), { task, prefetched_catalog: '- fixture_health_get: Read synthetic aggregate' })
+  assert.ok(first.messages.find(message => message.role === 'system').content.includes('without repeating the top-level list_tools call'))
+  assert.equal(state.catalogs, 1)
+  assert.equal(metrics[0].failure_code, 'NONE')
+  assert.deepEqual(state.errors, [])
 })
 
 test('pre-model MCP phases fail with fixed codes and no model or execute dispatch', async t => {
