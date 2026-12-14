@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash, randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
@@ -13,7 +14,8 @@ import { initializeStageLedger, issueStageGrant, stageLedgerSnapshot,
 const RUN = 'a'.repeat(32)
 const endpoint = 'http://127.0.0.1:18180/e2e/llm/v1/chat/completions'
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
-const fixtureRoot = resolve(process.env.TASK249_P5_FIXTURE_ROOT ?? packageRoot)
+// Keep Unix socket paths below the platform limit even in long CI checkout paths.
+const fixtureRoot = realpathSync(resolve(process.env.TASK249_P5_FIXTURE_ROOT ?? tmpdir()))
 const cli = join(packageRoot, 'scripts/e2e_p4_stage_grant.mjs')
 const roles = { ui: 16, insurance: 36, weather: 36, probe: 8 }
 const zero = { attempts: 0, spent_usd: 0, reserved_usd: 0, stopped: false, stage: null }
