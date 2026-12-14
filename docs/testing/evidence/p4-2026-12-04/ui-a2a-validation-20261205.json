@@ -1,0 +1,68 @@
+{
+  "schema": "agent-mcp-e2e-p4-ui-a2a/v1",
+  "observed_date": "2026-12-05",
+  "ui_tests": {
+    "passed": 8,
+    "failed": 0
+  },
+  "typecheck": "passed",
+  "production_build": "passed",
+  "host_node": "23.6.1",
+  "client_gateway_cases": [
+    {
+      "role": "insurance",
+      "case": "progress-result",
+      "pass": true
+    },
+    {
+      "role": "insurance",
+      "case": "abort-remote-cancel-confirmed",
+      "pass": true
+    },
+    {
+      "role": "weather",
+      "case": "progress-result",
+      "pass": true
+    },
+    {
+      "role": "weather",
+      "case": "abort-remote-cancel-confirmed",
+      "pass": true
+    }
+  ],
+  "ui_gateway_smoke": {
+    "roles": [
+      "weather",
+      "insurance"
+    ],
+    "pass": true,
+    "model_fixture_requests": 4,
+    "real_provider_calls": 0,
+    "business_calls": 0
+  },
+  "browser": {
+    "final_build_role": "insurance",
+    "progress_visible": true,
+    "completed_visible": true,
+    "final_text_visible": true,
+    "console_errors": 0
+  },
+  "initial_failure": {
+    "case": "abort-after-first-progress",
+    "pass": false,
+    "reason": "buffered event was emitted after abort",
+    "regression_test": "abort rejects already-buffered events and still confirms remote cancellation"
+  },
+  "cleanup": {
+    "fixture_ui_stopped": true,
+    "model_fixture_stopped": true,
+    "gateway_port_forward_stopped": true,
+    "normal_ui_http_status": 200
+  },
+  "limits": [
+    "Model is a deterministic local fixture",
+    "Guides remain protocol canaries",
+    "Deployed UI stays on existing direct-MCP mode",
+    "Real KongAI, Guide MCP/business calls, guards and full-hop telemetry remain pending"
+  ]
+}

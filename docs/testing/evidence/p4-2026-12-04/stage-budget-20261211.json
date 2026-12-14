@@ -1,0 +1,120 @@
+{
+  "schema": "e2e.s0-stage-budget-evidence/v1",
+  "case": "S0-16",
+  "behavior": "PASS",
+  "gateway_posts": 0,
+  "local_fixed_responses": 4,
+  "fixture_counts": {
+    "provider_calls": 0,
+    "guard_calls": 0,
+    "rpc_calls": {
+      "input": 0,
+      "output": 0
+    }
+  },
+  "budget_refusal": {
+    "schema": "e2e.s0-stage-budget/v1",
+    "status": "PASS",
+    "expected_refusal": "validation_stage_request_limit",
+    "refusal_observed": true,
+    "local_fixed_response_calls": 4,
+    "real_gateway_fetch_calls": 0,
+    "runtime_attempts": 4,
+    "allocated_requests": 4,
+    "allocated_max_usd": 0.416666666,
+    "ledger_stopped": true,
+    "active_grant_removed": true,
+    "real_provider_lakera_posts": 0,
+    "scope": "Temporary host-client test only; preload uses local Responses; no live S1-S3 activation or Pod grant delivery"
+  },
+  "cleanup": "PASS",
+  "gateway_restored": "PASS",
+  "elapsed_seconds": 78.232,
+  "privacy_coverage": {
+    "status": "UNCONFIRMED",
+    "required_planes": [
+      "pii_input",
+      "guard_input",
+      "provider",
+      "pii_output",
+      "guard_output",
+      "client",
+      "dp_stdout",
+      "dp_access",
+      "dp_error",
+      "loki",
+      "tempo",
+      "konnect_analytics"
+    ],
+    "missing_planes": [
+      "pii_input",
+      "guard_input",
+      "provider",
+      "pii_output",
+      "guard_output",
+      "dp_stdout",
+      "dp_access",
+      "dp_error",
+      "loki",
+      "tempo",
+      "konnect_analytics"
+    ],
+    "failed_planes": []
+  },
+  "s0_acceptance": "NOT_EVALUATED",
+  "python_p4_tests": 97,
+  "node_tests": {
+    "host_version": "23.6.1",
+    "passed": 40,
+    "fixed_image_version": "22.23.5",
+    "fixed_image_sha256": "598e48110f2a3eab87071d629eae8b64066e253158140d424743856b722279ff",
+    "fixed_image_passed": 40,
+    "uid": 10001,
+    "read_only": true,
+    "network": "none",
+    "dedicated_container_absent": true
+  },
+  "declarations_compile": "PASS",
+  "operator_cli": {
+    "init": true,
+    "issued": "issued",
+    "snapshot_requests": 12,
+    "grant_mode": 384,
+    "stopped": true,
+    "model_fetches": 0,
+    "network_calls": 0,
+    "pod_writes": 0
+  },
+  "source_sha256": {
+    "shared/runtime-controls.mjs": "4ddb7b48c3b2b2874519c23f245cc7e8c939c9fbba166db0e52d2bd247aab43b",
+    "shared/runtime-controls.d.mts": "e8054253b795e3398574099c38e6e30c02d32fb0b8a20266369f90c99944b5f1",
+    "shared/validation-stage-ledger.mjs": "be0c114b772dccf379e35570514f0e3c05ef28ef1fc8d4e575ca928b6c8790bd",
+    "shared/validation-stage-ledger.d.mts": "ed774171e3fdd786111a12d967d270be515fddd8b2f2a5089ea0edda70be8ed9",
+    "scripts/e2e_p4_stage_grant.mjs": "1cee8b6779d337e033e780b37ffc965bab043431a8e80fb9e5c994ea2903c7ca",
+    "tests/e2e/p4/stage-ledger.test.mjs": "54553ee56b745790c25eed8d07842168369cb43ff1ce6c809641d2c8358a61fc",
+    "tests/e2e/p4/stage-budget-client.mjs": "b170057c54dc5fb0e4fc2a21b158338686c43181205494c0ceb218b6a411d1bc",
+    "tests/e2e/p4/gateway_s0.py": "68a6d1358a7be4f9ba76a8822257606fac9e27bbdee288d10b3b0f2ac90a8660",
+    "tests/e2e/p4/test_s0_connections.py": "e1770e33e16fbd37add243f289a98832e8265b050d73de404a89aa81d65c5736"
+  },
+  "observability_config_readback": [
+    {
+      "name": "e2e-alloy",
+      "matches_source": true,
+      "ready": 1
+    },
+    {
+      "name": "e2e-tempo",
+      "matches_source": true,
+      "ready": 1
+    }
+  ],
+  "live": "disarmed",
+  "real_provider_lakera_posts": 0,
+  "remaining": [
+    "independent S0 review",
+    "complete sink routing/sampling/retention",
+    "new UI/Guide images/v2 profile and reviewed Pod grant delivery",
+    "real Provider/Guard and business acceptance"
+  ],
+  "raw_credentials_or_logs_copied": false
+}

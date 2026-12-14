@@ -67,3 +67,7 @@ python3 scripts/e2e_p2_gateway_render.py   --gateway-json /PRIVATE_DIRECTORY/gat
 Deploymentの停止、Pod/Service/Secretの削除、KonnectのCP/証明書撤去は分けます。namespace全体や共有Gatewayを削除しません。失敗時は作成結果を読み戻し、重複createや無条件retryを行わず、専用資源の停止/撤去範囲を確認します。後段で設定/trafficが追加された後に、空の初期構成用の撤去手順をそのまま使いません。
 
 [Operator更新](README.md)・[全体構成](../../ARCHITECTURE.md)・[配置契約](../../development/kubernetes-target.md)・[検証全体](../README.md)も参照してください。
+
+## Konnect CPとライセンス
+
+CPはKonnect、DPは同じMinikube内です。12/5のmetadata照合で両DPのKonnect mode/data_plane/Readyと明示的な静的license env/file mountの不在を確認。ライセンスはKonnectからの自動供給を使い、追加のKongLicense/静的キーを設定しません。[公式ライセンス](https://developer.konghq.com/konnect/#how-do-i-get-a-konnect-license)。KongAIのモデル認証キーは[別のConfig Store/Vault設定](../p4/kongai-auth-preview.md)です。

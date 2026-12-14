@@ -1,0 +1,5 @@
+{
+  "pass": false,
+  "exit_code": 1,
+  "stage": "gateway-cluster-probe"
+}

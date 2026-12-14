@@ -1,0 +1,50 @@
+_defaults:
+  kongctl:
+    namespace: agent-mcp-e2e-demo
+
+ai_gateway_agents:
+  - ref: e2e-insurance-guide
+    ai_gateway: !ref e2e-ai-gateway#id
+    name: e2e-insurance-guide
+    display_name: Insurance Guide (E2E canary)
+    type: a2a
+    enabled: true
+    config:
+      url: http://insurance-guide.agent-mcp-e2e-demo.svc.cluster.local:8000
+      max_request_body_size: 262144
+      logging:
+        payloads: false
+        max_payload_size: 2048
+      route:
+        paths: [/e2e/agents/insurance]
+        protocols: [http]
+        strip_path: true
+        preserve_host: false
+        request_buffering: true
+        response_buffering: false
+    labels:
+      project: agent-mcp-e2e-demo
+      phase: p4-canary
+
+  - ref: e2e-weather-guide
+    ai_gateway: !ref e2e-ai-gateway#id
+    name: e2e-weather-guide
+    display_name: Weather Guide (E2E canary)
+    type: a2a
+    enabled: true
+    config:
+      url: http://weather-guide.agent-mcp-e2e-demo.svc.cluster.local:8000
+      max_request_body_size: 262144
+      logging:
+        payloads: false
+        max_payload_size: 2048
+      route:
+        paths: [/e2e/agents/weather]
+        protocols: [http]
+        strip_path: true
+        preserve_host: false
+        request_buffering: true
+        response_buffering: false
+    labels:
+      project: agent-mcp-e2e-demo
+      phase: p4-canary

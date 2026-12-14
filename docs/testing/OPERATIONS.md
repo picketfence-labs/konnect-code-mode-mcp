@@ -44,6 +44,14 @@ kubectl --context minikube get pods -n default
 | Pod | `http://GATEWAY_SERVICE.default.svc.cluster.local/mcp/SERVER_NAME` | cluster内MCP |
 | Mac | `http://localhost:8088/health` | port-forward時のWeather API直結 |
 
+## 通常入口が再び開かない場合
+
+PodがReadyでも、Macの80/443転送が止まると`http://localhost/chat-ui`は接続拒否になります。12/5にはMinikube1.38.1がAPI一覧のTLS timeout後にSSH転送を停止・再作成し、再びsudo待ちへ戻る状態を確認しました。HTTP/1.1診断設定でも再発し、恒久対策とはしていません。
+
+既存Gateway Serviceへの一時port-forwardなら`http://127.0.0.1:18080/chat-ui`で同じUIを確認できます。通常入口の代替として運用者が用意する固定SSH転送は、現在のMinikube SSH port・公開host key・Gateway ClusterIPを照合し、127.0.0.1の80/443だけを転送します。TLS/host-key検証やOSのprivileged-port保護は緩和しません。既存Tunnelとの二重待受を避け、必要なsudo認証は本人がterminalで完了します。
+
+12/5に本人が固定転送のsudo認証を完了し、通常URLのHTML・API health・Grafana healthとブラウザ表示を確認しました。一時18080は停止し、その後も通常入口はHTTP200でした。再起動後の自動復旧や長時間安定性は未確認です。profile再作成やService変更で接続先が変わった場合は転送設定を再照合します。
+
 ## MacでChat UIを起動する
 
 cluster側のAPI/MCPとtunnelを先に用意します。`chat-ui/` で次を実行し、`.env.local`へ管理者が供給した設定を反映します。既存ファイルは上書きしません。
@@ -66,6 +74,8 @@ npm run dev
 
 | 変数 | consumerと意味 |
 |---|---|
+| `CHAT_EXECUTION_MODE` | 既定`direct-mcp`。`a2a`は明示委譲モード。固定P4/P5では専用runとして実配備・検証済み。再開には新runとgrantが必要。[P4](p4/README.md) |
+| `A2A_GATEWAY_BASE_URL`、`A2A_HEADERS_JSON` | UIサーバー→専用GatewayのA2A接続先とSecret由来header。browserへ公開しない |
 | `MCP_WEATHER_URL`、`MCP_INSURANCE_URL` | サーバー側MCP client。Mac起動とPodでURLを切り替える |
 | `MCP_SERVER_URL` | Weather URLの旧alias。新しい設定は個別名を使う |
 | `LLM_PROVIDER` | サーバー側。`openai-compatible` または既存 `google` adapter |
@@ -89,6 +99,19 @@ npm run dev
 | Source/Server・CRD・Secret・PVCの削除 | stopとは別の撤去。共有資源を含むため各ownerが対象を識別する |
 
 再開時は同じprofile/contextと既存資源を確認し、tunnel/port-forward/UIを必要分だけ再起動して[検証手順](INSTRUCTIONS.md)を通します。既存環境へ初期構築commandを一括で再適用しません。新E2E用の停止・切戻し手順は実装受入時に追加します。
+
+## E2E検証runの停止と再開
+
+固定P4/P5では、UI・Insurance・Weatherの3runtimeへrunに束縛したgrantを渡します。稼働Podを残しても、検証runの終了とgrant撤去を先に確認します。実環境の承認・pin・復元情報を持つoperator packetは公開repoへ含めていません。利用者の再実行には、このpacketの受渡しと最終通し確認が必要です。
+
+1. 新規送信を停止し、実行中要求の結果または未知予約を会計へ残す。
+2. 3runtimeをrevokeし、各processのdescriptor・stopped状態・grant不存在を再読取する。
+3. 専用ModelのGemini targetsと専用Policyの元設定を復元し、他fieldの保持・serving同期を確認する。
+4. 当該runのforwardとbrowser計測だけを終了し、port閉鎖と共有資源保持を確認する。
+5. 再開には新run・現在のimage/env/Pod identity・target/単価・新grantを束縛する。消費済みrun・台帳・未知予約をresetしない。
+6. 会話resetは新しい会話の開始、API seedのresetは対象APIの操作として区別する。
+
+12/14の再確認では通常localhost入口が接続できず、既存Gatewayへの一時forwardでmetadata・Weather health・旧2MCPの5確認とUI HTTP200が成功しました。一時forwardは停止済みです。その後、旧Weather/Insurance MCPの実executeで固定goldenとの一致も確認しました。モデル送信・資源変更0、当該forwardも停止・port閉鎖済みです。最終UI/Guide版の停止→新run再開は未確認です。
 
 ## よくある切り分け
 

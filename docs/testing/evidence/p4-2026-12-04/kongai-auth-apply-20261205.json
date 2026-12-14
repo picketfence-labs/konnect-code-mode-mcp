@@ -1,0 +1,44 @@
+{
+  "schema": "agent-mcp-e2e-kongai-auth-application/v1",
+  "approved_plan_sha256": "23fd5deea3f9792cfec8c75060adb9f02871df0380171ff1fea22b644c13316d",
+  "creates": 4,
+  "failed": 0,
+  "updates_in_original_apply": 0,
+  "deletes": 0,
+  "resource_ids_read_back": true,
+  "vault_store_id_matches": true,
+  "provider_type_header_metadata_matches": true,
+  "raw_1_13_post_plan_updates": 3,
+  "causes": [
+    "reference_marker_vs_resolved_id",
+    "masked_provider_auth_values"
+  ],
+  "isolated_cli": "1.30.0",
+  "new_resource_namespace_metadata_completed": 3,
+  "configuration_or_credential_changes_in_adoption": 0,
+  "auth_post_plan_changes_1_30": 0,
+  "secret_declarations": 2,
+  "secret_values_populated": true,
+  "helper_boundary_tests": 7,
+  "normal_ui_http_status": 200,
+  "gateway_guide_card_statuses": [
+    200,
+    200
+  ],
+  "agent_tasks": 0,
+  "real_provider_calls": 0,
+  "real_lakera_calls": 0,
+  "global_cli_changed": false,
+  "runtime_pod_changes": 0,
+  "limits": [
+    "Actual Provider secret resolution and Gemini/Opus inference interoperability remain unverified",
+    "No real LLM/Lakera call or model route activation"
+  ],
+  "secret_creates": 2,
+  "secret_post_plan_changes": 0,
+  "shared_virtual_key_reused": true,
+  "source_key_id_principal_and_mode_matched": true,
+  "source_key_modified": false,
+  "new_upstream_key_issued": false,
+  "no_op_without_key_inputs": true
+}

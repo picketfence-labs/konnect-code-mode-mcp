@@ -44,6 +44,14 @@ Keep the verified context explicit in cluster commands. The Mac reaches the Gate
 | Pod | `http://GATEWAY_SERVICE.default.svc.cluster.local/mcp/SERVER_NAME` | Internal MCP endpoint |
 | Mac | `http://localhost:8088/health` | Direct Weather API under port-forward |
 
+## When the normal entry stops opening again
+
+A Ready UI Pod does not prove Mac forwarding on80/443. Without that forwarding, `http://localhost/chat-ui` refuses connections. On December5, Minikube1.38.1 API-list TLS timeouts stopped/recreated SSH forwarding and returned to sudo authentication. The HTTP/1.1 diagnostic setting also reproduced the problem; it is not a permanent fix.
+
+A temporary port-forward to the existing Gateway Service exposes the same UI at `http://127.0.0.1:18080/chat-ui`. An operator-prepared fixed SSH forward checks the current Minikube SSH port, public host key and Gateway ClusterIP, then forwards only127.0.0.1 ports80/443. Preserve TLS/host-key validation and privileged-port protection. Avoid duplicate listeners with the existing Tunnel; the user completes sudo authentication in the terminal.
+
+On December5, the user completed fixed-forward sudo authentication. Normal-URL HTML, API/Grafana health and browser rendering passed. The temporary18080 forward was stopped; the normal entry still returned HTTP200. Automatic recovery after restart and long-running stability remain unverified. Recheck destinations after profile recreation or Service changes.
+
 ## Start the Chat UI locally
 
 Prepare cluster APIs/MCP and the tunnel first. Run the following from `chat-ui/`, then set the owner-supplied values in `.env.local`. Do not overwrite an existing file.
@@ -66,6 +74,8 @@ Open `http://localhost:3000/chat-ui` and try Weather/Insurance in new conversati
 
 | Variable | Consumer and meaning |
 |---|---|
+| `CHAT_EXECUTION_MODE` | Default `direct-mcp`; explicit `a2a` delegation was deployed and checked in fixed P4/P5 runs. Resuming requires a fresh run and grants. See [P4](p4/README.en.md) |
+| `A2A_GATEWAY_BASE_URL`, `A2A_HEADERS_JSON` | UI-server A2A Gateway destination and Secret-supplied headers; never browser-public |
 | `MCP_WEATHER_URL`, `MCP_INSURANCE_URL` | Server-side MCP clients; use different URLs on the Mac and in Pods |
 | `MCP_SERVER_URL` | Legacy Weather alias; prefer the separate names |
 | `LLM_PROVIDER` | Server-side `openai-compatible` or existing `google` adapter |
@@ -89,6 +99,19 @@ These are server runtime values, not browser-public variables. Pod execution use
 | Delete a Source/Server, CRD, Secret, or PVC | Removal is separate from stopping; each owner identifies shared dependencies |
 
 On resume, verify the same profile/context and existing resources. Restart only needed tunnel, port-forward, and UI processes, then run [verification](INSTRUCTIONS.en.md). Do not replay all bootstrap commands against an existing environment. E2E-specific stop/rollback procedures will be added with implementation acceptance.
+
+## Stop and resume an E2E validation run
+
+Fixed P4/P5 runs deliver run-bound grants to the UI, Insurance, and Weather runtimes. Stop the validation run and remove grants before treating retained Pods as idle. The operator packet contains environment-specific approval, pins, and restoration evidence and is not included in the public repository. Its handoff and a final walkthrough remain necessary for the user's rerun.
+
+1. Stop new sends and retain results or unknown reservations for in-flight calls in accounting.
+2. Revoke all three runtimes; reread each process descriptor, stopped state, and grant absence.
+3. Restore the dedicated Model's Gemini targets and the dedicated Policy preimage; verify other fields and serving synchronization.
+4. Close only the run-owned forwards and browser instrumentation; verify closed ports and retained shared resources.
+5. Resume with a fresh run bound to current image/environment/Pod identity, targets/prices, and new grants. Do not reset consumed runs, ledgers, or unknown reservations.
+6. Reset a conversation by starting a new one; handle API seed reset as a separate operation on the relevant API.
+
+On December14, the normal localhost entry could not connect. A temporary forward to the existing Gateway passed five metadata/Weather-health/legacy-MCP checks and UI HTTP200; that forward was then stopped. A later actual execute against the legacy Weather/Insurance MCP servers matched the fixed goldens, with zero model requests or resource mutations; its temporary forward was also stopped and closed. Stop/new-run resume of the final UI/Guide version remains unconfirmed.
 
 ## Common troubleshooting paths
 

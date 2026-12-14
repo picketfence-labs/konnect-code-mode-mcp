@@ -1,0 +1,18 @@
+{
+  "schema": "agent-mcp-e2e-p4-agent-apply/v1",
+  "applied": 2,
+  "failed": 0,
+  "updates": 0,
+  "deletes": 0,
+  "approved_plan_sha256": "3898e6c7645a836404da7be160653652ca5148d70b7d3e6bb6b4bf9d9f472ff5",
+  "agents": [
+    "e2e-insurance-guide",
+    "e2e-weather-guide"
+  ],
+  "readback_verified": true,
+  "post_apply_changes": 0,
+  "payload_logging": false,
+  "provider_calls": 0,
+  "business_calls": 0,
+  "scope": "Dedicated A2A protocol canaries only; UI/model/MCP/guard integration pending"
+}

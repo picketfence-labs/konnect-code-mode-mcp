@@ -10,11 +10,17 @@
 
 2026-12-03に2DP構成を本人が承認。DP1=標準Gateway3.15、DP2=専用AI Gateway2.3.3。Insurance/Weather Guideも同一Minikubeの別Deployment/Serviceへ置き、自作imageはghcr digest固定。[ADR0010](decisions/0010-two-dataplanes-kubernetes.md)に変更影響と段階を記録した。[Kubernetes配備契約](kubernetes-target.md)にwriter/image/段階/未配備を定義。
 
+## 2026-12-14: 固定会話と残る受入
+
+**P5更新（2026-12-14）:** OpusとGeminiでWeather／Insuranceの固定会話がそれぞれ成功しました。Gemini Insuranceの最終検証は公開済みGuide source `1a1e5c0`で実施し、終了時の停止・3runtimeのgrant撤去・Gemini targetsと専用Policyの復元を別担当が確認しました。失敗分を含む累計は294要求、設定単価換算の既知費用＋未知予約はUSD 2.03164425です。Opus成功時と最終Gemini成功時のGuide imageは異なるため、同一コード・env・imageを保つモデル往復は未完了です。
+
 ## 2026-12-04: 専用runtimeと観測基盤
 
 Operator2.4.0/chart1.5.0と専用AI Gateway2.3.3を配備済み。P3のAlloy1.22.0/Tempo3.1.1は既存Lokiへの保護ログ保存とGrafanaの相互参照を実証し、隔離生成MCP/APIではSDKの実親子を2回確認した。試験資源は撤去済み。常設Gateway/UI/Guide exporterと実KongAI/Lakera結合は未完了。[P3手順](../testing/p3/README.md)を参照。
 
 標準`demo-repo/v0.1`を適用し、既存Operator/Kubernetes recipeを維持する。labkitや二重Helm writerは追加しない。人が編集する正本は`config/observability/`、`scripts/e2e_p3_observability.py`が専用Kubernetes6資源をrenderし、`e2e_p3_grafana.py`が専用UID2件だけを管理する。生成manifest/実環境receiptはGit外、再利用可能な合成結果は`docs/testing/evidence/`。既存UI/API pathは再実装を避ける理由付き例外として維持する。
+
+P4は`services/guide-agent/`のSDK1.3.0/Express5.3.0/Node22.23.5 protocol hostを2役の独立Deployment/Serviceへ置く。限定fixtureのためMinikube cacheと実content ID/Never pullを使う例外を採用し、正式Guideのghcr digest配布は維持・未完了とする。9契約、7境界test、実Podの通常/逐次stream/取消し10件が成功。専用Konnect Agent2件は`config/konnect/e2e-guide-agents.yaml`のsaved planを本人承認後12/5に適用し、readback・再plan変更0とGateway越し10件を確認。Guide source0.2.0には明示モデル/MCP runtimeを追加し、固定fixtureの20契約とNode22 imageで確認済み。UI sourceもA2A限定結合済みだが、実Provider/業務API、稼働UI/Guide切替、全hopは未受入。[runtime契約](../testing/p4/model-runtime.md)を参照。[P4手順](../testing/p4/README.md)を参照。
 
 ## 2026-12-01: Agent MCP End-to-Endの着手
 

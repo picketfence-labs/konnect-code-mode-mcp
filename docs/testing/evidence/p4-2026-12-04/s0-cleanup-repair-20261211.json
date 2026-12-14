@@ -1,0 +1,38 @@
+{
+  "schema": "e2e.s0-cleanup-repair/v1",
+  "base_head": "f801c0d4d37137be86f0cd70b566acbdf83beae4",
+  "independent_review": "Conditional acceptance; two remaining cleanup reporting findings repaired; follow-up review pending",
+  "python_p4_tests": 107,
+  "node_tests": 43,
+  "fixed_node_image_tests": 43,
+  "fixed_node_image": "sha256:598e48110f2a3eab87071d629eae8b64066e253158140d424743856b722279ff",
+  "docs": {
+    "documents": 102,
+    "links": 876,
+    "language_pairs": 38,
+    "errors": 0
+  },
+  "repairs": [
+    "Unlink directly; only ENOENT establishes absence; EACCES and EIO fail cleanup",
+    "Project schema/run-bound fixed cleanup enums from structured child FAIL to the parent; retain overall FAIL and unknown posts"
+  ],
+  "ci_stage_ledger_tests_connected": true,
+  "live_gateway_posts": 0,
+  "provider_lakera_posts": 0,
+  "live_configuration_changes": 0,
+  "prior_live_receipts_modified": false,
+  "full_s0_acceptance": "NOT_EVALUATED",
+  "limits": [
+    "Old live receipts do not include the new arrival counters or revised Tempo scanner",
+    "No independent all-sink privacy acceptance or runtime UI/Guide grant delivery",
+    "Local regression and fixed-image results are implementer verification"
+  ],
+  "source_sha256": {
+    "tests/e2e/p4/stage-budget-client.mjs": "0a6ace3132e718143ea6df6db1debf035b13edda4e2181b97590bc415ba245ed",
+    "tests/e2e/p4/gateway_s0.py": "58162b7e1ed9d995572263791c329df2be11db6d5d04154b31a8e96e2171d7e2",
+    "tests/e2e/p4/test_s0_connections.py": "5ec64fe00a846f9a9096fe4a1b48b1e016203411c602bcce1db32de93fc3794a",
+    "tests/e2e/p4/stage-ledger.test.mjs": "83791c1c921a6a3f18f69cac95423a3e87da48df295a28718d91c55fbd2c8036",
+    "docs/testing/p4/stage-budget.md": "6d891bdd3a48b22a09ce071420e122f7289242a4333c188cab6aa58d8d3c1c2e",
+    "docs/testing/p4/stage-budget.en.md": "4cdb8b0cdf35ef4688148712b6eba1e6b1beb4c5d96760c139bd77e4acfd3034"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "schema": "agent-mcp-e2e-p4-guide-runtime/v1",
+  "package_version": "0.2.0",
+  "host_contracts": 20,
+  "image_contracts": 20,
+  "node_image_version": "22.23.5",
+  "uid": 10001,
+  "network": "none",
+  "read_only_root": true,
+  "local_image_config_id": "sha256:67947fe28720df5abbc88c322cdd7d2feb7faba4a50dadeba21c6ec68beb085e",
+  "source_sha256": "59c8cb3b2e9f5d56f3193d01989f8a2f3c57aba540b9c7a54031f63eefaaaa93",
+  "model_requests_per_successful_fixture": 3,
+  "mcp_execute_calls_per_successful_fixture": 1,
+  "unsafe_catalog_model_calls": 0,
+  "model_503_attempts": 1,
+  "entrypoint_canary_smoke": "passed both roles; missing mode rejected",
+  "a2a_model_mcp_integration": "passed with fixtures",
+  "a2a_cancel_during_model": "passed; MCP session closed",
+  "real_provider_calls": 0,
+  "real_lakera_calls": 0,
+  "real_business_api_calls": 0,
+  "cluster_changes": 0,
+  "limits": [
+    "Local model and MCP fixtures only",
+    "No live KongAI compatibility result",
+    "Deployed canary mode/image unchanged",
+    "Read-only Source enforcement/real aggregation pending",
+    "No ghcr manifest digest yet",
+    "Full-hop body/trace/guards/switching pending"
+  ]
+}

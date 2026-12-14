@@ -19,7 +19,7 @@ function estimateTokens(value: unknown): number {
 export default function ChatPage() {
   // basePath（next.config.jsの'/chat-ui'）はnext/linkと違いfetch呼び出し先には
   // 自動で付与されないため、APIパスを明示的に揃える
-  const { messages, sendMessage, status, error } = useChat({
+  const { messages, sendMessage, status, error, stop } = useChat({
     transport: new DefaultChatTransport({ api: '/chat-ui/api/chat' }),
   })
   const [input, setInput] = useState('')
@@ -68,6 +68,10 @@ export default function ChatPage() {
                 const toolName = toolPart.toolName ?? toolPart.type.replace(/^tool-/, '')
                 const server = MCP_SERVERS.find(({ id }) => toolName.startsWith(`${id}_`))
                 const originalToolName = server ? toolName.slice(server.id.length + 1) : toolName
+                const delegation = originalToolName === 'guide' && server
+                const update = toolPart.output as { status?: string } | undefined
+                const stateLabel = delegation && update?.status === 'working' ? '委譲先が処理中'
+                  : delegation && update?.status === 'completed' ? '委譲完了' : toolPart.state
                 return (
                   <div
                     key={toolPart.toolCallId ?? i}
@@ -75,13 +79,13 @@ export default function ChatPage() {
                   >
                     {server && (
                       <span className="mr-2 rounded bg-amber-200 px-1.5 py-0.5 font-semibold">
-                        {server.label}
+                        {delegation ? `${server.id === 'insurance' ? 'Insurance' : 'Weather'} Guide` : server.label}
                       </span>
                     )}
-                    <span className="font-mono font-semibold">{originalToolName}</span>
+                    <span className="font-mono font-semibold">{delegation ? 'A2A' : originalToolName}</span>
                     {' — '}
-                    {toolPart.state}
-                    {toolPart.state === 'output-available' && (
+                    {stateLabel}
+                    {!delegation && toolPart.state === 'output-available' && (
                       <span>
                         {' '}
                         （input: {estimateTokens(toolPart.input)} tokens | output:{' '}
@@ -111,6 +115,11 @@ export default function ChatPage() {
           className="flex-1 rounded border border-slate-300 px-3 py-2 text-sm"
           disabled={status === 'streaming' || status === 'submitted'}
         />
+        {(status === 'streaming' || status === 'submitted') && (
+          <button type="button" onClick={() => stop()} className="rounded border border-slate-300 px-4 py-2 text-sm">
+            停止
+          </button>
+        )}
         <button
           type="submit"
           className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"

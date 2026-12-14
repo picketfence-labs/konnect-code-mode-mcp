@@ -10,11 +10,17 @@ See the [architecture guide (Japanese)](../ARCHITECTURE.md) for the adopted desi
 
 On 2026-12-03, the user approved two DPs: DP1=standard Gateway3.15 and DP2=dedicated AI Gateway2.3.3. Deploy both Guides as separate Deployments/Services in the same Minikube cluster, using custom ghcr images pinned by digest. [ADR0010](decisions/0010-two-dataplanes-kubernetes.en.md) records impact and stages. See the [Kubernetes contract](kubernetes-target.en.md); dedicated deployment remains incomplete.
 
+## 2026-12-14: Fixed conversations and remaining acceptance
+
+**P5 update (2026-12-14):** The fixed Weather and Insurance conversations passed with both Opus and Gemini. The final Gemini Insurance check used published Guide source `1a1e5c0`; a separate reviewer confirmed stop, grant removal from all three runtimes, and restoration of Gemini targets and the dedicated Policy. Including failed trials, the total is 294 requests and USD 2.03164425 in configured known cost plus unknown reservations. The Opus and final Gemini passes used different Guide images, so the roundtrip with unchanged code, environment, and images remains incomplete.
+
 ## 2026-12-04: Dedicated runtime and telemetry
 
 Operator2.4.0/chart1.5.0 and dedicated AI Gateway2.3.3 are deployed. The P3 Alloy1.22.0/Tempo3.1.1 foundation stores protected logs in existing Loki and supports Grafana navigation. Isolated generated MCP/API replicas verified real SDK parent chains twice; test resources were removed. Permanent Gateway/UI/Guide exporters and real KongAI/Lakera integration remain pending. See [P3](../testing/p3/README.en.md).
 
 Standard `demo-repo/v0.1`: preserve the existing Operator/Kubernetes recipe; do not introduce labkit or a second Helm writer. Editable source is `config/observability/`; `scripts/e2e_p3_observability.py` renders six dedicated Kubernetes resources, and `e2e_p3_grafana.py` manages only two dedicated data-source UIDs. Keep generated manifests and environment receipts outside Git; reusable synthetic results belong under `docs/testing/evidence/`. Existing UI/API paths remain an intentional reuse exception.
+
+P4 uses the SDK1.3.0/Express5.3.0/Node22.23.5 protocol host in `services/guide-agent/` as two independent Deployments/Services. A bounded-fixture exception uses Minikube cache, a verified config ID and Never pull; final Guide ghcr digest delivery remains required and incomplete. Nine contracts, seven boundary tests and ten real-Pod buffered/incremental-stream/cancel checks passed. The user-approved saved plan from `config/konnect/e2e-guide-agents.yaml` registered both dedicated Konnect Agents on December5. Readback, a zero-change post-plan and ten Gateway-transit cases passed. Guide source0.2.0 adds explicit model/MCP runtime with20 fixture contracts and Node22 image proof. UI source has bounded A2A integration; real Provider/business execution, deployed activation and full-hop acceptance remain pending. See the [runtime contract](../testing/p4/model-runtime.en.md). See [P4](../testing/p4/README.en.md).
 
 ## 2026-12-01: Agent MCP End-to-End work begins
 

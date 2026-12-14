@@ -1,0 +1,43 @@
+_defaults:
+  kongctl:
+    namespace: agent-mcp-e2e-demo
+
+ai_gateway_vaults:
+  - ref: e2e-kongai-vault
+    ai_gateway: e2e-ai-gateway
+    name: e2e-kongai
+    type: konnect
+    config:
+      config_store_id: !ref e2e-kongai-store#id
+    labels:
+      project: agent-mcp-e2e-demo
+
+ai_gateway_model_providers:
+  - ref: e2e-kongai-openai
+    ai_gateway: e2e-ai-gateway
+    name: e2e-kongai-openai
+    display_name: E2E KongAI Gemini
+    type: openai
+    labels:
+      project: agent-mcp-e2e-demo
+      source: kongai
+    config:
+      auth:
+        type: basic
+        headers:
+          - name: X-API-Key
+            value: "{vault://e2e-kongai/gemini-api-key}"
+  - ref: e2e-kongai-anthropic
+    ai_gateway: e2e-ai-gateway
+    name: e2e-kongai-anthropic
+    display_name: E2E KongAI Opus
+    type: anthropic
+    labels:
+      project: agent-mcp-e2e-demo
+      source: kongai
+    config:
+      auth:
+        type: basic
+        headers:
+          - name: X-API-Key
+            value: "{vault://e2e-kongai/opus-api-key}"

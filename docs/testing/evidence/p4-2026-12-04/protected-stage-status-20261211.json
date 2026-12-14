@@ -1,0 +1,38 @@
+{
+  "schema": "e2e.protected-s1-status-contract/v1",
+  "source_base": "50f48746404b619ef151c602d694532d40044301",
+  "changed_files": {
+    "tests/e2e/p4/protected-stage-probe.mjs": "11f1b86ac35df85f642ef3eead40430e305041cdb94716abaa94a1921595fb74",
+    "tests/e2e/p4/protected-stage-probe.test.mjs": "c77e1cdd7d20411c4e5914a297cbd7113918d0dfdea563819df434344bc406a5",
+    "docs/testing/p4/protected-stage-probe.md": "c5c002daaeb2990973094d981e40db0dd733aa517747b33b2528c4fe8b18a237",
+    "docs/testing/p4/protected-stage-probe.en.md": "79f820de9f0717711e2f0f99e3b73aae1510736d08e9361d3f62de0864c74111"
+  },
+  "tests": [
+    {
+      "environment": "host",
+      "tests": 35,
+      "exit_code": 0,
+      "skip": 0,
+      "output_sha256": "fca2fa2de5863357bb2a2f47f70d2ec01b27410f71dcc0ed2378073844b88841"
+    },
+    {
+      "environment": "fixed-node22",
+      "tests": 35,
+      "exit_code": 0,
+      "skip": 0,
+      "output_sha256": "c281ce5bfe22e3d59bd9432e7306079e5fbde744f2994eb76f8bb1a95323626f"
+    }
+  ],
+  "independent_review": "implementation accepted; static read only; documentation consistency fixed afterwards",
+  "status_contract": {
+    "allowed": [
+      400,
+      403
+    ],
+    "default": 403,
+    "null_and_200": "pre-dispatch rejection"
+  },
+  "previous_http200_trial": "remains failed; no retrofit acceptance",
+  "additional_live_posts": 0,
+  "shared_runtime_changes": 0
+}

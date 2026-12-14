@@ -1,0 +1,8 @@
+_defaults:
+  kongctl:
+    namespace: agent-mcp-e2e-demo
+ai_gateway_config_stores:
+  - ref: e2e-kongai-store
+    ai_gateway: e2e-ai-gateway
+    name: e2e-kongai
+    display_name: E2E-KongAI-credentials

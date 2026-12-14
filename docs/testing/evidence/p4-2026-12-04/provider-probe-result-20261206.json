@@ -1,0 +1,114 @@
+{
+  "schema": "agent-mcp-e2e-provider-canary-result/v1",
+  "executed_on": "2026-12-06",
+  "timezone": "Asia/Tokyo",
+  "approved_initial_plan_sha256": "0e1a237929d6bc6e23f2e76559e9eea6e997c546abe95672560b538cf5ec2211",
+  "versions": {
+    "ai_gateway": "2.3.3",
+    "kongctl": "1.30.0",
+    "ai_sdk": "7.0.92",
+    "openai_compatible": "3.0.44"
+  },
+  "initial_execution": {
+    "creates": 5,
+    "updates": 0,
+    "client_posts_before_stop": 0,
+    "post_plan_changes": 2,
+    "post_plan_applied": false,
+    "difference": "Credential remaining TTL and unreturned managed_by metadata",
+    "caller_discarded_on_stop": true
+  },
+  "approved_recovery": {
+    "credential_deletes": 1,
+    "credential_creates": 1,
+    "ttl_seconds": 1800,
+    "other_resources_changed": 0,
+    "delete_plan_sha256": "6737ddee0994dbf06911391a2eae7800118eb7712158e7a80efafa024d8bdd6d",
+    "create_plan_sha256": "29acb6570bc5085b9f29b82d159ccb4ba1382cf696e42c55330b0bffd2d6355d"
+  },
+  "probe": {
+    "schema": "agent-mcp-e2e-provider-probe/v1",
+    "requests": 3,
+    "max_requests": 8,
+    "max_output_tokens": 1024,
+    "max_request_body_bytes": 4096,
+    "sdk_retries": 0,
+    "observations": [
+      {
+        "phase": "missing_key",
+        "request": 1,
+        "status": 401,
+        "usage": null,
+        "request_id": "7aec4822bca0e111afdf235e3b23744a"
+      },
+      {
+        "phase": "wrong_key",
+        "request": 2,
+        "status": 401,
+        "usage": null,
+        "request_id": "abd0ad7c614ab8702ef5b364bc6b1f2a"
+      },
+      {
+        "phase": "buffered_text",
+        "request": 3,
+        "status": 401,
+        "usage": null,
+        "request_id": "f048c92d1297342b233a61754c21782e"
+      }
+    ],
+    "completed": false,
+    "business_calls": 0,
+    "mcp_calls": 0,
+    "a2a_tasks": 0,
+    "lakera_calls": 0,
+    "limits": [
+      "host SDK buffered protocol probe; not deployed Agent/UI or all-hop acceptance",
+      "response usage/configured-price estimate is not billing acceptance"
+    ],
+    "failed_phase": "buffered_text"
+  },
+  "configured_allowance_usd": 1,
+  "provider_inference_success": false,
+  "toy_tool_executions": 0,
+  "usage_received": false,
+  "actual_charge_usd": null,
+  "upstream_requests_confirmed": null,
+  "diagnosis": {
+    "gateway_vs_upstream_401": "unresolved",
+    "dedicated_dp_access_log_401_count": 3,
+    "raw_logs_persisted": false,
+    "additional_client_posts": 0
+  },
+  "cleanup": {
+    "current_resource_ids_removed": 5,
+    "original_credential_already_removed": 1,
+    "all_created_ids_accounted_for": true,
+    "forward_stopped": true,
+    "dedicated_baseline_restored": true,
+    "baseline_counts": {
+      "auth-strategies": 0,
+      "consumers": 0,
+      "consumer-groups": 0,
+      "models": 0,
+      "agents": 2,
+      "model-providers": 2,
+      "vaults": 1,
+      "config-stores": 1
+    },
+    "existing_kongai_credentials_rewritten": false,
+    "shared_gateway_mutations": 0
+  },
+  "next": "Classify native caller authentication, configuration propagation and upstream authentication before any separately previewed retry.",
+  "provider_endpoint_posts_upper_bound": 3,
+  "post_cleanup_verification": {
+    "auth_remaining_changes": 0,
+    "secrets_remaining_changes": 0,
+    "same_dp_deployment_uid": true,
+    "same_dp_generation": true,
+    "same_dp_service_uid": true,
+    "dp_ready_replicas": 1,
+    "normal_chat_ui_http_status": 200,
+    "grafana_health_http_status": 200,
+    "additional_llm_posts": 0
+  }
+}
