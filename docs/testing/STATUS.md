@@ -8,7 +8,7 @@
 
 **P5更新（2026-12-14）:** OpusとGeminiでWeather／Insuranceの固定会話がそれぞれ成功しました。Gemini Insuranceの最終検証は公開済みGuide source `1a1e5c0`で実施し、終了時の停止・3runtimeのgrant撤去・Gemini targetsと専用Policyの復元を別担当が確認しました。失敗分を含む累計は294要求、設定単価換算の既知費用＋未知予約はUSD 2.03164425です。Opus成功時と最終Gemini成功時のGuide imageは異なるため、同一コード・env・imageを保つモデル往復は未完了です。
 
-**最終確認（2026-12-14）:** CIへ費用profileとP5遷移テストを接続し、Linuxの長いcheckoutパスで26テストが成功しました。既存Gatewayへの一時forwardではmetadata・Weather health・旧2MCPの5確認とUI HTTP200が成功し、forwardを停止しました。通常localhost入口の復旧、現在版での業務回帰と停止・再開、利用者の台本再実行は残ります。
+**最終確認（2026-12-14）:** 費用profile・P5遷移の26回帰をCIへ接続し、Macの長いsocket pathも修正済み。旧Weather/Insurance MCPの実集計は固定goldenと一致し、一時forwardは停止した。A2A送信の明示CLIENT spanもsourceへ追加し、固定Node22でUI20テストと型検査が成功。実本文、Gateway費用event結合、Gateway/MCP/APIのtrace配送、同一版モデル往復、停止・新run再開と本人再演は未確認。
 
 目標配置（12/3本人指定）: 専用AI Gateway 2.3.3とInsurance/Weather Guideは同じMinikube内。自作Guideはghcr imageをdigest固定する。専用DP2は12/4に配備・接続確認済み。Guideのprotocol canaryをcache配備し、A2A両版の直接通信を確認。12/5に専用Agent2件を登録し、実AI Gateway2.3.3越しのCard・通常/逐次stream/取消し10件を確認。Task249の固定source/image/goldenはP4の対象caseで受入済み。P5切替と利用者による台本再実行は未完了。
 

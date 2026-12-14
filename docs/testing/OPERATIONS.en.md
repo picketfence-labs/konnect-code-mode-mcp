@@ -111,7 +111,7 @@ Fixed P4/P5 runs deliver run-bound grants to the UI, Insurance, and Weather runt
 5. Resume with a fresh run bound to current image/environment/Pod identity, targets/prices, and new grants. Do not reset consumed runs, ledgers, or unknown reservations.
 6. Reset a conversation by starting a new one; handle API seed reset as a separate operation on the relevant API.
 
-On December14, the normal localhost entry could not connect. A temporary forward to the existing Gateway passed five metadata/Weather-health/legacy-MCP checks and UI HTTP200; that forward was then stopped. This does not establish current-release business Tool execution or a full UI stop/resume walkthrough.
+On December14, the normal localhost entry could not connect. A temporary forward to the existing Gateway passed five metadata/Weather-health/legacy-MCP checks and UI HTTP200; that forward was then stopped. A later actual execute against the legacy Weather/Insurance MCP servers matched the fixed goldens, with zero model requests or resource mutations; its temporary forward was also stopped and closed. Stop/new-run resume of the final UI/Guide version remains unconfirmed.
 
 ## Common troubleshooting paths
 

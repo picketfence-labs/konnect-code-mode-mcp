@@ -111,7 +111,7 @@ npm run dev
 5. 再開には新run・現在のimage/env/Pod identity・target/単価・新grantを束縛する。消費済みrun・台帳・未知予約をresetしない。
 6. 会話resetは新しい会話の開始、API seedのresetは対象APIの操作として区別する。
 
-12/14の再確認では通常localhost入口が接続できず、既存Gatewayへの一時forwardでmetadata・Weather health・旧2MCPの5確認とUI HTTP200が成功しました。一時forwardは停止済みです。これは最終版の業務Tool実行やUI停止→再開の通し確認とは別です。
+12/14の再確認では通常localhost入口が接続できず、既存Gatewayへの一時forwardでmetadata・Weather health・旧2MCPの5確認とUI HTTP200が成功しました。一時forwardは停止済みです。その後、旧Weather/Insurance MCPの実executeで固定goldenとの一致も確認しました。モデル送信・資源変更0、当該forwardも停止・port閉鎖済みです。最終UI/Guide版の停止→新run再開は未確認です。
 
 ## よくある切り分け
 

@@ -1,4 +1,5 @@
 import { traceHeaders } from './trace-context.mjs'
+import { context, trace, SpanKind, SpanStatusCode } from '@opentelemetry/api'
 import { randomUUID } from 'node:crypto'
 import { EventSourceParserStream } from 'eventsource-parser/stream'
 
@@ -33,16 +34,24 @@ export async function* delegateGuide(config: GuideConfig, role: GuideRole, text:
   signal?: AbortSignal): AsyncGenerator<GuideUpdate> {
   if (!['insurance', 'weather'].includes(role) || !text.trim() || text.length > 4000) throw new Error('invalid_guide_input')
   const url = `${config.baseURL}/e2e/agents/${role}/a2a/jsonrpc`
-  const headers = traceHeaders(url, { headers: { ...config.headers, 'Content-Type': 'application/json', 'A2A-Version': '0.3' } })
   const bounded = AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(120000)])
   let taskId: string | undefined
   let terminal = false
   let reader: ReadableStreamDefaultReader<{ data: string }> | undefined
   const artifacts = new Map<string, string>()
+  const span = trace.getTracer('agent-mcp-e2e', '1').startSpan('a2a.request', {
+    kind: SpanKind.CLIENT, attributes: { 'demo.operation': 'a2a.request' },
+  })
+  const clientContext = trace.setSpan(context.active(), span)
+  // A consumer can close the generator before the remote task completes.
+  span.setStatus({ code: SpanStatusCode.ERROR })
+  let headers: Headers | undefined
   try {
-    const response = await fetch(url, { method: 'POST', headers, redirect: 'error', signal: bounded,
+    headers = context.with(clientContext, () => traceHeaders(url, { headers: { ...config.headers, 'Content-Type': 'application/json', 'A2A-Version': '0.3' } }))
+    const response = await context.with(clientContext, () => fetch(url, { method: 'POST', headers, redirect: 'error', signal: bounded,
       body: JSON.stringify({ jsonrpc: '2.0', id: randomUUID(), method: 'message/stream',
-        params: { message: { messageId: randomUUID(), role: 'user', parts: [{ kind: 'text', text }] } } }) })
+        params: { message: { messageId: randomUUID(), role: 'user', parts: [{ kind: 'text', text }] } } }) }))
+    span.setAttribute('http.response.status_code', response.status)
     if (!response.ok || !response.headers.get('content-type')?.includes('text/event-stream') || !response.body) {
       throw new Error('guide_stream_unavailable')
     }
@@ -79,6 +88,7 @@ export async function* delegateGuide(config: GuideConfig, role: GuideRole, text:
         terminal = true
         const answer = [...artifacts.values()].join('\n').trim()
         if (!answer) throw new Error('guide_result_missing')
+        span.setStatus({ code: SpanStatusCode.OK })
         yield { guide: role, status: 'completed', answer }
         return
       }
@@ -89,14 +99,16 @@ export async function* delegateGuide(config: GuideConfig, role: GuideRole, text:
     // Provider/transport errors can contain URLs or response bodies. Expose fixed codes only.
     throw new Error(bounded.aborted ? "guide_request_aborted" : "guide_unavailable")
   } finally {
-    try { await reader?.cancel() } catch { /* Do not log URLs or credentials from SDK exceptions. */ }
-    if (taskId && !terminal) {
-      try {
-        const response = await fetch(url, { method: 'POST', headers, redirect: 'error', signal: AbortSignal.timeout(3000),
-          body: JSON.stringify({ jsonrpc: '2.0', id: randomUUID(), method: 'tasks/cancel', params: { id: taskId } }) })
-        const packet = await response.json()
-        if (!response.ok || packet.result?.id !== taskId || packet.result?.status?.state !== 'canceled') throw new Error('not_confirmed')
-      } catch { throw new Error('guide_cancel_unconfirmed') }
-    }
+    try {
+      try { await reader?.cancel() } catch { /* Do not log URLs or credentials from SDK exceptions. */ }
+      if (taskId && !terminal) {
+        try {
+          const response = await context.with(clientContext, () => fetch(url, { method: 'POST', headers, redirect: 'error', signal: AbortSignal.timeout(3000),
+            body: JSON.stringify({ jsonrpc: '2.0', id: randomUUID(), method: 'tasks/cancel', params: { id: taskId } }) }))
+          const packet = await response.json()
+          if (!response.ok || packet.result?.id !== taskId || packet.result?.status?.state !== 'canceled') throw new Error('not_confirmed')
+        } catch { throw new Error('guide_cancel_unconfirmed') }
+      }
+    } finally { span.end() }
   }
 }

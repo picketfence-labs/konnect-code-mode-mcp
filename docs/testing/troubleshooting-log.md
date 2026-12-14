@@ -3,6 +3,14 @@
 想定通りに動かなかったこと・想定と実際のギャップを、判断ポイントかどうかに関わらず漏れなく記録する。
 1件＝1エントリ、追記専用。（[Troubleshooting Log Template](https://github.com/picketfence-labs/obsidian-vault/blob/main/06-Templates/Troubleshooting%20Log%20Template.md)、Obsidian Vault管理）
 
+## 2026-12-14: A2Aの送信spanと残る観測条件
+
+UIのA2A送信では明示的なCLIENT spanがなく、Guide taskの親がUI SERVERになっていた。`a2a.request`を開始し、そのcontextで初回送信と取消しのtrace headerを作るよう修正した。spanはstream完了、abort、取消し失敗、generator.returnのすべてで終了し、呼出側contextは保持する。本文・認証値はtraceに追加しない。固定Node22依存image、network=none、source読取専用でUI20テストと型検査が成功。独立source reviewを実施し、image配布・本番sink配送は未実施として区別する。
+
+既存の旧Weather/Insurance MCPへ実executeを行い、固定goldenと一致。モデル送信・資源変更0、一時forwardは停止・port閉鎖済み。過去の成功会話から10件の会計eventをvalidation-run/role/attemptで重複除去し、token×設定単価とLLM spanへの結合を確認した。Gatewayの実費用eventとの結合・relay二重計上除外は未確認。後続読取ではWeather traceが404、Insuranceは14spanを取得できた。保存済みWeather18spanの証拠を維持し、404の原因や保持期間は断定しない。
+
+R03の実本文emitterと処理段階/error契約、R08のGateway・MCP/API実配送、R04のnative cost identityは残る。これらを整えてから、固定版でのモデル往復と停止・新run再開を検証する。旧operatorの313要求/USD10は実装上の旧制限であり、利用者が指定した予算と扱わない。許可済み必要資源の利用と、正確な台帳・未知使用量の保持を両立する。Context7照会はquota超過のため、今回のspan APIは固定依存の型・原文で照合した。
+
 ## 2026-09-04 Kong Operatorのimage tag固定（バグ回避策）→ 検証・解消
 - **何を期待していたか**: Kong Operatorをインストールし、`DataPlane`をKonnectに接続すれば、
   Konnect UI上でMCP Serverのデプロイ状態（healthy等）が確認できる
