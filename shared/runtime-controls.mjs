@@ -8,6 +8,12 @@ import { createRuntimeStatePublisher, createRuntimeHandoff } from './validation-
 const ROLE_LIMITS = Object.freeze({ ui: 16, insurance: 36, weather: 36, probe: 8 })
 const RUN = /^[a-f0-9]{32}$/
 const TYPES = new Set(['application/json'])
+const REPORTED_PROVIDER_MODELS = new Set(['gemini/gemini-3.8-flash', 'gemini-3.8-flash', 'bedrock/claude-opus-5-5', 'claude-opus-5-5'])
+function gatewayRequestId(response) {
+  const value = response.headers.get('x-kong-request-id')
+  if (typeof value !== 'string' || !/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.test(value)) return undefined
+  return /^0+$/.test(value.replaceAll('-', '')) ? undefined : value.toLowerCase()
+}
 const COST_PROFILES = Object.freeze({
   'gemini-flash': Object.freeze({ name: 'gemini-flash', inputUsdPerMillion: 0.75, outputUsdPerMillion: 3.75 }),
   // Conservative accounting ceiling, not an exact provider invoice: $5 input also covers
@@ -106,6 +112,8 @@ export function createValidationTransport({ role, runId, podUid, grantFile, endp
       try {
         const response = await fetchImpl(input, { ...init, redirect: 'error' })
         accounting.http_status = response.status
+        const requestId = gatewayRequestId(response)
+        if (requestId) accounting.gateway_request_id = requestId
         if (!response.ok) {
           accounting.outcome = 'http_error'
           throw new Error('validation_upstream_failed')
@@ -128,6 +136,9 @@ export function createValidationTransport({ role, runId, podUid, grantFile, endp
         } finally { reader.releaseLock() }
         let result
         try { result = JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw new Error('validation_response_invalid') }
+        // A response-reported model is evidence from the response only, not proof
+        // of serving identity or a provider CostEvent. Logical aliases are omitted.
+        if (REPORTED_PROVIDER_MODELS.has(result?.model)) accounting.response_reported_model = result.model
         accounting.outcome = 'usage_unknown'
         const inputTokens = result?.usage?.prompt_tokens, outputTokens = result?.usage?.completion_tokens
         if (![inputTokens, outputTokens].every(v => Number.isSafeInteger(v) && v >= 0)

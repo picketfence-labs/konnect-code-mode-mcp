@@ -1,4 +1,5 @@
 import { traceHeaders } from './trace-context.mjs'
+import { bodyLog } from './telemetry.mjs'
 import { context, trace, SpanKind, SpanStatusCode } from '@opentelemetry/api'
 import { randomUUID } from 'node:crypto'
 import { EventSourceParserStream } from 'eventsource-parser/stream'
@@ -47,6 +48,7 @@ export async function* delegateGuide(config: GuideConfig, role: GuideRole, text:
   span.setStatus({ code: SpanStatusCode.ERROR })
   let headers: Headers | undefined
   try {
+    void context.with(clientContext, () => bodyLog?.record({ protocol: 'a2a', direction: 'request', stage: 'guide', value: { content: text } }))
     headers = context.with(clientContext, () => traceHeaders(url, { headers: { ...config.headers, 'Content-Type': 'application/json', 'A2A-Version': '0.3' } }))
     const response = await context.with(clientContext, () => fetch(url, { method: 'POST', headers, redirect: 'error', signal: bounded,
       body: JSON.stringify({ jsonrpc: '2.0', id: randomUUID(), method: 'message/stream',
@@ -88,6 +90,7 @@ export async function* delegateGuide(config: GuideConfig, role: GuideRole, text:
         terminal = true
         const answer = [...artifacts.values()].join('\n').trim()
         if (!answer) throw new Error('guide_result_missing')
+        void context.with(clientContext, () => bodyLog?.recordAggregate({ protocol: 'a2a', direction: 'response', stage: 'guide', value: answer }))
         span.setStatus({ code: SpanStatusCode.OK })
         yield { guide: role, status: 'completed', answer }
         return
@@ -96,6 +99,7 @@ export async function* delegateGuide(config: GuideConfig, role: GuideRole, text:
     }
     throw new Error('guide_stream_incomplete')
   } catch {
+    void context.with(clientContext, () => bodyLog?.record({ protocol: 'a2a', direction: 'refused', stage: 'guide', value: null, error: 'TRANSPORT_ERROR' }))
     // Provider/transport errors can contain URLs or response bodies. Expose fixed codes only.
     throw new Error(bounded.aborted ? "guide_request_aborted" : "guide_unavailable")
   } finally {

@@ -1,6 +1,6 @@
 import { traceMetadata } from './tracing.mjs'
 import { validationFromEnv } from '../../../shared/runtime-controls.mjs'
-import { telemetry } from './telemetry.mjs'
+import { telemetry, bodyLog } from './telemetry.mjs'
 import { createGuideApp } from './guide-app.mjs'
 import { createModelGuide, guideRuntimeConfig } from './model-guide.mjs'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -29,7 +29,7 @@ try {
   const { app, abortActive } = createGuideApp({ role, mode, baseUrl: process.env.AGENT_PUBLIC_BASE_URL, runGuide })
   const server = app.listen(port, '0.0.0.0', () => console.log(JSON.stringify({ event: 'guide_ready', role, mode })))
   server.on('error', () => { console.error(JSON.stringify({ event: 'guide_start_failed', reason: 'listener_failed' })); process.exitCode = 1 })
-  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { abortActive(); server.close(async () => { await telemetry?.shutdown().catch(() => {}); process.exit(0) }); setTimeout(() => process.exit(1), 5000).unref() })
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { abortActive(); server.close(async () => { await bodyLog?.flush(); await telemetry?.shutdown().catch(() => {}); process.exit(0) }); setTimeout(() => process.exit(1), 5000).unref() })
 } catch {
   console.error(JSON.stringify({ event: 'guide_start_failed', reason: 'invalid_config' }))
   process.exit(1)

@@ -36,6 +36,10 @@ export interface ValidationAccountingEvent extends Omit<ValidationSnapshot, 'sch
   cost_profile?: 'gemini-flash' | 'opus-5-5-ceiling';
   input_usd_per_million?: number;
   output_usd_per_million?: number;
+  /** Validated response X-Kong-Request-Id, for native entry-request correlation. */
+  gateway_request_id?: string;
+  /** Allowlisted response claim only; not verified serving identity or a cost-event key. */
+  response_reported_model?: string;
 }
 export interface ValidationTransportConfig {
   /** Opt in to v2 grants and fixed stage limits; counters and instance stay unchanged between stages. */

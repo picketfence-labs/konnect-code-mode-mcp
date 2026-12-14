@@ -1,4 +1,5 @@
 import { guideSpan, tracedRequest, traceMetadata } from './tracing.mjs'
+import { bodyLog } from './telemetry.mjs'
 import { withToolResponseNames } from '../../../shared/openai-tool-history.mjs'
 import { createHash } from 'node:crypto'
 import { executeAggregate, finalJSON, finalJSONRejectionCode } from './aggregate-result.mjs'
@@ -190,9 +191,11 @@ export function createModelGuide(config, onMetrics = () => {}) {
         delete body.tool_choice
         prepared = { ...prepared, body: JSON.stringify(body) }
       }
-      return (mcp ? fetch : config.validationBudget?.fetch ?? fetch)(input, { ...tracedRequest(input, prepared, mcp), redirect: 'error',
+      const request = { ...tracedRequest(input, prepared, mcp), redirect: 'error',
         signal: init?.method === 'DELETE' ? AbortSignal.timeout(3000)
-          : AbortSignal.any([bounded, ...(init?.signal ? [init.signal] : [])]) })
+          : AbortSignal.any([bounded, ...(init?.signal ? [init.signal] : [])]) }
+      const send = mcp ? fetch : config.validationBudget?.fetch ?? fetch
+      return bodyLog && !mcp && config.validationBudget ? bodyLog.modelFetch(send, input, request) : send(input, request)
     }
     try {
       bounded.throwIfAborted()
@@ -202,7 +205,17 @@ export function createModelGuide(config, onMetrics = () => {}) {
       const tools = await client.tools()
       if (JSON.stringify(Object.keys(tools).sort()) !== JSON.stringify(META_TOOLS)) { failureCode = 'MCP_META_TOOLS_INVALID'; throw new Error('unexpected_meta_tools') }
       preModelPhase = 'MCP_CATALOG'
-      const catalogResult = await guideSpan('mcp.call', () => client.callTool({ name: 'list_tools', arguments: {}, options: { signal: bounded } }))
+      const catalogResult = await guideSpan('mcp.call', async () => {
+        void bodyLog?.record({ protocol: 'mcp', direction: 'request', stage: 'tool', value: { name: 'list_tools', arguments: {} } })
+        try {
+          const output = await client.callTool({ name: 'list_tools', arguments: {}, options: { signal: bounded } })
+          void bodyLog?.record({ protocol: 'mcp', direction: 'response', stage: 'tool', value: output })
+          return output
+        } catch (error) {
+          void bodyLog?.record({ protocol: 'mcp', direction: 'refused', stage: 'tool', value: null, error: 'TRANSPORT_ERROR' })
+          throw error
+        }
+      })
       catalog = inspectReadOnlyCatalog(catalogResult)
       prefetchedCatalog = catalogText(catalogResult)
       preModelPhase = 'MODEL_PREPARE'
@@ -211,7 +224,18 @@ export function createModelGuide(config, onMetrics = () => {}) {
         tool.execute = async (args, options) => {
           if (finalRequestOnly) { toolFailed = true; failureCode = 'FINAL_TOOL_CALL_REJECTED'; throw new Error('final_tool_call_rejected') }
           try {
-            const output = await guideSpan('mcp.call', () => execute(args, options))
+            const output = await guideSpan('mcp.call', async () => {
+              void bodyLog?.record({ protocol: 'mcp', direction: 'request', stage: 'tool', value: { name, arguments: args } })
+              try {
+                const output = await execute(args, options)
+                void bodyLog?.record({ protocol: 'mcp', direction: output?.isError ? 'refused' : 'response', stage: 'tool',
+                  value: output, error: output?.isError ? 'INVALID_BODY' : 'NONE' })
+                return output
+              } catch (error) {
+                void bodyLog?.record({ protocol: 'mcp', direction: 'refused', stage: 'tool', value: null, error: 'TRANSPORT_ERROR' })
+                throw error
+              }
+            })
             if (output?.isError) {
               if (jsonRequested && name === 'execute') failureCode = 'JSON_TOOL_REMOTE_ERROR'
               throw new Error('invalid_tool_output')
@@ -369,7 +393,8 @@ export function createModelGuide(config, onMetrics = () => {}) {
         failure_code: bounded.aborted ? 'ABORTED' : failureCode, json_final_rejection: jsonFinalRejection, json_final_shape: jsonFinalShape,
         aggregate_rejections: aggregateRejections,
         output_mode: jsonRequested ? 'json' : 'text', result_source: resultSource, step_outcomes: stepOutcomes,
-        steps: result?.steps.length ?? 0, usage: result?.totalUsage, catalog }) } catch { /* Observability cannot change the task outcome. */ }
+        steps: result?.steps.length ?? 0, usage: result?.totalUsage, catalog,
+        ...(bodyLog ? { body_log_delivery: bodyLog.snapshot() } : {}) }) } catch { /* Observability cannot change the task outcome. */ }
     }
   }
 }

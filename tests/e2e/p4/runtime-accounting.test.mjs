@@ -186,3 +186,29 @@ test('omitting accounting preserves legacy success and best-effort onReceipt beh
   assert.equal((await (await f.request()).json()).choices[0].message.content, privateText)
   assert.equal(f.budget.snapshot().stopped, false); assert.equal(f.events.length, 0)
 })
+
+test('entry Gateway request identity stays attached to the exact attempt including HTTP failure', async t => {
+  const ids = ['12345678-1234-1234-1234-123456789ABC', 'd'.repeat(32)]
+  let index = 0
+  const f = fixture(t, { fetchImpl: async () => new Response(JSON.stringify({ model: 'gemini/gemini-3.8-flash',
+    usage: { prompt_tokens: 10, completion_tokens: 5 } }), { status: index === 0 ? 200 : 503,
+    headers: { 'content-type': 'application/json', 'x-kong-request-id': ids[index++] } }) })
+  f.arm(); await f.request(); await assert.rejects(f.request(), /validation_send_stopped/)
+  assert.deepEqual(f.events.map(event => [event.attempt, event.gateway_request_id]), [[1, ids[0].toLowerCase()], [2, ids[1]]])
+  assert.equal(f.events[0].response_reported_model, 'gemini/gemini-3.8-flash')
+  assert.equal(f.events[1].response_reported_model, undefined)
+  assert.equal(f.events[1].usage_known, false); assert.ok(f.events[1].reserved_usd > 0)
+})
+
+test('unknown header/model strings and logical model echoes cannot enter accounting', async t => {
+  for (const id of [privateText, '0'.repeat(32), '00000000-0000-0000-0000-000000000000', 'abc', 'a'.repeat(129)]) {
+    const f = fixture(t, { fetchImpl: async () => new Response(JSON.stringify({ model: privateText,
+      usage: { prompt_tokens: 10, completion_tokens: 5 } }), {
+      headers: { 'content-type': 'application/json', 'x-kong-request-id': id, authorization: privateText },
+    }) }); f.arm(); await f.request()
+    assert.equal(f.events[0].gateway_request_id, undefined); assert.equal(f.events[0].response_reported_model, undefined)
+    assert.ok(!JSON.stringify(f.events).includes(privateText))
+  }
+  const f = fixture(t, { fetchImpl: async () => reply({ model: 'e2e-chat' }) }); f.arm(); await f.request()
+  assert.equal(f.events[0].response_reported_model, undefined)
+})

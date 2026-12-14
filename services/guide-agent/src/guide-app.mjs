@@ -1,4 +1,5 @@
 import { extractGuideTrace, guideSpan } from './tracing.mjs'
+import { bodyLog } from './telemetry.mjs'
 import { randomUUID } from 'node:crypto'
 import express from 'express'
 import { AgentEvent, DefaultRequestHandler, InMemoryTaskStore } from '@a2a-js/sdk/server'
@@ -58,7 +59,17 @@ export function createGuideApp({ role, baseUrl, runGuide, mode = 'protocol-host'
       try {
         const text = context.userMessage.parts.filter(part => part.content?.$case === 'text')
           .map(part => part.content.value).join('\n')
-        const reply = await guideSpan('guide.task', () => runGuide({ role, text, signal: controller.signal, taskId, contextId }))
+        const reply = await guideSpan('guide.task', async () => {
+          void bodyLog?.record({ protocol: 'a2a', direction: 'request', stage: 'guide', value: { content: text } })
+          try {
+            const reply = await runGuide({ role, text, signal: controller.signal, taskId, contextId })
+            void bodyLog?.recordAggregate({ protocol: 'a2a', direction: 'response', stage: 'guide', value: reply })
+            return reply
+          } catch (error) {
+            void bodyLog?.record({ protocol: 'a2a', direction: 'refused', stage: 'guide', value: null, error: 'TRANSPORT_ERROR' })
+            throw error
+          }
+        })
         if (controller.signal.aborted) {
           status(TaskState.TASK_STATE_CANCELED)
         } else {
