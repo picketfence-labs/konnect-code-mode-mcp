@@ -81,8 +81,10 @@ async function fixture(t, options = {}) {
             const responses = options.perTaskExecuteResponses[taskKey]
             executeText = responses[Math.min(executeIndex - 1, responses.length - 1)]
           }
-          result = options.toolError || options.secondToolError && state.executes === 2 ? { isError: true, content: [{ type: 'text', text: 'private upstream error' }] }
-            : { content: [{ type: 'text', text: options.exactNumericContent ? '[9007199254740993,1e400]' : executeText }] }
+          result = options.ambiguousExecuteAt === state.executes
+            ? { structuredContent: { guide_result: { count: 10 } }, content: [{ type: 'text', text: '{\"guide_result\":{\"count\":11}}' }] }
+            : options.toolError || options.secondToolError && state.executes === 2 ? { isError: true, content: [{ type: 'text', text: 'private upstream error' }] }
+              : { content: [{ type: 'text', text: options.exactNumericContent ? '[9007199254740993,1e400]' : executeText }] }
           if (options.abortAfterExecute) state.controller.abort()
         } else throw new Error('unexpected fixture operation')
       } else throw new Error('unexpected fixture RPC')
@@ -394,7 +396,11 @@ test('Insurance conversion projects extra safe fields on execute and final JSON 
     role: 'insurance', text: insuranceConversionTask,
   })
   assert.equal(finalAnswer, JSON.stringify(insuranceConversionExpected))
-  assert.equal(finalMetrics[0].result_source, 'model'); assert.equal(finalState.model, 6)
+  assert.equal(finalMetrics[0].result_source, 'model'); assert.equal(finalState.model, 10); assert.equal(finalState.executes, 8)
+  assert.ok(finalState.modelBodies[9].messages.every(message => ['system', 'user'].includes(message.role)))
+  assert.equal(Object.hasOwn(finalState.modelBodies[9], 'tools'), false)
+  assert.equal(Object.hasOwn(finalState.modelBodies[9], 'tool_choice'), false)
+  assert.ok(finalState.modelBodies[0].messages[0].content.includes('at most 10 model requests. Request 10 is reserved'))
   assert.deepEqual(executeState.errors, []); assert.deepEqual(finalState.errors, [])
 })
 
@@ -410,6 +416,57 @@ test('Insurance conversion execute shape rejection uses the existing bounded rep
   assert.equal(metrics[0].result_source, 'execute'); assert.equal(metrics[0].failure_code, 'NONE')
   assert.ok(JSON.stringify(state.modelBodies[2]).includes('Aggregate result rejected by local validation.'))
   assert.ok(!JSON.stringify(state.modelBodies).includes('overall_conversion_rate_percent'))
+  assert.deepEqual(state.errors, [])
+})
+
+test('Insurance can repair a rejected aggregate on a tool request after the previous sixth-request final boundary', async t => {
+  const rejected = marker({ phone: 'INSURANCE_RAW_REJECTION_SENTINEL' })
+  const state = await fixture(t, { exhaustTools: true, executeResponses: [rejected, ...Array(5).fill('{\"count\":0}'), marker(insuranceConversionSource)] }), metrics = []
+  state.env.GUIDE_ROLE = 'insurance'
+  const answer = await createModelGuide(guideRuntimeConfig(state.env), value => metrics.push(value))({
+    role: 'insurance', text: insuranceConversionTask,
+  })
+  assert.equal(answer, JSON.stringify(insuranceConversionExpected))
+  assert.equal(state.model, 8); assert.equal(state.executes, 7)
+  assert.ok(state.modelBodies[5].tools); assert.notEqual(state.modelBodies[5].tool_choice, 'none')
+  assert.ok(state.modelBodies[7].tools); assert.notEqual(state.modelBodies[7].tool_choice, 'none')
+  assert.deepEqual(metrics[0].aggregate_rejections, [{ model_request: 2, code: 'FORBIDDEN_FIELD_VALUE' }])
+  assert.equal(metrics[0].failure_code, 'NONE')
+  assert.ok(!JSON.stringify(metrics).includes('INSURANCE_RAW_REJECTION_SENTINEL'))
+  assert.deepEqual(state.errors, [])
+})
+
+test('Insurance unresolved ambiguous aggregate rejection fails even when request ten returns valid final JSON', async t => {
+  const state = await fixture(t, { exhaustTools: true, ambiguousExecuteAt: 1, finalText: JSON.stringify(insuranceConversionSource) }), metrics = []
+  state.env.GUIDE_ROLE = 'insurance'
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), value => metrics.push(value))({
+    role: 'insurance', text: insuranceConversionTask,
+  }), /guide_execution_failed/)
+  assert.equal(state.model, 10); assert.equal(state.executes, 8)
+  assert.equal(metrics[0].failure_code, 'JSON_TOOL_RESULT_INVALID'); assert.equal(metrics[0].result_source, 'none')
+  assert.deepEqual(metrics[0].aggregate_rejections, [{ model_request: 2, code: 'AMBIGUOUS_ENVELOPE' }])
+  assert.ok(state.modelBodies[9].messages.every(message => ['system', 'user'].includes(message.role)))
+  assert.equal(Object.hasOwn(state.modelBodies[9], 'tools'), false)
+  assert.equal(Object.hasOwn(state.modelBodies[9], 'tool_choice'), false)
+  assert.deepEqual(state.errors, [])
+})
+
+test('Insurance unsafe aggregate stays failed and exposes only fixed bounded rejection codes', async t => {
+  const unsafe = marker({ count: Number.MAX_SAFE_INTEGER + 1, note: 'INSURANCE_RAW_UNSAFE_SENTINEL' })
+  const state = await fixture(t, { exhaustTools: true, executeResponses: [unsafe, unsafe, unsafe] }), metrics = []
+  state.env.GUIDE_ROLE = 'insurance'
+  await assert.rejects(createModelGuide(guideRuntimeConfig(state.env), value => metrics.push(value))({
+    role: 'insurance', text: insuranceConversionTask,
+  }), /guide_execution_failed/)
+  assert.equal(state.model, 4); assert.equal(state.executes, 3)
+  assert.equal(metrics[0].failure_code, 'JSON_TOOL_RESULT_INVALID')
+  assert.deepEqual(metrics[0].aggregate_rejections, [
+    { model_request: 2, code: 'UNSAFE_NUMBER' },
+    { model_request: 3, code: 'UNSAFE_NUMBER' },
+    { model_request: 4, code: 'UNSAFE_NUMBER' },
+  ])
+  assert.ok(!JSON.stringify(metrics).includes('INSURANCE_RAW_UNSAFE_SENTINEL'))
+  assert.ok(!JSON.stringify(metrics).includes('private upstream error'))
   assert.deepEqual(state.errors, [])
 })
 
@@ -575,6 +632,10 @@ test('JSON fallback sixth request keeps format instruction and rejects extra too
   const state = await fixture(t, { exhaustTools: true, finalText: '{"count":3}' }), metrics = []
   assert.equal(await createModelGuide(guideRuntimeConfig(state.env), m => metrics.push(m))({ role: 'weather', text: jsonTask }), '{"count":3}')
   assert.equal(state.model, 6); assert.equal(state.executes, 4)
+  assert.ok(state.modelBodies[0].messages[0].content.includes('at most 6 model requests. Request 6 is reserved'))
+  assert.ok(state.modelBodies[5].messages.every(message => ['system', 'user'].includes(message.role)))
+  assert.equal(Object.hasOwn(state.modelBodies[5], 'tools'), false)
+  assert.equal(Object.hasOwn(state.modelBodies[5], 'tool_choice'), false)
   assert.ok(state.modelBodies[5].messages[0].content.includes('Return only the requested non-empty JSON object or array'))
   assert.ok(state.modelBodies[5].messages[0].content.includes('{"guide_error":"INSUFFICIENT_OBSERVATIONS"}'))
   assert.ok(!state.modelBodies[5].messages[0].content.includes('If observations are insufficient, return null'))
