@@ -494,3 +494,11 @@ All P4 cleanup checks passed, including restoration/readback of the dedicated Po
 Connecting the existing P5 transition suite to CI exposed two `validation_control_unavailable` failures under the long GitHub checkout path. The suite passed locally under a short checkout. A network-disabled Node22 container reproduced both failures at the CI path; the runtime fixture placed its Unix socket beneath the repository checkout and exceeded the platform path limit.
 
 Use the canonical system temporary directory for fixtures by default and retain the explicit fixture-root override. Keep the runtime permission and identity checks unchanged. At the same long Linux checkout path, all26 cost-profile/P5 tests passed after the fixture-only change. The three PR checks then passed. This is a test-harness portability correction, not evidence of a live model roundtrip.
+
+## 2026-12-14 — macOS default temporary paths still exceeded the fixture socket limit
+
+Independent review found that moving P5 fixtures out of the checkout did not handle the longer per-user macOS temporary directory. The default P5 run reproduced two failures out of seven. Both the P5 runtime fixture and the cost-profile grant-binding fixture now use a unique owned mkdtemp directory beneath the shorter system /tmp root on Darwin. Linux keeps os.tmpdir, and P5 keeps its explicit override. No production runtime paths or identity checks changed.
+
+The P5 suite passed all seven tests with the normal macOS TMPDIR and no fixture override. All26 connected cost-profile/P5 tests then passed in the same environment. Independent review also caught ambiguous remaining-acceptance wording; STATUS in both languages now explicitly retains the R03 body/sink, R04 Gateway cost/deduplication and R08 downstream parent/link requirements. The corrected source bytes were independently reviewed; the next commit needs its own CI result.
+
+Separately, the current legacy MCP routes returned the fixed Tokyo March mean and Insurance conversion aggregates matching both saved goldens using read-only CodeMode calls. No LLM or write API was used, no individual rows were retained, and the owned forward stopped with its port closed. This verifies those legacy business cases only; final runtime stop/new-run resume and full demo acceptance remain pending.

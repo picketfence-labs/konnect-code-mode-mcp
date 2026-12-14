@@ -49,9 +49,10 @@ The two-DP architecture was approved on 2026-12-03: DP1 is standard Gateway3.15;
 
 1. Task249's four fixed S2 goldens passed in P4. Broader Insurance-query acceptance across all six API Sources is not established by this result.
 2. Check legacy MCP/API regressions, stop/resume, and rollback after infrastructure updates.
-3. The fixed Task249 UI/A2A cases passed in P4. Treat broader full-hop body and parent-linked trace claims according to the available published evidence.
+3. The fixed Task249 UI/A2A cases passed in P4. R03 remains unconfirmed for protected bodies at every hop, processing stage, error/truncation display, and sink routing, sampling, and retention. R08 also remains unconfirmed for actual parent/span-link edges from the UI through A2A, the Gateway, and downstream MCP/API services. These remain acceptance requirements.
 4. Lakera tests were skipped at the user's direction; the Lakera Project UI was not checked. This is not evidence of general guard, PII, all-sink, or invoice acceptance.
 5. The Gemini to Opus to Gemini change with unchanged Agents and the user's rerun of the demo guide remain pending.
+6. R04 still requires joining run/role usage to Gateway CostEvents and confirming relay/provider monetary deduplication. Keep configured-rate costs, unknown reservations, Gateway costs, and invoices distinct; matching token accounting alone does not establish cost acceptance.
 
 ## Read the evidence
 

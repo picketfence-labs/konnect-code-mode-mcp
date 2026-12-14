@@ -19,9 +19,11 @@ const response = () => new Response(JSON.stringify({ usage: { prompt_tokens: 10,
   headers: { 'content-type': 'application/json' },
 })
 const cli = new URL('../../../scripts/e2e_p4_stage_grant.mjs', import.meta.url).pathname
+// Darwin's per-user tmpdir can exceed the control socket's path limit.
+const fixtureRoot = process.platform === 'darwin' ? '/tmp' : tmpdir()
 
 async function fixture(t) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'cost-profile-binding-')))
+  const root = realpathSync(mkdtempSync(join(fixtureRoot, 'cost-profile-binding-')))
   const directory = join(root, 'runtime'), ledger = join(root, 'ledger')
   mkdirSync(ledger, { mode: 0o700 })
   initializeStageLedger({ directory: ledger, runId: RUN })
@@ -52,7 +54,7 @@ async function fixture(t) {
 }
 
 function ledgerFixture(t) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'cost-profile-ledger-')))
+  const root = realpathSync(mkdtempSync(join(fixtureRoot, 'cost-profile-ledger-')))
   const ledger = join(root, 'ledger')
   mkdirSync(ledger, { mode: 0o700 })
   initializeStageLedger({ directory: ledger, runId: RUN })

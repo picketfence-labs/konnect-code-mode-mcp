@@ -49,9 +49,10 @@
 
 1. Task249の固定S2 golden 4件はP4で受入済み。全6 API Sourceを横断するより広いInsurance業務query受入は、この結果からは確認できない。
 2. 基盤更新後に旧2MCPとAPIの回帰、停止・再開・切戻しを確認する。
-3. Task249の固定UI/A2A caseはP4で受入済み。全hop本文と親子traceのより広い保証は、公開証拠の範囲を確認して別途扱う。
+3. Task249の固定UI/A2A caseはP4で受入済み。R03の全hopの保護済み本文・処理段階・エラー・切詰め表示と、sinkのrouting・sampling・retentionは未確認。R08のUIからA2A・Gateway・MCP/API下流までの実parent/span-link接続も未確認で、残る受入条件として保持する。
 4. Lakera試験は利用者指示で省略し、Lakera Project UIでの確認は未実施。一般的なguard・PII・全sink・実請求の合格を示すものではない。
 5. Agentを固定したGemini→Opus→Geminiと、利用者による台本再実行は未完了。
+6. R04のrun/role別usageをGatewayのCostEventへ突合し、relay/providerの二重計上除外を確認する。設定単価換算・未知予約・Gateway費用・実請求は区別し、token会計の一致だけで費用の受入済みとはしない。
 
 ## 証拠の読み方
 
