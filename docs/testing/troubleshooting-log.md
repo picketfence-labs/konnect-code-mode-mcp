@@ -480,3 +480,17 @@ Process correction: local transport checks precede deployment; unchanged evidenc
 The UI could rewrite a user request into a Guide question without its explicit JSON-only and required-field conditions. Preserve the latest user text alongside the scoped question, reject combined questions above the existing 4000-character bound without truncation, and let an explicit output format override the default Japanese explanation. Delegation and model-request caps remain unchanged.
 
 Seven helper/serializer tests and two actual UI POST fixtures passed; the same fixtures fail against the fixed baseline at the missing-original-request assertion. Fetch is mocked and fixture telemetry is disabled because the existing local installation lacks its telemetry package. Production image build and the bounded fresh business trial are recorded separately. The exact live failure cause is unconfirmed because delegated request text was not retained. Reuse unchanged verification evidence and keep unrelated search-first edits outside this patch.
+
+
+## 2026-12-13 — P4 composite UI selector missed an implicit text input
+
+The initial P4 run passed four S2 cases and the single-role Weather and Insurance UI conversations, but the both-role UI case sent no request. The adapter selected `input[type="text"]`; the visible input had no explicit `type` attribute, although its DOM `type` property was `text`. The selector was corrected to identify the visible text input, and a fresh live read found exactly one textbox. The continuation passed the both-role and cancellation UI cases; the earlier six passes were not replayed. Source, images, and goldens remained pinned.
+
+All P4 cleanup checks passed, including restoration/readback of the dedicated Policy after temporary disablement. Lakera tests were skipped at the user's direction; the Lakera Project UI was not checked. This bounded result does not establish general PII, all-sink, or invoice behavior; P5 remains pending.
+
+
+## 2026-12-14 — P5 fixture socket path exceeded the Linux CI limit
+
+Connecting the existing P5 transition suite to CI exposed two `validation_control_unavailable` failures under the long GitHub checkout path. The suite passed locally under a short checkout. A network-disabled Node22 container reproduced both failures at the CI path; the runtime fixture placed its Unix socket beneath the repository checkout and exceeded the platform path limit.
+
+Use the canonical system temporary directory for fixtures by default and retain the explicit fixture-root override. Keep the runtime permission and identity checks unchanged. At the same long Linux checkout path, all26 cost-profile/P5 tests passed after the fixture-only change. The three PR checks then passed. This is a test-harness portability correction, not evidence of a live model roundtrip.

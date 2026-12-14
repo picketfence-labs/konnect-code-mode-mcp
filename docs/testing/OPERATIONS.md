@@ -74,7 +74,7 @@ npm run dev
 
 | 変数 | consumerと意味 |
 |---|---|
-| `CHAT_EXECUTION_MODE` | 既定`direct-mcp`。`a2a`は実装済みの明示委譲モード、稼働UIには未適用。[P4](p4/README.md) |
+| `CHAT_EXECUTION_MODE` | 既定`direct-mcp`。`a2a`は明示委譲モード。固定P4/P5では専用runとして実配備・検証済み。再開には新runとgrantが必要。[P4](p4/README.md) |
 | `A2A_GATEWAY_BASE_URL`、`A2A_HEADERS_JSON` | UIサーバー→専用GatewayのA2A接続先とSecret由来header。browserへ公開しない |
 | `MCP_WEATHER_URL`、`MCP_INSURANCE_URL` | サーバー側MCP client。Mac起動とPodでURLを切り替える |
 | `MCP_SERVER_URL` | Weather URLの旧alias。新しい設定は個別名を使う |
@@ -99,6 +99,19 @@ npm run dev
 | Source/Server・CRD・Secret・PVCの削除 | stopとは別の撤去。共有資源を含むため各ownerが対象を識別する |
 
 再開時は同じprofile/contextと既存資源を確認し、tunnel/port-forward/UIを必要分だけ再起動して[検証手順](INSTRUCTIONS.md)を通します。既存環境へ初期構築commandを一括で再適用しません。新E2E用の停止・切戻し手順は実装受入時に追加します。
+
+## E2E検証runの停止と再開
+
+固定P4/P5では、UI・Insurance・Weatherの3runtimeへrunに束縛したgrantを渡します。稼働Podを残しても、検証runの終了とgrant撤去を先に確認します。実環境の承認・pin・復元情報を持つoperator packetは公開repoへ含めていません。利用者の再実行には、このpacketの受渡しと最終通し確認が必要です。
+
+1. 新規送信を停止し、実行中要求の結果または未知予約を会計へ残す。
+2. 3runtimeをrevokeし、各processのdescriptor・stopped状態・grant不存在を再読取する。
+3. 専用ModelのGemini targetsと専用Policyの元設定を復元し、他fieldの保持・serving同期を確認する。
+4. 当該runのforwardとbrowser計測だけを終了し、port閉鎖と共有資源保持を確認する。
+5. 再開には新run・現在のimage/env/Pod identity・target/単価・新grantを束縛する。消費済みrun・台帳・未知予約をresetしない。
+6. 会話resetは新しい会話の開始、API seedのresetは対象APIの操作として区別する。
+
+12/14の再確認では通常localhost入口が接続できず、既存Gatewayへの一時forwardでmetadata・Weather health・旧2MCPの5確認とUI HTTP200が成功しました。一時forwardは停止済みです。これは最終版の業務Tool実行やUI停止→再開の通し確認とは別です。
 
 ## よくある切り分け
 

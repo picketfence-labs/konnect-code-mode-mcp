@@ -34,8 +34,10 @@
 
 UIのTool実行、[既存Grafanaログ](testing/setup/observability/README.md)、API呼出しを同じ時間帯で照合します。画面のToolごとの入出力トークンは文字数に基づく概算です。実LLM usage、料金、全hop traceとは分けて説明します。
 
-## 5: 拡張で追加する実演
+## 5: 拡張実演の受入状況
 
-新E2Eの受入後は、UIからA2A委譲→API/MCP両Source→本文/trace/cost確認→PIIと拒否→kongctlでGeminiからOpusへ切替→Geminiへ復帰、の順を追加します。現在の[残る受入](testing/STATUS.md#残る受入)を満たす前に、この一連が完成した実演として扱いません。
+Task249のP4固定ケースは、2つのrunに分けて受入済みです。最初のrunでS2の4件と単独のWeather／Insurance UI会話がPASSし、続くrunで両roleと取消しのUI会話がPASSしました。先行6件は再送していません。P4のcleanupはすべてPASSし、専用Policyは一時的な無効化後に復元・readbackしました。Lakera試験は利用者指示で省略し、Lakera Project UIでの確認は未実施です。一般的なPII・全sink・実請求の保証には使えません。
+
+OpusとGeminiの両roleの固定会話は成功しました。途中でGuide imageを修正したため、同じコード・env・imageを保つGemini→Opus→Geminiと利用者による台本の再実行は未完了です。これらが終わるまでは、一連の拡張を完成した実演として扱いません。現在の[残る受入](testing/STATUS.md#残る受入)を参照してください。
 
 目標の説明では、Chat UIの対話処理が保険ならInsurance Guide、気象ならWeather GuideへA2A委譲すると名前付きで示します。両Guideを一つの『Agent B』として実演しません。利用者は同じ画面で質問・進行・結果・失敗を確認し、担当GuideのTaskからMCP/API/LLMの観測へ辿れることを受入にします。必要な画面/Agentの改変は許容します。

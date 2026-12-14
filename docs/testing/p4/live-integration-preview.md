@@ -16,8 +16,8 @@ UIとGuideはbase URLのpath `/e2e/llm/v1`と論理Model `e2e-chat`を使いま�
 
 | Model | 担当Policy | 転送先 | 認証・価格 |
 |---|---|---|---|
-| `e2e-chat` | `e2e-input-sanitizer`、INPUT | `e2e-guard`、loopback | UI/Guide Consumerだけ。relay価格0 |
-| `e2e-guard` | `e2e-lakera`、BOTH | `e2e-provider`、loopback | 内部hop Consumerだけ。relay価格0 |
+| `e2e-chat` | `e2e-input-sanitizer`、INPUT | `e2e-guard`、loopback | UI/Guide Consumerだけ。relay価格field省略、実効費用は未確認 |
+| `e2e-guard` | `e2e-lakera`、BOTH | `e2e-provider`、loopback | 内部hop Consumerだけ。relay価格field省略、実効費用は未確認 |
 | `e2e-provider` | `e2e-output-sanitizer`、OUTPUT | KongAI `gemini/gemini-3.8-flash` | 内部hop Consumerだけ。実Provider価格だけを設定 |
 
 Geminiの設定単価は入力US$0.75/出力US$3.75、cache read US$0.075、いずれも100万tokensあたりです。12/6のlive読取で`source=kongai`と前回bindingの一致を確認しました。Opusは候補情報の読取だけで、実送信は今回0件です。
@@ -90,7 +90,7 @@ usage/実target/単価を要求ごとに記録し、未取得usageも要求数�
 
 本人指定のローカル供給元にキーとProject IDの非空literal設定を確認しました。値は出力せず、宣言では`E2E_RUNTIME_LAKERA_KEY`と`E2E_RUNTIME_LAKERA_PROJECT_ID`へ供給します。Project IDをPolicyへ明示し、subscription既定Projectへの暗黙fallbackを避けます。Project管理APIの読取1回は401で、Guard APIキーの無効とは断定できません。残quota/単価と200要求の既存枠内利用は未確認のため、S1の実Guard送信は保留です。実額が未確認なので、Lakeraを含む合計費用をUS$10と断定しません。秘密値をChatへ求めません。
 
-relay2段は価格0、Provider段だけに実単価を設定します。同じusageが3イベントに現れても3回課金と集計しません。Provider段のConsumerは内部hopとなるため、UI/Guideへの帰属は入口Consumerとtrace/runを結び付けて照合します。KonnectのConsumer別表示だけでrole別費用を保証しません。
+現行のrelay2段は明示価格fieldを省略しています。初期案の価格0はpreview検証後に削除しており、省略を実効費用0とは扱いません。Gateway費用の受入ではProvider eventとの重複排除を実測し、同じusageが3イベントに現れても3回分へ加算しないことを確認します。Provider段のConsumerは内部hopとなるため、UI/Guideへの帰属は入口Consumerとtrace/runを結び付けて照合します。KonnectのConsumer別表示だけでrole別費用を保証しません。
 
 ## 影響と切戻し
 

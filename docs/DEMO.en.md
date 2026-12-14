@@ -34,8 +34,10 @@ The existing UI requests read-only and simulation operations through its prompt.
 
 Correlate UI tool activity, [legacy Grafana logs](testing/setup/observability/README.en.md), and API calls in the same time window. Per-tool input/output tokens shown in the UI are character-based estimates. Explain them separately from actual LLM usage, prices, and complete traces.
 
-## 5: Demonstrate the extension when ready
+## 5: Extension acceptance status
 
-After E2E acceptance, add UI-driven A2A delegation, both Source types, body/trace/cost inspection, PII/rejection cases, a kongctl change from Gemini to Opus, and a return to Gemini. Do not present this as a completed live sequence before the [remaining acceptance checks](testing/STATUS.en.md#remaining-acceptance-checks) pass.
+Task249's fixed P4 cases were accepted across two runs. The first run passed four S2 cases and the single-role Weather and Insurance UI conversations; the continuation passed the both-role and cancellation UI conversations. The earlier six cases were not replayed. All P4 cleanup checks passed, and the dedicated Policy was restored and read back after temporary disablement. Lakera tests were skipped at the user's direction; the Lakera Project UI was not checked. This does not establish general PII, all-sink, or invoice coverage.
+
+The fixed conversations for both roles passed with Opus and Gemini. A Guide image repair occurred between those runs, so Gemini→Opus→Gemini with unchanged code, environment, and images and the user's demo rerun remain pending. Do not present the full extension as a completed live demonstration until those are complete. See [remaining acceptance checks](testing/STATUS.en.md#remaining-acceptance-checks).
 
 Name the targets in the future demo: Chat UI conversation logic delegates insurance to Insurance Guide and weather to Weather Guide over A2A. Do not present the two as one Agent B. Users should follow the question, progress, result, or failure in one screen, then inspect MCP/API/LLM activity from the selected Guide Task. UI and Agent changes are allowed when needed.

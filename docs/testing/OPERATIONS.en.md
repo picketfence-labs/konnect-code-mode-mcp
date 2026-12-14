@@ -74,7 +74,7 @@ Open `http://localhost:3000/chat-ui` and try Weather/Insurance in new conversati
 
 | Variable | Consumer and meaning |
 |---|---|
-| `CHAT_EXECUTION_MODE` | Default `direct-mcp`; explicit `a2a` delegation is implemented but not activated in the deployed UI. See [P4](p4/README.en.md) |
+| `CHAT_EXECUTION_MODE` | Default `direct-mcp`; explicit `a2a` delegation was deployed and checked in fixed P4/P5 runs. Resuming requires a fresh run and grants. See [P4](p4/README.en.md) |
 | `A2A_GATEWAY_BASE_URL`, `A2A_HEADERS_JSON` | UI-server A2A Gateway destination and Secret-supplied headers; never browser-public |
 | `MCP_WEATHER_URL`, `MCP_INSURANCE_URL` | Server-side MCP clients; use different URLs on the Mac and in Pods |
 | `MCP_SERVER_URL` | Legacy Weather alias; prefer the separate names |
@@ -99,6 +99,19 @@ These are server runtime values, not browser-public variables. Pod execution use
 | Delete a Source/Server, CRD, Secret, or PVC | Removal is separate from stopping; each owner identifies shared dependencies |
 
 On resume, verify the same profile/context and existing resources. Restart only needed tunnel, port-forward, and UI processes, then run [verification](INSTRUCTIONS.en.md). Do not replay all bootstrap commands against an existing environment. E2E-specific stop/rollback procedures will be added with implementation acceptance.
+
+## Stop and resume an E2E validation run
+
+Fixed P4/P5 runs deliver run-bound grants to the UI, Insurance, and Weather runtimes. Stop the validation run and remove grants before treating retained Pods as idle. The operator packet contains environment-specific approval, pins, and restoration evidence and is not included in the public repository. Its handoff and a final walkthrough remain necessary for the user's rerun.
+
+1. Stop new sends and retain results or unknown reservations for in-flight calls in accounting.
+2. Revoke all three runtimes; reread each process descriptor, stopped state, and grant absence.
+3. Restore the dedicated Model's Gemini targets and the dedicated Policy preimage; verify other fields and serving synchronization.
+4. Close only the run-owned forwards and browser instrumentation; verify closed ports and retained shared resources.
+5. Resume with a fresh run bound to current image/environment/Pod identity, targets/prices, and new grants. Do not reset consumed runs, ledgers, or unknown reservations.
+6. Reset a conversation by starting a new one; handle API seed reset as a separate operation on the relevant API.
+
+On December14, the normal localhost entry could not connect. A temporary forward to the existing Gateway passed five metadata/Weather-health/legacy-MCP checks and UI HTTP200; that forward was then stopped. This does not establish current-release business Tool execution or a full UI stop/resume walkthrough.
 
 ## Common troubleshooting paths
 

@@ -10,6 +10,10 @@
 
 2026-12-03に2DP構成を本人が承認。DP1=標準Gateway3.15、DP2=専用AI Gateway2.3.3。Insurance/Weather Guideも同一Minikubeの別Deployment/Serviceへ置き、自作imageはghcr digest固定。[ADR0010](decisions/0010-two-dataplanes-kubernetes.md)に変更影響と段階を記録した。[Kubernetes配備契約](kubernetes-target.md)にwriter/image/段階/未配備を定義。
 
+## 2026-12-14: 固定会話と残る受入
+
+**P5更新（2026-12-14）:** OpusとGeminiでWeather／Insuranceの固定会話がそれぞれ成功しました。Gemini Insuranceの最終検証は公開済みGuide source `1a1e5c0`で実施し、終了時の停止・3runtimeのgrant撤去・Gemini targetsと専用Policyの復元を別担当が確認しました。失敗分を含む累計は294要求、設定単価換算の既知費用＋未知予約はUSD 2.03164425です。Opus成功時と最終Gemini成功時のGuide imageは異なるため、同一コード・env・imageを保つモデル往復は未完了です。
+
 ## 2026-12-04: 専用runtimeと観測基盤
 
 Operator2.4.0/chart1.5.0と専用AI Gateway2.3.3を配備済み。P3のAlloy1.22.0/Tempo3.1.1は既存Lokiへの保護ログ保存とGrafanaの相互参照を実証し、隔離生成MCP/APIではSDKの実親子を2回確認した。試験資源は撤去済み。常設Gateway/UI/Guide exporterと実KongAI/Lakera結合は未完了。[P3手順](../testing/p3/README.md)を参照。

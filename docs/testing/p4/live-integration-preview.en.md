@@ -16,8 +16,8 @@ UI and Guides use `/e2e/llm/v1` and logical Model `e2e-chat`; the SDK appends `/
 
 | Model | Policy | Upstream | Access and price |
 |---|---|---|---|
-| `e2e-chat` | `e2e-input-sanitizer`, INPUT | loopback `e2e-guard` | UI/Guide Consumers; relay price zero |
-| `e2e-guard` | `e2e-lakera`, BOTH | loopback `e2e-provider` | Internal-hop Consumer only; relay price zero |
+| `e2e-chat` | `e2e-input-sanitizer`, INPUT | loopback `e2e-guard` | UI/Guide Consumers; relay price fields omitted; effective cost unverified |
+| `e2e-guard` | `e2e-lakera`, BOTH | loopback `e2e-provider` | Internal-hop Consumer only; relay price fields omitted; effective cost unverified |
 | `e2e-provider` | `e2e-output-sanitizer`, OUTPUT | KongAI `gemini/gemini-3.8-flash` | Internal-hop Consumer only; actual Provider prices |
 
 The December 6 read confirmed `source=kongai` and unchanged Gemini binding: input US$0.75, output US$3.75, cache read US$0.075 per million tokens. Opus metadata was read; Opus inference is zero in this allowance.
@@ -90,7 +90,7 @@ Track usage, actual targets, and prices per request. Unknown usage still consume
 
 The user-designated local source contains nonempty literal key and Project ID assignments. Do not print them. Supply them as `E2E_RUNTIME_LAKERA_KEY` and `E2E_RUNTIME_LAKERA_PROJECT_ID`; explicitly bind the Policy to that Project instead of silently using the subscription default. One Project management API GET returned401, which does not establish that the Guard key is invalid. Remaining quota, prices and permission for200 requests within the existing allowance remain unconfirmed, so hold real Guard calls inS1. US$10 is not a verified total including Lakera. Never request secret values in chat.
 
-Set both relay prices to zero and price only the Provider stage. Repeated usage across three events must not become triple cost. The Provider Consumer is the internal hop, so join entry Consumers to Provider events through run/trace context for role attribution. Native Consumer views alone do not prove it.
+The current relay targets omit explicit price fields; the earlier zero-price proposal was removed after preview validation. Omission does not establish zero effective cost. Verify Provider-event deduplication before accepting Gateway cost totals; repeated usage across three events must not become triple cost. The Provider Consumer is the internal hop, so join entry Consumers to Provider events through run/trace context for role attribution. Native Consumer views alone do not prove it.
 
 ## Impact and rollback
 

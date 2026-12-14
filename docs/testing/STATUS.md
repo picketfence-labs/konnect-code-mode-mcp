@@ -4,7 +4,13 @@
 
 基準日: 2026-12-03。Operator・専用AI Gateway・Alloy/TempoとP2/P3の限定回帰を2026-12-04に追加確認しました。他の版・稼働metadataは12/3の観測です。新規cloneでの全構築や閲覧時点のlive stateを保証しません。
 
-目標配置（12/3本人指定）: 専用AI Gateway 2.3.3とInsurance/Weather Guideは同じMinikube内。自作Guideはghcr imageをdigest固定する。専用DP2は12/4に配備・接続確認済み。Guideのprotocol canaryをcache配備し、A2A両版の直接通信を確認。12/5に専用Agent2件を登録し、実AI Gateway2.3.3越しのCard・通常/逐次stream/取消し10件を確認。正式ghcr imageとLLM/MCP本結合は未完了。
+**Task249 P4更新（2026-12-13）:** 固定ケースは2つのrunで受入済みです。最初のrunでS2の4件と単独Weather／Insurance UI会話がPASSし、続くrunでは両roleと取消しのUI会話がPASSしました。先行6件は再送していません。source/image/goldenは両runで固定しました。続くrunのmodel requestは11件、累計は257件です。P4 cleanupは全件PASSし、専用Policyは一時的な無効化後に復元・readbackしました。Lakera試験は利用者指示で省略し、Lakera Project UIでの確認は未実施です。P5と利用者による台本再実行は未完了です。
+
+**P5更新（2026-12-14）:** OpusとGeminiでWeather／Insuranceの固定会話がそれぞれ成功しました。Gemini Insuranceの最終検証は公開済みGuide source `1a1e5c0`で実施し、終了時の停止・3runtimeのgrant撤去・Gemini targetsと専用Policyの復元を別担当が確認しました。失敗分を含む累計は294要求、設定単価換算の既知費用＋未知予約はUSD 2.03164425です。Opus成功時と最終Gemini成功時のGuide imageは異なるため、同一コード・env・imageを保つモデル往復は未完了です。
+
+**最終確認（2026-12-14）:** CIへ費用profileとP5遷移テストを接続し、Linuxの長いcheckoutパスで26テストが成功しました。既存Gatewayへの一時forwardではmetadata・Weather health・旧2MCPの5確認とUI HTTP200が成功し、forwardを停止しました。通常localhost入口の復旧、現在版での業務回帰と停止・再開、利用者の台本再実行は残ります。
+
+目標配置（12/3本人指定）: 専用AI Gateway 2.3.3とInsurance/Weather Guideは同じMinikube内。自作Guideはghcr imageをdigest固定する。専用DP2は12/4に配備・接続確認済み。Guideのprotocol canaryをcache配備し、A2A両版の直接通信を確認。12/5に専用Agent2件を登録し、実AI Gateway2.3.3越しのCard・通常/逐次stream/取消し10件を確認。Task249の固定source/image/goldenはP4の対象caseで受入済み。P5切替と利用者による台本再実行は未完了。
 
 2DP構成は2026-12-03に承認済みです。DP1=標準Gateway3.15、DP2=専用AI Gateway2.3.3。両DPとGuideは同じKubernetesへ配置します。[採用決定](../development/decisions/0010-two-dataplanes-kubernetes.md)と以下の実装状況を分けて確認してください。
 
@@ -13,15 +19,15 @@
 | 機能 | 状態 | 確認範囲 |
 |---|---|---|
 | Chat UIからWeather/Insurance MCPへ直接接続 | 既存 | 過去のUI実演とケース証拠。12/3はworkload metadata確認 |
-| WeatherのAPI/集計、Insurance業務クエリ | 既存 | fixture・既存ケースを保持。新E2Eでの再受入とは別 |
+| WeatherのAPI/集計、Insurance業務クエリ | Task249の固定goldenはP4受入済み | S2の4件を含む固定case。より広い業務・全Source保証とは区別 |
 | 標準Gateway Weather MCP Proxy | 限定実証 | 1都市・3月の10件と平均11.09℃が直接対照と一致 |
 | API＋remote MCP Sourceの混在Server | 参照制限を実適用 | 12/5 mapping5/controls6追加。API17＋remote4、禁止schema15、生成更新function0。Product health/Weather10件平均11.09℃、Guide SDK＋固定モデルの実MCP結合も成功。[P4](p4/README.md#sourceの参照制限と実mcpを確認する) |
 | Sanitizer→Lakeraの方向別3段経路 | 限定実証 | 実AI Gatewayとprotocol stub。8受入case、bufferedのみ |
 | 生成MCPへのSDK注入と親子span | 限定実証 | admissionとMCP/API/OTLPの2 run。生成code hash一致 |
 | Insurance/Weather GuideのA2A protocol canary | 限定実証 | 直接10件とGateway越し10件。A2A0.3/1.0、逐次stream、0.3取消し。[P4結果](evidence/p4-2026-12-04/README.md) |
-| UIのA2A委譲source | 固定モデルで限定実証 | 8契約/型/build、実Gatewayへの委譲2経路と進行/完了の画面表示。稼働UIには未適用 |
+| UIのA2A委譲source | Task249の固定P4 caseは受入済み | Weather、Insurance、両role、取消しの4 UI会話が2 runでPASS。先行caseは再送していない |
 | GuideのLLM/MCP runtime source | 固定fixtureで限定実証 | 20契約をhost/Node22非root imageで確認。稼働canaryは未変更。[設定と限界](p4/model-runtime.md) |
-| Guideの実業務/Provider、全hop本文、KongAI切替 | 未受入 | source/fixture成功と実Agent/Providerの全結合は別 |
+| Task249のGuide実業務とUI委譲 | 固定P4 caseは受入済み | 実行・cleanupはP4で確認。full-hop本文、一般的なPII/全sink、実請求はこの結果から主張しない。P5切替は未完了 |
 
 ## 確認版と採用予定版
 
@@ -41,11 +47,11 @@
 
 ## 残る受入
 
-1. 6 API参照/試算へ制限済みの混在Serverを基準に、全Insurance業務queryの受入を進める。現行の実往復はProduct healthとWeather1都市だけ。
+1. Task249の固定S2 golden 4件はP4で受入済み。全6 API Sourceを横断するより広いInsurance業務query受入は、この結果からは確認できない。
 2. 基盤更新後に旧2MCPとAPIの回帰、停止・再開・切戻しを確認する。
-3. 実A2A、Chat UI対話処理と両GuideのLLM、全hop本文と親子traceを結合する。
-4. 実guardの正常/拒否/障害と本文保護、費用の重複排除を確認する。
-5. Agentを固定したGemini→Opus→Geminiと、利用者による台本再実行を確認する。
+3. Task249の固定UI/A2A caseはP4で受入済み。全hop本文と親子traceのより広い保証は、公開証拠の範囲を確認して別途扱う。
+4. Lakera試験は利用者指示で省略し、Lakera Project UIでの確認は未実施。一般的なguard・PII・全sink・実請求の合格を示すものではない。
+5. Agentを固定したGemini→Opus→Geminiと、利用者による台本再実行は未完了。
 
 ## 証拠の読み方
 
