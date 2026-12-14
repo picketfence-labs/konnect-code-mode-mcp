@@ -9,6 +9,7 @@ on:
       - 'scripts/e2e_p4_*.py'
       - 'scripts/e2e_p4_*.mjs'
       - 'tests/e2e/p4/**'
+      - 'tests/e2e/p5/**'
       - 'config/konnect/e2e-guide-agents.yaml'
 permissions:
   contents: read
@@ -36,7 +37,9 @@ jobs:
         working-directory: services/guide-agent
         run: node ../../tests/e2e/p4/runtime-smoke.mjs
       - name: Check validation budget and serialized delegation
-        run: node --test tests/e2e/p4/runtime-controls.test.mjs tests/e2e/p4/runtime-accounting.test.mjs tests/e2e/p4/stage-ledger.test.mjs tests/e2e/p4/runtime-state.test.mjs tests/e2e/p4/runtime-control.test.mjs
+        run: node --test tests/e2e/p4/runtime-controls.test.mjs tests/e2e/p4/runtime-accounting.test.mjs tests/e2e/p4/stage-ledger.test.mjs tests/e2e/p4/runtime-state.test.mjs tests/e2e/p4/runtime-control.test.mjs tests/e2e/p4/runtime-cost-profile.test.mjs tests/e2e/p4/cost-profile-grant-binding.test.mjs
+      - name: Check fixed Opus-to-Gemini stage transitions with local fixtures
+        run: node --test tests/e2e/p5/runtime-stage-sequence.test.mjs
       - name: Check protected S1 operator with local fixtures only
         run: node --test tests/e2e/p4/protected-stage-probe.test.mjs
       - name: Check bounded Provider probe with local fixtures only
